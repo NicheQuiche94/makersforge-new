@@ -39,8 +39,8 @@ export function StagesA() {
                 <div>
                   <p className={s.moreTitle}>What you get</p>
                   <ul className={s.ticks}>
-                    {x.included.map((i) => (
-                      <li key={i}>{i}</li>
+                    {x.included.map((i, j) => (
+                      <li key={i} style={{ ["--j" as string]: j }}>{i}</li>
                     ))}
                   </ul>
                   <p className={s.best}>Best for: {x.bestFor}</p>
@@ -70,7 +70,7 @@ export function StagesB() {
               {x.core && <span className={s.bBanner}>Our core service</span>}
               <div className={s.bTop}>
                 <span className={s.num}>{x.n}</span>
-                {!x.core && <span className={s.bFree}>Free</span>}
+                {!x.core && <span className={s.bStamp}>Free</span>}
               </div>
               <h3 className={s.bName}>{x.name}</h3>
               <p className={s.stageLine}>{x.stage}</p>
@@ -78,8 +78,8 @@ export function StagesB() {
                 <div>
                   <p className={s.bOffer}>{x.offer}</p>
                   <ul className={s.ticks}>
-                    {x.included.map((i) => (
-                      <li key={i}>{i}</li>
+                    {x.included.map((i, j) => (
+                      <li key={i} style={{ ["--j" as string]: j }}>{i}</li>
                     ))}
                   </ul>
                 </div>

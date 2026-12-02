@@ -97,3 +97,12 @@
 .bCtas .heatBtn, .bCtas .spectrumBtn { margin-top: 0; }
 .altLink { justify-self: center; font-weight: 800; font-size: 15px; color: var(--dim); text-decoration: none; border-bottom: 2px solid rgba(14, 15, 17, 0.15); padding-bottom: 1px; transition: color 0.15s, border-color 0.15s; }
 .altLink:hover { color: #c2410c; border-color: #ff8a3c; }
+
+/* Mobile-game style stamp (from option A), used on B's free stages */
+.bStamp { display: inline-block; padding: 7px 15px; border-radius: 999px; background: var(--tone-heat); color: #fff; font-family: "Cal Sans", system-ui, sans-serif; font-size: 19px; letter-spacing: -0.01em; transform: rotate(4deg); box-shadow: 0 8px 18px -8px rgba(255, 61, 0, 0.6); transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.bCard:hover .bStamp { transform: rotate(-3deg) scale(1.08); }
+
+/* Ticks pop in one after another when a stage opens */
+.bMore .ticks li { opacity: 0; transform: translateX(-8px); transition: opacity 0.3s, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); transition-delay: 0s; }
+.bRow:not(:hover):not(:focus-within) .bCore .ticks li, .bCard:hover .ticks li, .bCard:focus-within .ticks li { opacity: 1; transform: none; transition-delay: calc(0.12s + var(--j, 0) * 0.07s); }
+@media (max-width: 900px) { .bMore .ticks li { opacity: 1; transform: none; } }

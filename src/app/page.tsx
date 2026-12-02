@@ -28,6 +28,7 @@ export default function HomePage() {
       {/* Homepage refresh (Andre 2026-11-25, MOCK, DRAFT copy): D2C positioning.
           Flow: promise → the odds → proof → how → the honest bit → bench → close → doubts. */}
       <HeroPanel
+        funnel
         headline={["D2C* recruitment."]}
         ledeLead="*Direct-to-candidate recruitment in mobile games and apps."
         lede=""

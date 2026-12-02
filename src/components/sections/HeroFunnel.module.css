@@ -1,0 +1,23 @@
+/* 500 → 5 on the hero (2026-12-02). White on the heat background. */
+.funnel { position: absolute; right: clamp(32px, 5vw, 90px); bottom: 70px; width: min(40vw, 560px); aspect-ratio: 1.7; pointer-events: none; z-index: 1; }
+.dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #fff; opacity: 0; animation: appear 0.5s var(--d) forwards, fade 0.9s calc(2.1s + var(--d) * 0.5) forwards; }
+@keyframes appear { from { opacity: 0; transform: scale(0.2); } to { opacity: 0.55; transform: none; } }
+@keyframes fade { to { opacity: 0.12; transform: scale(0.7); } }
+/* The five: stay, brighten, then glide into a row */
+.pick { z-index: 2; animation: appear 0.5s var(--d) forwards, chosen 1.4s cubic-bezier(0.65, 0, 0.35, 1) calc(2.3s + var(--k) * 0.12s) forwards; }
+@keyframes chosen {
+  0% { opacity: 0.55; transform: none; }
+  25% { opacity: 1; transform: scale(2.2); box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.25), 0 0 24px 4px rgba(255, 255, 255, 0.55); }
+  100% { opacity: 1; left: var(--x1); top: var(--y1); transform: scale(2.6); box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.22), 0 0 22px 4px rgba(255, 255, 255, 0.5); }
+}
+.label { position: absolute; left: 0; right: 0; bottom: -16%; text-align: center; color: #fff; font-weight: 700; font-size: 17px; opacity: 0; animation: label 0.6s 4.2s forwards; }
+.label b { font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: 30px; vertical-align: -3px; }
+.label span { opacity: 0.7; margin: 0 6px; }
+@keyframes label { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 1100px) { .funnel { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .dot { animation: none; opacity: 0.12; }
+  .pick { animation: none; opacity: 1; }
+  .label { animation: none; opacity: 1; }
+}
