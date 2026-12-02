@@ -18,7 +18,7 @@ const STAGES = [
   },
   {
     n: "02",
-    name: "Search and engage",
+    name: "Search and Engage",
     stage: "Find the right people, including the ones who aren't looking, and bring them into your process.",
     offer: "MakersForge D2C search",
     price: "From £9,000 per hire",
