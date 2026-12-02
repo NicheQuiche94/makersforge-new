@@ -1,0 +1,175 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import { GENRES, HAVE, LENGTH, MODELS, PROBLEMS, SKILLS } from "@/lib/hiringNeeds";
+import { briefFor, routeFor, SECTIONS, verdict } from "@/lib/plan/logic";
+import { companyMissing, sectionStatus } from "@/lib/plan/status";
+import { findDomain, prefillFromDomain } from "@/lib/plan/prefill";
+import { regionFor, salaryGuide } from "@/lib/plan/salary";
+import { day } from "@/lib/compare";
+import type { Company, Msg, Role } from "@/lib/plan/model";
+
+/**
+ * The planning conversation (2 Dec 2026). Claude runs the chat from a fixed
+ * checklist: it asks one thing at a time, reads free-text answers into fields,
+ * and the app (not Claude) decides what's complete. Returns what to say,
+ * quick-reply chips, and field updates for the live inspector.
+ */
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const e = <T extends string>(xs: readonly T[]) => z.enum(xs as unknown as [T, ...T[]]);
+const SIZES = ["1-10", "11-50", "51-200", "201-500", "500+"] as const;
+const STAGES = ["Bootstrapped", "Seed funded", "Series A or later", "Profitable", "Part of a larger group"] as const;
+
+const CompanyUp = z.object({
+  name: z.string(), about: z.string(), hq: z.string(), size: e(SIZES), stage: e(STAGES), games: z.string(),
+  genres: z.array(e(GENRES)), model: e(MODELS),
+  team: z.object({ growth: z.number(), art: z.number(), product: z.number(), eng: z.number() }),
+  hasTA: z.boolean(), runner: e(["ta", "manager", "founder"] as const), interviewers: z.string(),
+  remote: e(["remote", "hybrid", "onsite"] as const), locations: z.string(), showSalary: z.boolean(), benefits: z.string(), visa: z.boolean(),
+  currency: e(["GBP", "EUR", "USD"] as const),
+}).partial();
+
+const RoleUp = z.object({
+  task: z.string(), revenue: e(["yes", "no"] as const), now: e(["yes", "no"] as const),
+  problem: e(PROBLEMS.map((p) => p.id)), outcome: z.string(),
+  skills: z.array(e(SKILLS.map((s) => s.id))),
+  have: z.array(z.object({ skill: e(SKILLS.map((s) => s.id)), have: e(HAVE.map((h) => h.id)) })),
+  hours: z.number().describe("10, 20 or 40"), length: e(LENGTH.map((l) => l.id)),
+  screenHours: z.number(),
+  stages: z.array(z.object({ name: z.string(), who: z.string(), minutes: z.number(), hoursFree: z.number() })).describe("The full list of interview stages, replacing the current one"),
+  daysTarget: z.number(), needBy: z.string().describe("yyyy-mm-dd"),
+  stakes: e(["critical", "important", "nice"] as const), history: e(["easy", "hard", "first"] as const),
+  salaryMin: z.number(), salaryMax: z.number(),
+}).partial();
+
+/* The schemas above validate each update on the server. Claude sends updates as
+   { field, value } pairs (value JSON-encoded), which keeps the response schema small. */
+const FIELD_IDS = [...Object.keys(CompanyUp.shape).map((k) => `company.${k}`), ...Object.keys(RoleUp.shape).map((k) => `role.${k}`)] as [string, ...string[]];
+const Out = z.object({
+  say: z.string().describe("Your next message: short, warm, plain. At most 3 short sentences, ending with ONE question (unless everything is done)."),
+  chips: z.array(z.string()).describe("0 to 5 quick replies the user can tap, each under 40 characters. Empty when the answer needs free text."),
+  updates: z
+    .array(z.object({ field: z.enum(FIELD_IDS), value: z.string().describe("The value as JSON, e.g. \"Kwalee\", 40, true, [\"Casual\",\"Puzzle\"], {\"growth\":6,\"art\":20,\"product\":10,\"eng\":25}, [{\"skill\":\"ua\",\"have\":\"none\"}]") }))
+    .describe("Every field you learned or corrected from the user's latest message. Empty if nothing new."),
+});
+const FIELD_GUIDE = `Field formats. company: name, about, hq, games, interviewers, locations, benefits (strings); size one of ${SIZES.join("|")}; stage one of ${STAGES.join("|")}; genres array of ${GENRES.join("|")}; model one of ${MODELS.join("|")}; team {growth,art,product,eng} numbers; hasTA, showSalary, visa booleans; runner ta|manager|founder; remote remote|hybrid|onsite; currency GBP|EUR|USD.
+role: task, outcome (strings); revenue, now yes|no; problem one of the problem ids; skills array of skill ids; have array of {skill, have: none|busy|quality|yes} (busy = has the skill but at capacity, quality = not at the level needed); hours 10|20|40; length a length id; screenHours number; stages full array of {name, who, minutes, hoursFree}; daysTarget number; needBy yyyy-mm-dd; stakes critical|important|nice; history easy|hard|first; salaryMin, salaryMax annual numbers in the studio's currency.`;
+
+function applyUpdates(updates: { field: string; value: string }[]) {
+  const company: Record<string, unknown> = {};
+  const role: Record<string, unknown> = {};
+  for (const u of updates) {
+    const [scope, key] = u.field.split(".");
+    let v: unknown = u.value;
+    try {
+      v = JSON.parse(u.value);
+    } catch {}
+    const shape = (scope === "company" ? CompanyUp.shape : RoleUp.shape) as Record<string, z.ZodType>;
+    const ok = shape[key]?.safeParse(v);
+    if (ok?.success) (scope === "company" ? company : role)[key] = ok.data;
+  }
+  return { company, role };
+}
+
+const RULES = `You are MakersForge's hiring planner: a calm, sharp senior recruiter for mobile game studios and mobile app companies. You run a conversation that builds a hiring pack. The pack itself is on screen beside the chat, filling in as you go.
+
+How you talk:
+- One question at a time. Short. Plain UK English. Full sentences, no jargon, no exclamation marks, no emojis, no em dashes.
+- Never repeat a number or result that's already on screen in the pack (applicant cap, dates, salary ranges, scores). Point to it instead ("that's in your pack on the right").
+- Honest first: if the answers say they don't need to hire, say so plainly.
+- If an answer is vague, ask one sharp follow-up (e.g. "Is that spend per month?"). Accept "not sure" and suggest a sensible default they can confirm.
+- Infer what you reasonably can from what they've said and from the studio profile, and confirm it instead of asking cold.
+- Work through the checklist in order. Only ask about the first missing items. When a section completes, acknowledge it in a few words and move on.
+- Record answers in the structured fields every time you learn something. Never invent facts they didn't give.
+- If your updates fill the last missing item, don't ask anything else: say the pack (or the studio profile) is complete and ready, in one or two sentences.`;
+
+const STATE = (c: Company, r?: Role) => {
+  if (!r) {
+    const miss = companyMissing(c);
+    return `MODE: studio profile (filled once, used for every role).
+Current profile: ${JSON.stringify(c)}
+Still missing, in order: ${miss.map((m) => m.ask).join("; ") || "nothing: the profile is complete. Tell them it's saved and they can plan their first role (button in the sidebar)."}`;
+  }
+  const st = sectionStatus(r, c);
+  const b = briefFor(r, c);
+  const v = verdict(r, b);
+  const next = SECTIONS.find((s) => !st[s.id].done);
+  const results: string[] = [];
+  if (v.kind !== "open") results.push(`Verdict: ${v.title}.`);
+  if (b.kind === "hire") results.push(`Brief: ${b.sentence}`);
+  if (st.capacity.done) results.push(`Capacity computed (on screen).`);
+  if (st.route.done && b.kind === "hire") results.push(`Route computed, hire by ${day(new Date(routeFor(r, c).hire))} (on screen).`);
+  if (b.kind === "hire") {
+    const g = salaryGuide(r.skills.find((x) => (r.have[x] ?? "none") !== "yes"), b.level, regionFor(`${c.hq} ${c.locations}`));
+    results.push(`Market salary range is on screen (${g.cur} ${g.min}-${g.max}); suggest it if they're unsure.`);
+  }
+  return `MODE: planning one role.
+Studio profile: ${JSON.stringify(c)}
+Role so far: ${JSON.stringify({ ...r, chat: undefined, done: undefined })}
+Computed so far: ${results.join(" ") || "nothing yet"}
+Default interview stages are already set (${r.stages.map((s) => `${s.name} ${s.minutes}min, ${s.who}, ${s.hoursFree}h free/week`).join("; ")}); confirm or adjust them rather than starting from scratch.
+Sections, in order: ${SECTIONS.map((s) => `${s.title}: ${st[s.id].done ? "DONE" : `missing ${st[s.id].missing.join(", ")}`}`).join(" | ")}
+${next ? `Ask about: ${next.title} → ${st[next.id].missing[0]}` : "Everything is done. Tell them their pack is ready to open and email, in one or two sentences."}
+Skill ids: ${SKILLS.map((s) => `${s.id}=${s.label}`).join(", ")}. Problem ids: ${PROBLEMS.map((p) => `${p.id}=${p.label}`).join(", ")}. Length ids: ${LENGTH.map((l) => `${l.id}=${l.label}`).join(", ")}. Today is ${new Date().toISOString().slice(0, 10)}.`;
+};
+
+/** Without an API key: ask the next missing thing, word for word. */
+function fallback(c: Company, r?: Role) {
+  if (!r) {
+    const m = companyMissing(c)[0];
+    return { say: m ? `Next, ${m.ask}?` : "Your studio profile is saved. Plan your first role from the sidebar.", chips: [] };
+  }
+  const st = sectionStatus(r, c);
+  const next = SECTIONS.find((s) => !st[s.id].done);
+  return { say: next ? `${next.title}: ${st[next.id].missing[0]}?` : "Your pack is ready.", chips: [] };
+}
+
+export async function POST(req: Request) {
+  const body = (await req.json().catch(() => null)) as { company?: Company; role?: Role; messages?: Msg[] } | null;
+  if (!body?.company) return Response.json({ error: "Missing state" }, { status: 400 });
+  let company = body.company;
+  const role = body.role;
+  const msgs = (body.messages || []).slice(-24);
+  const last = msgs.filter((m) => m.role === "user").at(-1)?.text || "";
+
+  // Typed a website before the studio has a name: read the site first.
+  let prefilled: Partial<Company> = {};
+  if (!role && !company.domain && last) {
+    const d = findDomain(last);
+    const p = d ? await prefillFromDomain(d) : null;
+    if (p) {
+      prefilled = { domain: p.domain, name: company.name || p.name, about: company.about || p.about };
+      company = { ...company, ...prefilled };
+    }
+  }
+
+  if (!process.env.ANTHROPIC_API_KEY) return Response.json({ ...fallback(company, role), company: prefilled, role: {} });
+
+  try {
+    const client = new Anthropic();
+    const history = msgs.length ? msgs : [{ role: "user" as const, text: "(They've just opened this. Greet them in one short line and ask the first question.)" }];
+    // The API needs the conversation to start with the user.
+    const convo = history[0].role === "assistant" ? [{ role: "user" as const, text: "(start)" }, ...history] : history;
+    const res = await client.messages.parse({
+      model: "claude-opus-5-5",
+      max_tokens: 1500,
+      output_config: { effort: "low", format: zodOutputFormat(Out) },
+      system: [{ type: "text", text: `${RULES}\n\n${FIELD_GUIDE}`, cache_control: { type: "ephemeral" } }, { type: "text", text: STATE(company, role) }],
+      messages: convo.map((m) => ({ role: m.role, content: m.text })),
+    });
+    const out = res.parsed_output;
+    if (res.stop_reason === "refusal" || !out) throw new Error("no output");
+    const up = applyUpdates(out.updates);
+    const roleUp = { ...up.role } as Partial<Role> & { have?: unknown };
+    const have = up.role.have as { skill: string; have: Role["have"][string] }[] | undefined;
+    if (have?.length && role) roleUp.have = { ...role.have, ...Object.fromEntries(have.map((h) => [h.skill, h.have])) };
+    else delete roleUp.have;
+    return Response.json({ say: out.say, chips: out.chips?.slice(0, 5) ?? [], company: { ...prefilled, ...up.company }, role: role ? roleUp : {} });
+  } catch (err) {
+    if (err instanceof Anthropic.APIError) console.error("plan-chat", err.status, err.message);
+    else console.error("plan-chat", err);
+    return Response.json({ ...fallback(company, role), company: prefilled, role: {} });
+  }
+}

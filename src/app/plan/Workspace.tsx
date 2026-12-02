@@ -1,0 +1,447 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Logo } from "@/components/atoms/Logo";
+import { useWorkspace, type Company, type Msg, type Role } from "@/lib/plan/model";
+import { adGrade, briefFor, capacity, interviewPlan, jobAd, roleTitle, routeFor, SECTIONS, verdict, type SectionId } from "@/lib/plan/logic";
+import { COMPANY_FIELDS, companyMissing, companyPct, rolePct, sectionStatus } from "@/lib/plan/status";
+import { regionFor, salaryGuide, SALARY_NOTE } from "@/lib/plan/salary";
+import { day } from "@/lib/compare";
+import { AdText } from "./AdText";
+import s from "./app.module.css";
+
+const CUR = { GBP: "£", EUR: "€", USD: "$" } as const;
+const k = (n: number) => `${Math.round(n / 1000)}k`;
+
+/* ---------- Animated rings ---------- */
+function Ring({ value, max = 100, cls, children }: { value: number; max?: number; cls: string; children: React.ReactNode }) {
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setP((value / max) * 100), 60);
+    return () => clearTimeout(t);
+  }, [value, max]);
+  return (
+    <div className={cls} style={{ ["--p" as string]: p }}>
+      {children}
+    </div>
+  );
+}
+
+/** Tracks which ids just became done, for the light-up animation. */
+function useJustDone(doneIds: string[]) {
+  const prev = useRef<Set<string> | null>(null);
+  const [lit, setLit] = useState<string[]>([]);
+  const key = doneIds.join(",");
+  useEffect(() => {
+    if (prev.current) {
+      const fresh = doneIds.filter((d) => !prev.current!.has(d));
+      if (fresh.length) {
+        setLit(fresh);
+        const t = setTimeout(() => setLit([]), 1500);
+        prev.current = new Set(doneIds);
+        return () => clearTimeout(t);
+      }
+    }
+    prev.current = new Set(doneIds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return lit;
+}
+
+/* ---------- Sidebar ---------- */
+function Sidebar({ company, roles, active, onNewRole, onJump }: { company: Company; roles: Role[]; active: string; onNewRole: () => void; onJump: (id: SectionId) => void }) {
+  const cp = companyPct(company);
+  return (
+    <aside className={s.side}>
+      <Link href="/plan" className={s.brand}>
+        <Logo size={24} />
+        <span className={s.beta}>Hiring plan</span>
+      </Link>
+      <p className={s.group}>Studio</p>
+      <Link href="/plan/studio" className={`${s.item} ${active === "studio" ? s.active : ""}`}>
+        <span>{company.name || "Your studio"}</span>
+        <span className={s.mini}>
+          <i style={{ width: `${cp}%` }} />
+        </span>
+      </Link>
+      <p className={s.group}>Roles</p>
+      {roles.map((r) => {
+        const on = active === r.id;
+        const st = sectionStatus(r, company);
+        return (
+          <div key={r.id}>
+            <Link href={`/plan/role/${r.id}`} className={`${s.item} ${on ? s.active : ""}`}>
+              <span>{roleTitle(r, company)}</span>
+              <span className={s.mini}>
+                <i style={{ width: `${rolePct(r, company)}%` }} />
+              </span>
+            </Link>
+            {on && (
+              <div className={s.sections}>
+                {SECTIONS.map((x) => (
+                  <button key={x.id} className={`${s.sec} ${!st[x.id].done && SECTIONS.find((y) => !st[y.id].done)?.id === x.id ? s.secNow : ""}`} onClick={() => onJump(x.id)}>
+                    <span className={`${s.tick} ${st[x.id].done ? s.tickOn : ""}`}>{st[x.id].done ? "✓" : ""}</span>
+                    {x.short}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <button className={s.add} onClick={onNewRole} disabled={companyMissing(company).length > 0} title={companyMissing(company).length ? "Finish your studio profile first" : ""}>
+        + Plan a new role
+      </button>
+      <p className={s.sideFoot}>Each role ends in a hiring pack, emailed to you. Nothing to keep up to date here.</p>
+    </aside>
+  );
+}
+
+/* ---------- Conversation ---------- */
+function Chat({ title, sub, messages, onSend, busy }: { title: string; sub: string; messages: Msg[]; onSend: (t: string) => void; busy: boolean }) {
+  const [text, setText] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length, busy]);
+  const last = messages.at(-1);
+  const send = (t: string) => {
+    if (!t.trim() || busy) return;
+    onSend(t.trim());
+    setText("");
+  };
+  return (
+    <section className={s.main}>
+      <header className={s.head}>
+        <div>
+          <h1>{title}</h1>
+          <p>{sub}</p>
+        </div>
+      </header>
+      <div className={s.thread}>
+        {messages.map((m, i) => (
+          <div key={i} className={`${s.row} ${m.role === "user" ? s.rowUser : ""}`}>
+            {m.role === "assistant" && (
+              <span className={s.avatar}>
+                <Logo size={16} variant="mark" />
+              </span>
+            )}
+            <div className={s.bubble}>{m.text}</div>
+          </div>
+        ))}
+        {busy && (
+          <div className={s.row}>
+            <span className={s.avatar}>
+              <Logo size={16} variant="mark" />
+            </span>
+            <div className={`${s.bubble} ${s.typing}`}>
+              <i />
+              <i />
+              <i />
+            </div>
+          </div>
+        )}
+        <div ref={end} />
+      </div>
+      {!busy && last?.role === "assistant" && last.chips?.length ? (
+        <div className={s.chips}>
+          {last.chips.map((c) => (
+            <button key={c} className={s.chip} onClick={() => send(c)}>
+              {c}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className={s.composer}>
+        <textarea
+          rows={1}
+          placeholder="Type your answer…"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send(text);
+            }
+          }}
+        />
+        <button className={s.send} disabled={!text.trim() || busy} onClick={() => send(text)} aria-label="Send">
+          ↑
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Inspector: studio ---------- */
+function StudioInspector({ c }: { c: Company }) {
+  const pct = companyPct(c);
+  const done = COMPANY_FIELDS.filter((f) => f.ok(c)).map((f) => f.key as string);
+  const lit = useJustDone(done);
+  const val: Record<string, string> = {
+    name: [c.name, c.about].filter(Boolean).join(" · "),
+    hq: c.hq,
+    size: c.size ? `${c.size} people` : "",
+    stage: c.stage,
+    genres: c.genres.join(", "),
+    model: c.model,
+    team: Object.values(c.team).some(Boolean) ? `Growth ${c.team.growth} · Art ${c.team.art} · Product ${c.team.product} · Engineering ${c.team.eng}` : "",
+    runner: c.interviewers ? `${{ founder: "A founder", manager: "The hiring manager", ta: "Recruiter or TA" }[c.runner]} runs hiring${c.hasTA ? ", with a recruiter" : ""}. Interviewers: ${c.interviewers}` : "",
+    remote: c.locations ? `${{ remote: "Remote", hybrid: "Hybrid", onsite: "On-site" }[c.remote]} · ${c.locations}` : "",
+    showSalary: c.benefits ? `${c.showSalary ? "Salary shown in ads" : "Salary not shown"}${c.visa ? " · visa sponsorship" : ""} · ${c.benefits}` : "",
+  };
+  const LABEL: Record<string, string> = { name: "Studio", hq: "Based", size: "Size", stage: "Stage", genres: "Genres", model: "Monetisation", team: "Team", runner: "Who hires", remote: "Where people work", showSalary: "Policies" };
+  return (
+    <aside className={s.insp}>
+      <div className={s.inspHead}>
+        <Ring value={pct} cls={s.pctRing}>
+          <em>{pct}%</em>
+        </Ring>
+        <div>
+          <b>Studio profile</b>
+          <span>Filled once, used for every role</span>
+        </div>
+      </div>
+      <div className={s.blocks}>
+        {COMPANY_FIELDS.map((f) => {
+          const ok = f.ok(c);
+          return (
+            <div key={f.key} className={`${s.block} ${ok ? "" : s.pending} ${lit.includes(f.key as string) ? s.justDone : ""}`}>
+              <h3>
+                <span className={`${s.tick} ${ok ? s.tickOn : ""}`}>{ok ? "✓" : ""}</span>
+                {LABEL[f.key]}
+              </h3>
+              {ok ? <p className={s.lead}>{val[f.key]}</p> : <div className={s.skel} style={{ width: "60%" }} />}
+            </div>
+          );
+        })}
+      </div>
+      {pct === 100 && (
+        <Link className={s.cta} href="/plan?new=1">
+          Plan your first role
+        </Link>
+      )}
+    </aside>
+  );
+}
+
+/* ---------- Inspector: the pack ---------- */
+function PackBlock({ id, ok, missing, lit, children }: { id: SectionId; ok: boolean; missing?: string; lit: boolean; children: React.ReactNode }) {
+  const x = SECTIONS.find((y) => y.id === id)!;
+  return (
+    <div id={`blk-${id}`} className={`${s.block} ${ok ? "" : s.pending} ${lit ? s.justDone : ""}`}>
+      <h3>
+        <span className={`${s.tick} ${ok ? s.tickOn : ""}`}>{ok ? "✓" : ""}</span>
+        {x.title}
+      </h3>
+      {ok ? (
+        children
+      ) : (
+        <>
+          <p className={s.waiting}>Waiting on {missing}</p>
+          <div className={s.skel} style={{ width: "80%" }} />
+          <div className={s.skel} style={{ width: "55%" }} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function PackInspector({ r, c }: { r: Role; c: Company }) {
+  const st = sectionStatus(r, c);
+  const pct = rolePct(r, c);
+  const doneIds = SECTIONS.filter((x) => st[x.id].done).map((x) => x.id as string);
+  const lit = useJustDone(doneIds);
+  const b = briefFor(r, c);
+  const v = verdict(r, b);
+  const hire = b.kind === "hire" ? b : null;
+
+  const cap = capacity(r);
+  const iv = interviewPlan(r);
+  const route = st.route.done && hire ? routeFor(r, c) : null;
+  const guide = hire ? salaryGuide(r.skills.find((x) => (r.have[x] ?? "none") !== "yes"), hire.level, regionFor(`${c.hq} ${c.locations}`)) : null;
+  const g = st.ad.done ? adGrade(r, c) : null;
+
+  return (
+    <aside className={s.insp}>
+      <div className={s.inspHead}>
+        <Ring value={pct} cls={s.pctRing}>
+          <em>{pct}%</em>
+        </Ring>
+        <div>
+          <b>Hiring pack</b>
+          <span>{pct === 100 ? "Ready to open and email" : "Builds as you answer"}</span>
+        </div>
+      </div>
+      {pct === 100 && (
+        <Link className={s.cta} href={`/plan/role/${r.id}/pack`} style={{ marginTop: 16 }}>
+          Your pack is ready
+        </Link>
+      )}
+      <div className={s.blocks}>
+        <PackBlock id="trigger" ok={st.trigger.done} missing={st.trigger.missing[0]} lit={lit.includes("trigger")}>
+          <p className={s.lead}>{v.title}</p>
+          <p className={s.note}>{v.text}</p>
+        </PackBlock>
+        <PackBlock id="brief" ok={st.brief.done} missing={st.brief.missing[0]} lit={lit.includes("brief")}>
+          {hire ? (
+            <>
+              <p className={s.lead}>{hire.sentence}</p>
+              <dl className={s.facts}>
+                <div><dt>Level</dt><dd>{hire.level}</dd></div>
+                <div><dt>Type</dt><dd>{hire.type}</dd></div>
+                <div><dt>Hours</dt><dd>{hire.hours}</dd></div>
+                <div><dt>Length</dt><dd>{hire.length}</dd></div>
+              </dl>
+              <ul className={s.list}>{hire.musts.map((m) => <li key={m}>{m}</li>)}</ul>
+            </>
+          ) : (
+            <p className={s.note}>{b.kind === "none" ? b.reason : ""}</p>
+          )}
+        </PackBlock>
+        <PackBlock id="capacity" ok={st.capacity.done} missing={st.capacity.missing[0]} lit={lit.includes("capacity")}>
+          <p className={s.note} style={{ marginTop: 0 }}>Applicant cap</p>
+          <div className={s.big}>{cap.cap}</div>
+          <p className={s.note}>
+            {cap.cvsPerWeek} CVs a week. Tightest stage: {cap.tight.name.toLowerCase()}, {cap.interviewsPerWeek} a week.
+          </p>
+        </PackBlock>
+        <PackBlock id="interviews" ok={st.interviews.done} missing={st.interviews.missing[0]} lit={lit.includes("interviews")}>
+          <div className={s.score}>
+            <Ring value={iv.score} max={5} cls={s.ring}>
+              <b>{iv.score}</b>
+            </Ring>
+            <div>
+              <p className={s.lead}>Process score out of 5</p>
+              <p className={s.note}>Decision within {r.daysTarget} days of the first interview.</p>
+            </div>
+          </div>
+          <div className={s.steps}>
+            {r.stages.map((x, i) => (
+              <div key={i} className={s.step}>
+                <span>Stage {i + 1} · {x.who}</span>
+                <b>{x.name} · {x.minutes} minutes</b>
+              </div>
+            ))}
+          </div>
+          {iv.flags.map((f) => <p key={f} className={s.note}>{f}</p>)}
+        </PackBlock>
+        <PackBlock id="route" ok={st.route.done} missing={st.route.missing[0]} lit={lit.includes("route")}>
+          {route && (
+            <>
+              <p className={s.note} style={{ marginTop: 0 }}>{route.onTime ? "Accepted offer by" : "Tight for your date. Earliest offer"}</p>
+              <div className={s.big}>{day(new Date(route.hire))}</div>
+              <div className={s.steps}>
+                {route.steps.map((x) => (
+                  <div key={x.id + x.title} className={s.step}>
+                    <span>{x.when}</span>
+                    <b>{x.title}</b>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </PackBlock>
+        <PackBlock id="salary" ok={st.salary.done} missing={st.salary.missing[0]} lit={lit.includes("salary")}>
+          <p className={s.note} style={{ marginTop: 0 }}>Your range</p>
+          <div className={s.big}>
+            {CUR[c.currency]}{k(r.salaryMin)} to {CUR[c.currency]}{k(r.salaryMax)}
+          </div>
+          {guide && (
+            <p className={s.note}>
+              Market: {CUR[guide.cur]}{k(guide.min)} to {CUR[guide.cur]}{k(guide.max)}. {SALARY_NOTE}
+            </p>
+          )}
+        </PackBlock>
+        <PackBlock id="ad" ok={st.ad.done} missing={st.ad.missing[0]} lit={lit.includes("ad")}>
+          {g && (
+            <>
+              <div className={s.score}>
+                <Ring value={g.score} cls={s.ring}>
+                  <b>{g.score}</b>
+                </Ring>
+                <div>
+                  <p className={s.lead}>{g.band.label}</p>
+                  <p className={s.note}>Job ad score out of 100</p>
+                </div>
+              </div>
+              <div className={s.ad}>
+                <AdText text={jobAd(r, c)} />
+              </div>
+            </>
+          )}
+        </PackBlock>
+        {!st.salary.done && guide && st.route.done && (
+          <div className={s.block}>
+            <h3>Market range for this role</h3>
+            <div className={s.big}>
+              {CUR[guide.cur]}{k(guide.min)} to {CUR[guide.cur]}{k(guide.max)}
+            </div>
+            <p className={s.note}>{SALARY_NOTE}</p>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+/* ---------- The workspace ---------- */
+export function PlanWorkspace({ view }: { view: "studio" | string }) {
+  const { ws, ready, save, addRole } = useWorkspace();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const started = useRef<string | null>(null);
+  const role = view === "studio" ? undefined : ws.roles.find((r) => r.id === view);
+  const messages = role ? role.chat : ws.companyChat;
+
+  const ask = async (msgs: Msg[]) => {
+    setBusy(true);
+    const res = await fetch("/api/plan/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company: ws.company, role, messages: msgs }) })
+      .then((x) => x.json())
+      .catch(() => null);
+    setBusy(false);
+    const reply: Msg = { role: "assistant", text: res?.say || "Sorry, I lost that. Could you say it again?", chips: res?.chips || [] };
+    save((w) => {
+      const company = { ...w.company, ...(res?.company || {}) };
+      const companyDone = companyMissing(company).length === 0;
+      if (!role) return { ...w, company, companyDone, companyChat: [...msgs, reply] };
+      return { ...w, company, companyDone, roles: w.roles.map((r) => (r.id === role.id ? { ...r, ...(res?.role || {}), chat: [...msgs, reply] } : r)) };
+    });
+  };
+
+  // Open with a greeting the first time a thread is seen.
+  useEffect(() => {
+    if (!ready || busy || started.current === view) return;
+    if (view !== "studio" && !role) return;
+    started.current = view;
+    if (!messages.length) ask([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, view, role?.id]);
+
+  if (!ready) return null;
+  if (view !== "studio" && !role) {
+    return (
+      <div className={s.shell} style={{ display: "grid", placeItems: "center", gridTemplateColumns: "1fr" }}>
+        <p>
+          That role isn&apos;t here. <Link href="/plan">Back</Link>
+        </p>
+      </div>
+    );
+  }
+
+  const send = (t: string) => ask([...messages, { role: "user", text: t }]);
+  const newRole = () => router.push(`/plan/role/${addRole()}`);
+  const jump = (id: SectionId) => document.getElementById(`blk-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const title = role ? roleTitle(role, ws.company) : "Your studio";
+  const sub = role ? "Answer in your own words. The pack builds on the right." : "About five minutes, once. Every role you plan uses it.";
+
+  return (
+    <div className={s.shell} data-plan-app>
+      <Sidebar company={ws.company} roles={ws.roles} active={role ? role.id : "studio"} onNewRole={newRole} onJump={jump} />
+      <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} />
+      {role ? <PackInspector r={role} c={ws.company} /> : <StudioInspector c={ws.company} />}
+    </div>
+  );
+}

@@ -14,7 +14,7 @@ import styles from "./FounderChat.module.css";
 
 type Msg = { id: number; sender: "visitor" | "andre"; body: string; at: string };
 const KEY = "mf-chat-id";
-const HIDDEN = /^\/(admin|emails-preview|terms-preview)/;
+const HIDDEN = /^\/(admin|emails-preview|terms-preview|plan)/;
 /** Andre's photo for the button and the chat header (a public/ path), once he sends one. */
 const PHOTO: string | null = "/images/andre-chat.jpg";
 

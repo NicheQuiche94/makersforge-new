@@ -44,6 +44,7 @@ export const EMPTY_COMPANY: Company = {
 };
 
 export type Stage = { name: string; who: string; minutes: number; hoursFree: number };
+export type Msg = { role: "assistant" | "user"; text: string; chips?: string[] };
 
 export type Role = {
   id: string;
@@ -73,6 +74,7 @@ export type Role = {
   salaryMax: number;
   // progress
   done: string[]; // completed section ids
+  chat: Msg[];
 };
 
 export const DEFAULT_STAGES: Stage[] = [
@@ -91,18 +93,19 @@ export const newRole = (): Role => ({
   needBy: "", stakes: "important", history: "first",
   salaryMin: 0, salaryMax: 0,
   done: [],
+  chat: [],
 });
 
-export type Workspace = { company: Company; companyDone: boolean; roles: Role[] };
-const KEY = "mf-plan-v1";
-const EMPTY: Workspace = { company: EMPTY_COMPANY, companyDone: false, roles: [] };
+export type Workspace = { company: Company; companyDone: boolean; companyChat: Msg[]; roles: Role[] };
+const KEY = "mf-plan-v2";
+const EMPTY: Workspace = { company: EMPTY_COMPANY, companyDone: false, companyChat: [], roles: [] };
 
 function read(): Workspace {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return EMPTY;
     const w = JSON.parse(raw) as Workspace;
-    return { ...EMPTY, ...w, company: { ...EMPTY_COMPANY, ...w.company } };
+    return { ...EMPTY, ...w, company: { ...EMPTY_COMPANY, ...w.company }, roles: (w.roles || []).map((r) => ({ ...newRole(), ...r, chat: r.chat || [] })) };
   } catch {
     return EMPTY;
   }

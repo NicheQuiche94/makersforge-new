@@ -102,9 +102,10 @@ export type Brief =
 
 const genreLine = (a: Answers) => {
   const g = a.genres.filter((x) => x !== "An app, not a game").map((x) => (x === "RPG" ? x : x.toLowerCase()));
-  const what = a.genres.includes("An app, not a game") && !g.length ? "apps" : `${g.join(" / ") || "mobile"} games`;
+  const list = g.length > 1 ? `${g.slice(0, -1).join(", ")} and ${g.at(-1)}` : g[0];
+  const what = a.genres.includes("An app, not a game") && !g.length ? "apps" : `${list || "mobile"} games`;
   const model = { "In-app purchases": "IAP", Ads: "ad-monetised", "Hybrid (IAP and ads)": "hybrid-monetised", Subscriptions: "subscription", Premium: "premium" }[a.model] || "";
-  return `${model ? `${model} ` : ""}${what.replace(" / ", " ")}`.trim();
+  return `${model ? `${model} ` : ""}${what}`.trim();
 };
 
 export function brief(a: Answers): Brief {
