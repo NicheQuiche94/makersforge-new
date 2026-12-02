@@ -6,8 +6,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/* The app runs without the marketing site's nav and footer. */
-const HIDE = `body:has([data-plan-app]) nav[aria-label="Primary"], body:has([data-plan-app]) footer#contact { display: none !important; }`;
+/* The planner has its own toolbar, so the site nav is hidden everywhere under /plan.
+   The site footer shows on the landing page and the email gate, and is hidden only
+   inside the app screens (the chat workspace and the full-screen plan), which mark
+   themselves with data-plan-full. */
+const HIDE = `body:has([data-plan-app]) nav[aria-label="Primary"], body:has([data-plan-full]) footer#contact { display: none !important; }`;
 
 export default function PlanLayout({ children }: { children: React.ReactNode }) {
   return (

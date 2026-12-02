@@ -98,7 +98,7 @@ export default function FullPlan() {
   };
 
   return (
-    <div className={f.page} data-plan-app>
+    <div className={f.page} data-plan-full>
       <header className={f.bar}>
         <Link href={`/plan/role/${role.id}`} className={f.back}>
           ← Back to the chat

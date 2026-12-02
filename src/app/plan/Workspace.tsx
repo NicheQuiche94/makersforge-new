@@ -517,7 +517,7 @@ function Resizable({ children }: { children: React.ReactNode[] }) {
   }, []);
   const [side, chat, insp, ...rest] = children;
   return (
-    <div className={s.shell} data-plan-app style={{ ["--insp" as string]: `${w}px` }}>
+    <div className={s.shell} data-plan-full style={{ ["--insp" as string]: `${w}px` }}>
       {side}
       {chat}
       <div
