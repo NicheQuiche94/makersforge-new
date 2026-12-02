@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { HeroPanel } from "@/components/sections/HeroPanel";
 import { LogoWall } from "@/components/sections/LogoWall";
-import { ThreeStages } from "@/components/sections/ThreeStages";
+import { StagesB as ThreeStages } from "@/components/sections/stages/Variants";
 import { FAQ, HOME_FAQ } from "@/components/sections/FAQ";
 import { CaseStudy } from "@/components/sections/ProofSections";
 import { NotAlways, GuideFeature, HomeClose } from "@/components/sections/HomeRefresh";
