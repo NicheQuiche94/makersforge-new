@@ -1,7 +1,7 @@
 /* Hiring plan app shell: sidebar · conversation · live pack. Light brand, heat only for the highlight. */
-.shell { display: grid; grid-template-columns: 252px minmax(0, 1fr) 7px var(--insp, 440px); height: 100vh; background: var(--bg); color: var(--ink, #0e0f11); overflow: hidden; }
+.shell { position: fixed; inset: 0; z-index: 30; height: 100dvh !important; display: grid; grid-template-columns: 252px minmax(0, 1fr) 7px var(--insp, 440px); height: 100vh; background: var(--bg); color: var(--ink, #0e0f11); overflow: hidden; }
 @media (max-width: 1180px) { .shell { grid-template-columns: 220px minmax(0, 1fr) 7px min(var(--insp, 380px), 46vw); } }
-@media (max-width: 900px) { .shell { grid-template-columns: 1fr; height: auto; min-height: 100vh; overflow: visible; } .side, .divider { display: none; } .insp { border-left: 0; border-top: 1px solid var(--hair); height: auto !important; } }
+@media (max-width: 900px) { .shell { position: static; grid-template-columns: 1fr; height: auto !important; min-height: 100vh; overflow: visible; } .side, .divider { display: none; } .insp { border-left: 0; border-top: 1px solid var(--hair); height: auto !important; } }
 
 /* Sidebar */
 .side { display: flex; flex-direction: column; gap: 4px; padding: 18px 12px; border-right: 1px solid var(--hair); background: #efe9df; overflow-y: auto; }
@@ -25,7 +25,7 @@
 .sideFoot { margin-top: auto; padding: 12px 8px 0; font-size: 12.5px; color: var(--mute); line-height: 1.45; }
 
 /* Conversation */
-.main { display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+.main { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: hidden; background: var(--bg); }
 .head { display: flex; align-items: center; gap: 14px; padding: 16px 28px; border-bottom: 1px solid var(--hair); }
 .head h1 { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: -0.01em; }
 .head p { margin: 0; font-size: 13px; color: var(--mute); font-weight: 600; }
@@ -53,7 +53,7 @@
 .send:disabled { background: #d8d0c4; cursor: not-allowed; transform: none; }
 
 /* Inspector: the pack, filling in */
-.insp { border-left: 0; background: #faf7f2; overflow-y: auto; height: 100vh; }
+.insp { border-left: 0; background: #faf7f2; overflow-y: auto; height: 100%; min-height: 0; }
 .inspHead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: rgba(250, 247, 242, 0.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--hair); }
 .inspHead b { display: block; font-size: 15px; }
 .inspHead span { font-size: 12.5px; color: var(--mute); font-weight: 600; }

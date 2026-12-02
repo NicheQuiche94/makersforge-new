@@ -132,8 +132,14 @@ export function useWorkspace() {
   const setCompany = (p: Partial<Company>) => save((w) => ({ ...w, company: { ...w.company, ...p } }));
   const setRole = (id: string, p: Partial<Role>) => save((w) => ({ ...w, roles: w.roles.map((r) => (r.id === id ? { ...r, ...p } : r)) }));
   const addRole = () => {
+    // Written straight away, so the role page that opens next can find it.
     const r = newRole();
-    save((w) => ({ ...w, roles: [...w.roles, r] }));
+    const cur = read();
+    const next = { ...cur, roles: [...cur.roles, r] };
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+    } catch {}
+    setWs(next);
     return r.id;
   };
   const removeRole = (id: string) => save((w) => ({ ...w, roles: w.roles.filter((r) => r.id !== id) }));
