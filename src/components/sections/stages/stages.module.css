@@ -19,7 +19,7 @@
 .heatBtn { background: var(--tone-heat); color: #fff; box-shadow: 0 12px 26px -12px rgba(255, 61, 0, 0.55); }
 .heatBtn:hover { transform: translateY(-2px); box-shadow: 0 16px 32px -12px rgba(255, 61, 0, 0.65); }
 .spectrumBtn { color: var(--ink); border: 3px solid transparent; background: linear-gradient(#fff, #fff) padding-box, conic-gradient(from 0deg, #ff5d00, #f5b300, #22c55e, #3b82f6, #8b5cf6, #ec4899, #ff5d00) border-box; }
-.spectrumBtn:hover { color: #fff; background: linear-gradient(var(--ink), var(--ink)) padding-box, conic-gradient(from 0deg, #ff5d00, #f5b300, #22c55e, #3b82f6, #8b5cf6, #ec4899, #ff5d00) border-box; transform: translateY(-2px); }
+.spectrumBtn:hover { background: linear-gradient(#fff7f0, #fff7f0) padding-box, conic-gradient(from 0deg, #ff5d00, #f5b300, #22c55e, #3b82f6, #8b5cf6, #ec4899, #ff5d00) border-box; transform: translateY(-2px); box-shadow: 0 14px 30px -14px rgba(139, 92, 246, 0.45); }
 
 /* Rotating spectrum ring for the core card */
 @property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
@@ -91,3 +91,9 @@
   .cPeek { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .aCore, .cCore { animation: none; } }
+
+/* B: the two routes from a card (core: start a search, or see pricing) */
+.bCtas { margin-top: auto; display: grid; gap: 10px; }
+.bCtas .heatBtn, .bCtas .spectrumBtn { margin-top: 0; }
+.altLink { justify-self: center; font-weight: 800; font-size: 15px; color: var(--dim); text-decoration: none; border-bottom: 2px solid rgba(14, 15, 17, 0.15); padding-bottom: 1px; transition: color 0.15s, border-color 0.15s; }
+.altLink:hover { color: #c2410c; border-color: #ff8a3c; }

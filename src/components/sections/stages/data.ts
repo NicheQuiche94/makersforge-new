@@ -10,6 +10,7 @@ export type Stage = {
   included: string[];
   bestFor: string;
   cta: { href: string; label: string };
+  alt?: { href: string; label: string };
   core?: boolean;
 };
 
@@ -37,6 +38,7 @@ export const STAGES: Stage[] = [
     included: ["Direct outreach to people who aren't looking", "A shortlist of about five within a week", "Each one already interviewed by us", "1 in 9 of the people we send get hired", "A flat fee by level, not a percentage"],
     bestFor: "Roles that matter too much to leave to an ad.",
     cta: { href: "/start", label: "Start a search" },
+    alt: { href: "/pricing", label: "See pricing" },
     core: true,
   },
   {

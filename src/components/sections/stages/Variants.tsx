@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { STAGES } from "./data";
+import { StageLink } from "./StageLink";
 import s from "./stages.module.css";
 
 /* Three treatments of the three stages, for Andre to compare (2026-12-02). */
@@ -69,7 +70,7 @@ export function StagesB() {
               {x.core && <span className={s.bBanner}>Our core service</span>}
               <div className={s.bTop}>
                 <span className={s.num}>{x.n}</span>
-                <span className={x.core ? s.bPriceCore : s.bFree}>{x.core ? x.price : "Free"}</span>
+                {!x.core && <span className={s.bFree}>Free</span>}
               </div>
               <h3 className={s.bName}>{x.name}</h3>
               <p className={s.stageLine}>{x.stage}</p>
@@ -83,9 +84,16 @@ export function StagesB() {
                   </ul>
                 </div>
               </div>
-              <Link href={x.cta.href} className={x.core ? s.spectrumBtn : s.heatBtn}>
-                {x.cta.label} →
-              </Link>
+              <div className={s.bCtas}>
+                <StageLink href={x.cta.href} stage={x.name} className={x.core ? s.spectrumBtn : s.heatBtn}>
+                  {x.cta.label} →
+                </StageLink>
+                {x.alt && (
+                  <StageLink href={x.alt.href} stage={x.name} className={s.altLink}>
+                    {x.alt.label}
+                  </StageLink>
+                )}
+              </div>
             </li>
           ))}
         </ol>
