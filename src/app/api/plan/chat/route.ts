@@ -3,7 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { GENRES, HAVE, LENGTH, MODELS, PROBLEMS, SKILLS } from "@/lib/hiringNeeds";
 import { briefFor, routeFor, SECTIONS, verdict } from "@/lib/plan/logic";
-import { companyMissing, sectionStatus } from "@/lib/plan/status";
+import { companyMissing, rolePct, sectionStatus } from "@/lib/plan/status";
 import { findDomain, prefillFromDomain } from "@/lib/plan/prefill";
 import { regionFor, salaryGuide } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
@@ -81,8 +81,12 @@ How you talk:
 - Honest first: if the answers say they don't need to hire, say so plainly.
 - If an answer is vague, ask one sharp follow-up (e.g. "Is that spend per month?"). Accept "not sure" and suggest a sensible default they can confirm.
 - Infer what you reasonably can from what they've said and from the studio profile, and confirm it instead of asking cold.
-- Work through the checklist in order. Only ask about the first missing items. When a section completes, acknowledge it in a few words and move on.
-- Record answers in the structured fields every time you learn something. Never invent facts they didn't give.
+- Structure is everything. Work strictly through the CURRENT SECTION only, in the order its items are listed. Never ask about a later section until the current one is done, and never go back to a finished one unless they ask to change it.
+- When they volunteer something for a later section, record it in the updates (so that question is skipped later) but don't follow it up yet.
+- Before asking, check what you already know from earlier answers and the studio profile. If you can infer the answer, propose it as a yes/no ("Sounds like this is ongoing, full-time work. Right?") with chips, rather than asking cold.
+- When a section completes, say so in a few words and ask the first item of the next section.
+- When you suggest a standard (like the usual three interview stages), list it briefly and ask them to confirm or change it. Only record it once they've confirmed.
+- Record answers in the structured fields every time you learn something. Never invent facts or numbers they didn't give or confirm: if a number is missing (hours, minutes, dates, salary), ask for it.
 - If your updates fill the last missing item, don't ask anything else: say the pack (or the studio profile) is complete and ready, in one or two sentences.`;
 
 const STATE = (c: Company, r?: Role) => {
@@ -105,13 +109,18 @@ Still missing, in order: ${miss.map((m) => m.ask).join("; ") || "nothing: the pr
     const g = salaryGuide(r.skills.find((x) => (r.have[x] ?? "none") !== "yes"), b.level, regionFor(`${c.hq} ${c.locations}`));
     results.push(`Market salary range is on screen (${g.cur} ${g.min}-${g.max}); suggest it if they're unsure.`);
   }
+  const idx = next ? SECTIONS.findIndex((s) => s.id === next.id) : SECTIONS.length;
   return `MODE: planning one role.
 Studio profile: ${JSON.stringify(c)}
 Role so far: ${JSON.stringify({ ...r, chat: undefined, done: undefined })}
 Computed so far: ${results.join(" ") || "nothing yet"}
-Default interview stages are already set (${r.stages.map((s) => `${s.name} ${s.minutes}min, ${s.who}, ${s.hoursFree}h free/week`).join("; ")}); confirm or adjust them rather than starting from scratch.
-Sections, in order: ${SECTIONS.map((s) => `${s.title}: ${st[s.id].done ? "DONE" : `missing ${st[s.id].missing.join(", ")}`}`).join(" | ")}
-${next ? `Ask about: ${next.title} → ${st[next.id].missing[0]}` : "Everything is done. Tell them their pack is ready to open and email, in one or two sentences."}
+Finished sections: ${SECTIONS.slice(0, idx).map((s) => s.title).join(", ") || "none"}.
+${
+  next
+    ? `CURRENT SECTION (${idx + 1} of ${SECTIONS.length}): ${next.title}. Still needed, in this order: ${st[next.id].missing.map((m, i) => `${i + 1}) ${m}`).join(" ")}. Ask about item 1 only (combine with item 2 only if it's a natural pair).
+After this: ${SECTIONS.slice(idx + 1).map((s) => s.title).join(", ") || "nothing"}. Don't ask about those yet.`
+    : "Everything is done. Tell them their plan is ready to open full screen, in one or two sentences."
+}
 Skill ids: ${SKILLS.map((s) => `${s.id}=${s.label}`).join(", ")}. Problem ids: ${PROBLEMS.map((p) => `${p.id}=${p.label}`).join(", ")}. Length ids: ${LENGTH.map((l) => `${l.id}=${l.label}`).join(", ")}. Today is ${new Date().toISOString().slice(0, 10)}.`;
 };
 
@@ -166,7 +175,22 @@ export async function POST(req: Request) {
     const have = up.role.have as { skill: string; have: Role["have"][string] }[] | undefined;
     if (have?.length && role) roleUp.have = { ...role.have, ...Object.fromEntries(have.map((h) => [h.skill, h.have])) };
     else delete roleUp.have;
-    return Response.json({ say: out.say, chips: out.chips?.slice(0, 5) ?? [], company: { ...prefilled, ...up.company }, role: role ? roleUp : {} });
+    // If this turn finished the plan (or the studio profile), close it cleanly: no stray question.
+    let say = out.say;
+    let chips = out.chips?.slice(0, 5) ?? [];
+    const nextCompany = { ...company, ...up.company } as Company;
+    if (role) {
+      const before = rolePct(role, company);
+      const after = rolePct({ ...role, ...roleUp } as Role, nextCompany);
+      if (before < 100 && after === 100) {
+        say = "That's everything. Your hiring plan is ready: open it full screen to read it through, then download it or have it emailed.";
+        chips = [];
+      }
+    } else if (companyMissing(company).length && !companyMissing(nextCompany).length) {
+      say = "That's your studio profile done. Plan your first role whenever you're ready.";
+      chips = [];
+    }
+    return Response.json({ say, chips, company: { ...prefilled, ...up.company }, role: role ? roleUp : {} });
   } catch (err) {
     if (err instanceof Anthropic.APIError) console.error("plan-chat", err.status, err.message);
     else console.error("plan-chat", err);

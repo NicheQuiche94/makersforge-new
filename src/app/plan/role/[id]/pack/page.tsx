@@ -4,32 +4,82 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { useWorkspace } from "@/lib/plan/model";
-import { buildPack } from "@/lib/plan/pack";
+import { buildPack, type Pack } from "@/lib/plan/pack";
+import { day, KINDS, type Kind } from "@/lib/compare";
 import { EmailNotice } from "@/components/legal/EmailNotice";
-import s from "../../../plan.module.css";
+import { Logo } from "@/components/atoms/Logo";
 import { AdText } from "../../../AdText";
+import f from "./fullplan.module.css";
 
-/* The finish line: a "pack ready" moment, the pack itself, and email delivery. */
-const SPARKS = Array.from({ length: 22 }, (_, i) => {
-  const a = (i / 22) * Math.PI * 2;
-  const d = 140 + (i % 4) * 40;
-  return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.7, delay: (i % 5) * 0.05 };
-});
+/* The full hiring plan: read it through, download it, email it. */
+const TOC = [
+  ["glance", "At a glance"],
+  ["timeline", "Your timeline"],
+  ["brief", "The hire"],
+  ["capacity", "Capacity"],
+  ["interviews", "Interview plan"],
+  ["salary", "Salary"],
+  ["jd", "Job description"],
+  ["ad", "Job ad"],
+] as const;
 
-export default function PackPage() {
+const LANE_COLOUR: Record<string, string> = { referral: "#ffb347", ads: "#ff7a2b", screen: "#ffd3b0", mf: "#ff3c00", interviews: "#0e0f11" };
+
+function Timeline({ p }: { p: Pack }) {
+  const lanes = p.route.lanes;
+  const from = Math.min(...lanes.map((l) => l.from));
+  const to = Math.max(p.route.hireTs, p.route.deadline ?? 0, ...lanes.map((l) => l.to)) + 3 * 864e5;
+  const pct = (t: number) => `${(((t - from) / (to - from)) * 100).toFixed(2)}%`;
+  const ticks: number[] = [];
+  for (let t = from; t <= to; t += 7 * 864e5) ticks.push(t);
+  return (
+    <div className={f.tl}>
+      <div className={f.tlLabels}>
+        {lanes.map((l) => (
+          <span key={l.id + l.from}>{l.label}</span>
+        ))}
+      </div>
+      <div className={f.tlTrack}>
+        {p.route.deadline != null && (
+          <span className={f.tlDeadline} style={{ left: pct(p.route.deadline) }}>
+            <em>Your date</em>
+          </span>
+        )}
+        <span className={f.tlHire} style={{ left: pct(p.route.hireTs) }}>
+          <em>Offer</em>
+        </span>
+        {lanes.map((l) => (
+          <div key={l.id + l.from} className={f.tlRow}>
+            <span className={f.tlBar} style={{ left: pct(l.from), width: `max(6px, calc(${pct(l.to)} - ${pct(l.from)}))`, background: LANE_COLOUR[l.id], opacity: l.free ? 0.75 : 1 }} title={`${day(new Date(l.from))} to ${day(new Date(l.to))}`} />
+          </div>
+        ))}
+        <div className={f.tlTicks}>
+          {ticks.map((t) => (
+            <span key={t} style={{ left: pct(t) }}>
+              {day(new Date(t))}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function FullPlan() {
   const { id } = useParams<{ id: string }>();
   const { ws, ready } = useWorkspace();
   const role = ws.roles.find((r) => r.id === id);
-  const pack = useMemo(() => (role ? buildPack(role, ws.company) : null), [role, ws.company]);
+  const [kind, setKind] = useState<Kind>("recommended");
+  const p = useMemo(() => (role ? buildPack(role, ws.company, kind) : null), [role, ws.company, kind]);
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"" | "sending" | "sent">("");
+  const [state, setState] = useState<"" | "open" | "sending" | "sent">("");
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
   if (!ready) return null;
-  if (!role || !pack)
+  if (!role || !p)
     return (
-      <div className={s.wrap}>
-        <p>Finish the role first. <Link href={role ? `/plan/role/${role.id}` : "/plan"}>Back</Link></p>
+      <div className={f.page} style={{ padding: 40 }}>
+        Finish the role first. <Link href={role ? `/plan/role/${role.id}` : "/plan/start"}>Back</Link>
       </div>
     );
 
@@ -39,117 +89,246 @@ export default function PackPage() {
     const r = await fetch("/api/plan/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, company: ws.company, role }) }).then((x) => x.json()).catch(() => null);
     if (r?.ok) setState("sent");
     else {
-      setState("");
+      setState("open");
       setErr(r?.error || "Couldn't send just now.");
     }
   };
 
   return (
-    <div className={s.wrap}>
-      <div className={`${s.ready} ${s.noPrint}`}>
-        {SPARKS.map((p, i) => (
-          <i key={i} className={s.spark} style={{ left: "50%", top: "42%", ["--x" as string]: `${p.x}px`, ["--y" as string]: `${p.y}px`, animationDelay: `${p.delay}s` }} />
-        ))}
-        <p className={s.kicker} style={{ position: "relative" }}>Pack ready</p>
-        <h1 className={s.h} style={{ position: "relative" }}>{pack.title}</h1>
-        <p className={s.lede} style={{ margin: "0 auto 22px", position: "relative" }}>
-          Everything decided before you go to market. We'll email it to you, so it lives wherever you keep things.
-        </p>
-        {state === "sent" ? (
-          <p style={{ position: "relative", fontWeight: 800 }}>Sent. Check your inbox.</p>
-        ) : (
-          <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", position: "relative" }}>
-            <input className={s.input} style={{ maxWidth: 300 }} type="email" placeholder="you@studio.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <button className={`${s.btn} ${s.heatBtn}`} disabled={!email || state === "sending"} onClick={send}>
-              {state === "sending" ? "Sending…" : "Email me the pack"}
-            </button>
-          </div>
-        )}
-        {err && <p className={s.muted} style={{ position: "relative" }}>{err}</p>}
-        <div style={{ position: "relative", maxWidth: 520, margin: "12px auto 0" }}>
-          <EmailNotice deliver="your hiring pack" about="hiring" />
+    <div className={f.page} data-plan-app>
+      <header className={f.bar}>
+        <Link href={`/plan/role/${role.id}`} className={f.back}>
+          ← Back to the chat
+        </Link>
+        <span className={f.barTitle}>
+          <Logo size={20} variant="mark" /> {p.title}
+        </span>
+        <div className={f.actions}>
+          <button className={f.ghost} onClick={() => window.print()}>
+            Download PDF
+          </button>
+          <button className={f.heat} onClick={() => setState(state === "sent" ? "sent" : "open")}>
+            {state === "sent" ? "Emailed" : "Email it to me"}
+          </button>
         </div>
-        <div style={{ display: "flex", gap: 16, justifyContent: "center", marginTop: 14, position: "relative" }}>
-          <button className={s.link} onClick={() => window.print()}>Save as PDF</button>
-          <Link className={s.link} href={`/plan/role/${role.id}`}>Edit this role</Link>
-          <Link className={s.link} href="/plan">All roles</Link>
-        </div>
-      </div>
+      </header>
 
-      <div className={s.narrow} style={{ maxWidth: 820, marginTop: 34, display: "grid", gap: 18 }}>
-        <div className={s.card}>
-          <p className={s.kicker}>The hire</p>
-          <h2 className={s.h2}>{pack.sentence}</h2>
-          <p className={s.muted}>{pack.why}</p>
-        </div>
-        <div className={s.card}>
-          <p className={s.kicker}>Job description</p>
-          <dl className={s.dl}>
-            {pack.jd.map((x) => (
-              <div key={x.k} style={{ display: "contents" }}>
-                <dt>{x.k}</dt>
-                <dd>{x.v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <div className={s.grid2}>
-          <div className={s.card}>
-            <p className={s.kicker}>Applicant cap</p>
-            <div className={s.big}>{pack.capacity.cap}</div>
-            <p className={s.muted}>
-              {pack.capacity.cvsPerWeek} CVs a week. Tightest stage: {pack.capacity.tight.toLowerCase()}, {pack.capacity.perWeek} a week.
-            </p>
-          </div>
-          <div className={s.card}>
-            <p className={s.kicker}>Salary</p>
-            <div className={s.big} style={{ fontSize: 40 }}>{pack.salary}</div>
+      {(state === "open" || state === "sending") && (
+        <div className={f.emailRow}>
+          <input type="email" placeholder="you@studio.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button className={f.heat} disabled={!email || state === "sending"} onClick={send}>
+            {state === "sending" ? "Sending…" : "Send"}
+          </button>
+          {err && <span className={f.err}>{err}</span>}
+          <div className={f.notice}>
+            <EmailNotice deliver="your hiring plan" about="hiring" />
           </div>
         </div>
-        <div className={s.card}>
-          <p className={s.kicker}>Interview plan · decision within {pack.interviews.days} days</p>
-          <ol className={s.steps}>
-            {pack.interviews.stages.map((st, i) => (
-              <li key={i} className={s.step}>
-                <p>Stage {i + 1} · {st.who}</p>
-                <h4>{st.name} · {st.minutes} minutes</h4>
-              </li>
-            ))}
-          </ol>
-          {pack.interviews.kpis.map((x) => (
-            <p key={x.k} style={{ margin: "8px 0 0" }}>
-              <b>{x.k}:</b> {x.v}
-            </p>
+      )}
+
+      <div className={f.layout}>
+        <nav className={f.toc}>
+          {TOC.map(([k, label]) => (
+            <a key={k} href={`#${k}`}>
+              {label}
+            </a>
           ))}
-        </div>
-        <div className={s.card}>
-          <p className={s.kicker}>How you'll find them · accepted offer by {pack.route.hire}</p>
-          <p className={s.muted}>{pack.route.trade}.</p>
-          <ol className={s.steps}>
-            {pack.route.steps.map((st) => (
-              <li key={st.title} className={s.step}>
-                <p>{st.when}</p>
-                <h4>{st.title}</h4>
-                <ul>{st.tips.map((t) => <li key={t}>{t}</li>)}</ul>
-              </li>
+        </nav>
+
+        <main className={f.doc}>
+          <section id="glance" className={f.hero}>
+            <p className={f.company}>{p.company} · Hiring plan</p>
+            <h1>{p.title}</h1>
+            <p className={f.sentence}>{p.sentence}</p>
+            <div className={f.glance}>
+              <div>
+                <dt>Accepted offer by</dt>
+                <dd>{p.route.hire}</dd>
+              </div>
+              <div>
+                <dt>Applicant cap</dt>
+                <dd>{p.capacity.cap}</dd>
+              </div>
+              <div>
+                <dt>Salary</dt>
+                <dd>{p.salary}</dd>
+              </div>
+              <div>
+                <dt>Job ad score</dt>
+                <dd>{p.adScore}/100</dd>
+              </div>
+            </div>
+          </section>
+
+          <section id="timeline" className={f.sec}>
+            <h2>Your timeline</h2>
+            <div className={f.kinds} role="tablist">
+              {KINDS.map((x) => (
+                <button key={x.id} role="tab" aria-selected={kind === x.id} className={kind === x.id ? f.kindOn : ""} onClick={() => setKind(x.id)}>
+                  {x.label}
+                </button>
+              ))}
+            </div>
+            <p className={f.lede}>
+              {p.route.onTime ? "On track for your date." : "Tight for your date: start now."} {p.route.trade}.
+            </p>
+            <Timeline p={p} />
+            <ol className={f.steps}>
+              {p.route.steps.map((st, i) => (
+                <li key={st.title + i}>
+                  <span className={f.stepNum}>{i + 1}</span>
+                  <div>
+                    <p className={f.when}>{st.when}</p>
+                    <h3>{st.title}</h3>
+                    <ul>
+                      {st.tips.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section id="brief" className={f.sec}>
+            <h2>The hire</h2>
+            <p className={f.lede}>
+              <b>{p.verdict.title}.</b> {p.verdict.text}
+            </p>
+            <dl className={f.facts}>
+              {Object.entries(p.facts).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k[0].toUpperCase() + k.slice(1)}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className={f.why}>{p.why}</p>
+            <h3>Must-haves</h3>
+            <ul className={f.list}>
+              {p.musts.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </section>
+
+          <section id="capacity" className={f.sec}>
+            <h2>How many you can handle</h2>
+            <p className={f.lede}>
+              Take any ad down at <b>{p.capacity.cap} applicants</b>: that&apos;s what {p.capacity.screenHours} hours a week of screening gets through in two weeks. The tightest stage sets your limit.
+            </p>
+            <table className={f.table}>
+              <thead>
+                <tr>
+                  <th>Stage</th>
+                  <th>Who</th>
+                  <th>Minutes each</th>
+                  <th>Hours a week</th>
+                  <th>Max a week</th>
+                </tr>
+              </thead>
+              <tbody>
+                {p.capacity.stages.map((x) => (
+                  <tr key={x.name} className={x.name === p.capacity.tight ? f.tight : ""}>
+                    <td>{x.name}</td>
+                    <td>{x.who}</td>
+                    <td>{x.minutes}</td>
+                    <td>{x.hoursFree}</td>
+                    <td>
+                      <b>{x.max}</b>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <section id="interviews" className={f.sec}>
+            <h2>Interview plan</h2>
+            <p className={f.lede}>
+              {p.interviews.stages.length} stages, and a decision within <b>{p.interviews.days} days</b> of the first interview.
+            </p>
+            {p.interviews.flags.map((x) => (
+              <p key={x} className={f.flag}>
+                {x}
+              </p>
             ))}
-          </ol>
-        </div>
-        <div className={s.card}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <p className={s.kicker}>Job ad · {pack.adScore}/100, {pack.adBand.toLowerCase()}</p>
-            <button
-              className={`${s.btn} ${s.ghost} ${s.noPrint}`}
-              onClick={() => {
-                navigator.clipboard?.writeText(pack.ad.replace(/\*\*/g, ""));
-                setCopied(true);
-              }}
-            >
-              {copied ? "Copied" : "Copy the ad"}
-            </button>
-          </div>
-          <AdText className={s.pre} text={pack.ad} />
-        </div>
+            <h3>KPIs to track</h3>
+            <dl className={f.kpis}>
+              {p.interviews.kpis.map((x) => (
+                <div key={x.k}>
+                  <dt>{x.k}</dt>
+                  <dd>{x.v}</dd>
+                  <p>{x.why}</p>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section id="salary" className={f.sec}>
+            <h2>Salary</h2>
+            <div className={f.salary}>
+              <div>
+                <dt>Your range</dt>
+                <dd>{p.salary}</dd>
+              </div>
+              <div>
+                <dt>Market range</dt>
+                <dd>{p.market}</dd>
+              </div>
+            </div>
+            <p className={f.source}>{p.salaryNote}</p>
+          </section>
+
+          <section id="jd" className={f.sec}>
+            <h2>Job description</h2>
+            <dl className={f.jd}>
+              {p.jd.map((x) => (
+                <div key={x.k}>
+                  <dt>{x.k}</dt>
+                  <dd>{x.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section id="ad" className={f.sec}>
+            <div className={f.adHead}>
+              <h2>Job ad</h2>
+              <button
+                className={f.ghost}
+                onClick={() => {
+                  navigator.clipboard?.writeText(p.ad.replace(/\*\*/g, ""));
+                  setCopied(true);
+                }}
+              >
+                {copied ? "Copied" : "Copy the ad"}
+              </button>
+            </div>
+            <p className={f.lede}>
+              Scores <b>{p.adScore}/100</b>: {p.adBand.toLowerCase()}.
+            </p>
+            {p.adFixes.length > 0 && (
+              <div className={f.fixes}>
+                {p.adFixes.map((x) => (
+                  <p key={x.label}>
+                    <b>{x.label}</b> (+{x.lost}): {x.fix}
+                  </p>
+                ))}
+              </div>
+            )}
+            <AdText className={f.ad} text={p.ad} />
+          </section>
+
+          <section className={f.next}>
+            <h2>Want help finding them?</h2>
+            <p>Your plan is ready to hand to a MakersForge search: we go direct to the people who aren&apos;t looking, with a shortlist within a week.</p>
+            <Link href="/start" className={f.heat}>
+              Talk to us
+            </Link>
+          </section>
+        </main>
       </div>
     </div>
   );

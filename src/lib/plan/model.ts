@@ -86,18 +86,19 @@ export const DEFAULT_STAGES: Stage[] = [
 export const newRole = (): Role => ({
   id: Math.random().toString(36).slice(2, 10),
   created: Date.now(),
+  // Nothing is pre-set: every value in the pack is one they gave or confirmed.
   task: "", revenue: "", now: "",
-  problem: "", outcome: "", skills: [], have: {}, hours: 40, length: "ongoing",
-  screenHours: 4, stages: DEFAULT_STAGES.map((s) => ({ ...s })),
-  daysTarget: 20,
-  needBy: "", stakes: "important", history: "first",
+  problem: "", outcome: "", skills: [], have: {}, hours: 0, length: "",
+  screenHours: 0, stages: [],
+  daysTarget: 0,
+  needBy: "", stakes: "" as Stakes, history: "" as History,
   salaryMin: 0, salaryMax: 0,
   done: [],
   chat: [],
 });
 
 export type Workspace = { company: Company; companyDone: boolean; companyChat: Msg[]; roles: Role[] };
-const KEY = "mf-plan-v2";
+const KEY = "mf-plan-v3";
 const EMPTY: Workspace = { company: EMPTY_COMPANY, companyDone: false, companyChat: [], roles: [] };
 
 function read(): Workspace {

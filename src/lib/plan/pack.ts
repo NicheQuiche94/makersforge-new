@@ -1,30 +1,47 @@
 /** The hiring pack as data (shared by the pack page and the email). */
-import { day } from "@/lib/compare";
-import { adGrade, briefFor, capacity, interviewPlan, jobAd, jobDescription, routeFor } from "./logic";
+import { day, type Kind } from "@/lib/compare";
+import { adGrade, briefFor, capacity, interviewPlan, jobAd, jobDescription, routeFor, verdict } from "./logic";
+import { regionFor, salaryGuide, SALARY_NOTE } from "./salary";
 import type { Company, Role } from "./model";
 
 const CUR = { GBP: "£", EUR: "€", USD: "$" } as const;
 
-export function buildPack(r: Role, c: Company) {
+export function buildPack(r: Role, c: Company, kind: Kind = "recommended") {
   const b = briefFor(r, c);
   if (b.kind !== "hire") return null;
   const cap = capacity(r);
   const iv = interviewPlan(r);
-  const route = routeFor(r, c);
+  const route = routeFor(r, c, kind);
   const g = adGrade(r, c);
+  const guide = salaryGuide(r.skills.find((x) => (r.have[x] ?? "none") !== "yes"), b.level, regionFor(`${c.hq} ${c.locations}`));
+  const v = verdict(r, b);
   return {
     title: b.title,
     company: c.name,
+    verdict: { title: v.title, text: v.text },
     sentence: b.sentence,
     why: b.why,
+    facts: { level: b.level, type: b.type, hours: b.hours, length: b.length },
+    musts: b.musts,
     jd: jobDescription(r, c),
-    capacity: { cap: cap.cap, cvsPerWeek: cap.cvsPerWeek, tight: cap.tight.name, perWeek: cap.interviewsPerWeek },
+    capacity: { cap: cap.cap, cvsPerWeek: cap.cvsPerWeek, tight: cap.tight.name, perWeek: cap.interviewsPerWeek, stages: cap.perStage.map((x) => ({ name: x.name, who: x.who, minutes: x.minutes, hoursFree: x.hoursFree, max: x.max })), screenHours: r.screenHours },
     interviews: { stages: r.stages, days: r.daysTarget, flags: iv.flags, kpis: iv.kpis, score: iv.score },
-    route: { hire: day(new Date(route.hire)), onTime: route.onTime, trade: route.trade, steps: route.steps.map((st) => ({ title: st.title, when: st.when, tips: st.tips })) },
+    route: {
+      hire: day(new Date(route.hire)),
+      hireTs: route.hire,
+      deadline: route.deadline,
+      onTime: route.onTime,
+      trade: route.trade,
+      lanes: route.lanes,
+      steps: route.steps.map((st) => ({ title: st.title, when: st.when, tips: st.tips, line: st.line })),
+    },
     salary: `${CUR[c.currency]}${Math.round(r.salaryMin / 1000)}k to ${CUR[c.currency]}${Math.round(r.salaryMax / 1000)}k`,
+    market: `${CUR[guide.cur]}${Math.round(guide.min / 1000)}k to ${CUR[guide.cur]}${Math.round(guide.max / 1000)}k`,
+    salaryNote: SALARY_NOTE,
     ad: jobAd(r, c),
     adScore: g?.score ?? 0,
     adBand: g?.band.label ?? "",
+    adFixes: g?.fixes ?? [],
   };
 }
 export type Pack = NonNullable<ReturnType<typeof buildPack>>;

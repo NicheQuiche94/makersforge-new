@@ -1,7 +1,7 @@
 /* Hiring plan app shell: sidebar · conversation · live pack. Light brand, heat only for the highlight. */
-.shell { display: grid; grid-template-columns: 252px minmax(0, 1fr) 440px; height: 100vh; background: var(--bg); color: var(--ink, #0e0f11); overflow: hidden; }
-@media (max-width: 1180px) { .shell { grid-template-columns: 220px minmax(0, 1fr) 380px; } }
-@media (max-width: 900px) { .shell { grid-template-columns: 1fr; height: auto; min-height: 100vh; overflow: visible; } .side { display: none; } .insp { border-left: 0; border-top: 1px solid var(--hair); height: auto !important; } }
+.shell { display: grid; grid-template-columns: 252px minmax(0, 1fr) 7px var(--insp, 440px); height: 100vh; background: var(--bg); color: var(--ink, #0e0f11); overflow: hidden; }
+@media (max-width: 1180px) { .shell { grid-template-columns: 220px minmax(0, 1fr) 7px min(var(--insp, 380px), 46vw); } }
+@media (max-width: 900px) { .shell { grid-template-columns: 1fr; height: auto; min-height: 100vh; overflow: visible; } .side, .divider { display: none; } .insp { border-left: 0; border-top: 1px solid var(--hair); height: auto !important; } }
 
 /* Sidebar */
 .side { display: flex; flex-direction: column; gap: 4px; padding: 18px 12px; border-right: 1px solid var(--hair); background: #efe9df; overflow-y: auto; }
@@ -53,7 +53,7 @@
 .send:disabled { background: #d8d0c4; cursor: not-allowed; transform: none; }
 
 /* Inspector: the pack, filling in */
-.insp { border-left: 1px solid var(--hair); background: #faf7f2; overflow-y: auto; height: 100vh; }
+.insp { border-left: 0; background: #faf7f2; overflow-y: auto; height: 100vh; }
 .inspHead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: rgba(250, 247, 242, 0.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--hair); }
 .inspHead b { display: block; font-size: 15px; }
 .inspHead span { font-size: 12.5px; color: var(--mute); font-weight: 600; }
@@ -93,3 +93,24 @@
 .cta { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 20px 24px; padding: 14px 20px; border-radius: 999px; background: var(--heat-h); color: #fff; font-weight: 800; text-decoration: none; animation: msgIn 0.5s both, ctaGlow 2.4s ease-in-out infinite alternate; }
 @keyframes ctaGlow { from { box-shadow: 0 6px 18px rgba(255, 93, 0, 0.25); } to { box-shadow: 0 10px 34px rgba(255, 93, 0, 0.45); } }
 .btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 20px; border-radius: 999px; border: 0; background: var(--ink, #0e0f11); color: #fff; font: inherit; font-weight: 800; cursor: pointer; text-decoration: none; }
+
+/* Resize handle between the chat and the plan */
+.divider { position: relative; cursor: col-resize; background: transparent; border-left: 1px solid var(--hair); touch-action: none; }
+.divider::after { content: ""; position: absolute; top: 50%; left: 1px; width: 4px; height: 44px; margin-top: -22px; border-radius: 4px; background: var(--hair-strong); transition: background 0.15s, height 0.15s; }
+.divider:hover::after, .divider:active::after { background: #ff5d00; height: 72px; margin-top: -36px; }
+
+/* Confetti on a completed section */
+.block { position: relative; }
+.confetti { position: absolute; left: 50%; top: 30px; width: 0; height: 0; pointer-events: none; z-index: 3; }
+.confetti i { position: absolute; width: 7px; height: 10px; border-radius: 2px; opacity: 0; animation: confetti 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes confetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 40px)) rotate(var(--r)); } }
+.preview { margin: 0; font-size: 13.5px; color: var(--dim); line-height: 1.45; }
+
+/* Plan ready */
+.modalBack { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(245, 241, 234, 0.72); backdrop-filter: blur(6px); animation: msgIn 0.3s both; }
+.modal { position: relative; width: min(460px, calc(100vw - 32px)); padding: 36px 28px 28px; border-radius: 24px; background: #fff; border: 1px solid var(--hair); text-align: center; box-shadow: 0 30px 80px rgba(14, 15, 17, 0.16); animation: msgIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.modal h2 { margin: 0 0 8px; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: 30px; letter-spacing: -0.02em; }
+.modal p { margin: 0 0 22px; color: var(--dim); line-height: 1.5; }
+.modal .confetti { top: 6px; }
+.btnHeat { display: inline-flex; padding: 13px 22px; border-radius: 999px; background: var(--heat-h); color: #fff; font-weight: 800; text-decoration: none; border: 0; }
+.btnGhost { display: inline-flex; padding: 13px 22px; border-radius: 999px; background: #fff; border: 1px solid var(--hair-strong); color: inherit; font: inherit; font-weight: 800; cursor: pointer; }

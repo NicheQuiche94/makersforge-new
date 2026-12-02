@@ -209,6 +209,7 @@ function StudioInspector({ c }: { c: Company }) {
           const ok = f.ok(c);
           return (
             <div key={f.key} className={`${s.block} ${ok ? "" : s.pending} ${lit.includes(f.key as string) ? s.justDone : ""}`}>
+              {lit.includes(f.key as string) && <Confetti />}
               <h3>
                 <span className={`${s.tick} ${ok ? s.tickOn : ""}`}>{ok ? "✓" : ""}</span>
                 {LABEL[f.key]}
@@ -219,7 +220,7 @@ function StudioInspector({ c }: { c: Company }) {
         })}
       </div>
       {pct === 100 && (
-        <Link className={s.cta} href="/plan?new=1">
+        <Link className={s.cta} href="/plan/start?new=1">
           Plan your first role
         </Link>
       )}
@@ -227,11 +228,39 @@ function StudioInspector({ c }: { c: Company }) {
   );
 }
 
+/* ---------- Confetti: a small burst when a section completes ---------- */
+const BITS = Array.from({ length: 26 }, (_, i) => {
+  const a = (i / 26) * Math.PI * 2 + (i % 3) * 0.2;
+  const d = 60 + (i % 5) * 22;
+  return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.8 - 20, r: (i * 47) % 360, delay: (i % 4) * 0.04, c: ["#ffb347", "#ff7a2b", "#ff5d00", "#c72e00", "#0e0f11"][i % 5] };
+});
+function Confetti() {
+  return (
+    <span className={s.confetti} aria-hidden>
+      {BITS.map((b, i) => (
+        <i key={i} style={{ background: b.c, ["--x" as string]: `${b.x}px`, ["--y" as string]: `${b.y}px`, ["--r" as string]: `${b.r}deg`, animationDelay: `${b.delay}s` }} />
+      ))}
+    </span>
+  );
+}
+
+/* What each section's block will hold, shown before it's built (so they know what's coming). */
+const PREVIEW: Record<SectionId, string> = {
+  trigger: "A straight answer: hire, give it to the team, or plan it for later.",
+  brief: "What you're really hiring for: level, hours, contract or permanent, must-haves.",
+  capacity: "How many applicants your team can handle, so the ad comes down in time.",
+  interviews: "Your stages, who runs them, a process score and the KPIs to track.",
+  route: "A dated timeline from today to an accepted offer.",
+  salary: "Your range against the market, from 2026 games salary surveys and our placements.",
+  ad: "Your job description and a job ad, scored out of 100.",
+};
+
 /* ---------- Inspector: the pack ---------- */
 function PackBlock({ id, ok, missing, lit, children }: { id: SectionId; ok: boolean; missing?: string; lit: boolean; children: React.ReactNode }) {
   const x = SECTIONS.find((y) => y.id === id)!;
   return (
     <div id={`blk-${id}`} className={`${s.block} ${ok ? "" : s.pending} ${lit ? s.justDone : ""}`}>
+      {lit && <Confetti />}
       <h3>
         <span className={`${s.tick} ${ok ? s.tickOn : ""}`}>{ok ? "✓" : ""}</span>
         {x.title}
@@ -240,9 +269,9 @@ function PackBlock({ id, ok, missing, lit, children }: { id: SectionId; ok: bool
         children
       ) : (
         <>
-          <p className={s.waiting}>Waiting on {missing}</p>
-          <div className={s.skel} style={{ width: "80%" }} />
-          <div className={s.skel} style={{ width: "55%" }} />
+          <p className={s.preview}>{PREVIEW[id]}</p>
+          {missing && missing !== "no hire needed yet" && <p className={s.waiting}>Needs: {missing.replace(/ \(.*$/, "").replace(/:.*$/, "")}</p>}
+          <div className={s.skel} style={{ width: "70%" }} />
         </>
       )}
     </div>
@@ -277,7 +306,7 @@ function PackInspector({ r, c }: { r: Role; c: Company }) {
       </div>
       {pct === 100 && (
         <Link className={s.cta} href={`/plan/role/${r.id}/pack`} style={{ marginTop: 16 }}>
-          Your pack is ready
+          Open your plan full screen
         </Link>
       )}
       <div className={s.blocks}>
@@ -435,13 +464,99 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
   const newRole = () => router.push(`/plan/role/${addRole()}`);
   const jump = (id: SectionId) => document.getElementById(`blk-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const title = role ? roleTitle(role, ws.company) : "Your studio";
-  const sub = role ? "Answer in your own words. The pack builds on the right." : "About five minutes, once. Every role you plan uses it.";
+  const sub = role ? "Answer in your own words. Your plan builds on the right." : "About five minutes, once. Every role you plan uses it.";
 
   return (
-    <div className={s.shell} data-plan-app>
+    <Resizable>
       <Sidebar company={ws.company} roles={ws.roles} active={role ? role.id : "studio"} onNewRole={newRole} onJump={jump} />
       <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} />
       {role ? <PackInspector r={role} c={ws.company} /> : <StudioInspector c={ws.company} />}
+      {role && <ReadyPrompt r={role} c={ws.company} />}
+    </Resizable>
+  );
+}
+
+/* ---------- Drag the line between the chat and the plan ---------- */
+function Resizable({ children }: { children: React.ReactNode[] }) {
+  const [w, setW] = useState(440);
+  const drag = useRef(false);
+  useEffect(() => {
+    try {
+      const v = +(localStorage.getItem("mf-plan-insp") || 0);
+      if (v) setW(v);
+    } catch {}
+    const move = (e: PointerEvent) => {
+      if (!drag.current) return;
+      const next = Math.min(Math.max(window.innerWidth - e.clientX, 320), window.innerWidth - 252 - 380);
+      setW(next);
+    };
+    const up = () => {
+      if (!drag.current) return;
+      drag.current = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      setW((v) => {
+        try {
+          localStorage.setItem("mf-plan-insp", String(Math.round(v)));
+        } catch {}
+        return v;
+      });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+  }, []);
+  const [side, chat, insp, ...rest] = children;
+  return (
+    <div className={s.shell} data-plan-app style={{ ["--insp" as string]: `${w}px` }}>
+      {side}
+      {chat}
+      <div
+        className={s.divider}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Drag to resize"
+        onPointerDown={() => {
+          drag.current = true;
+          document.body.style.cursor = "col-resize";
+          document.body.style.userSelect = "none";
+        }}
+        onDoubleClick={() => setW(440)}
+      />
+      {insp}
+      {rest}
+    </div>
+  );
+}
+
+/* ---------- When the plan completes: offer the full-screen view ---------- */
+function ReadyPrompt({ r, c }: { r: Role; c: Company }) {
+  const pct = rolePct(r, c);
+  const prev = useRef(pct);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (prev.current < 100 && pct === 100) setOpen(true);
+    prev.current = pct;
+  }, [pct]);
+  if (!open) return null;
+  return (
+    <div className={s.modalBack} onClick={() => setOpen(false)}>
+      <div className={s.modal} onClick={(e) => e.stopPropagation()}>
+        <Confetti />
+        <h2>Your hiring plan is ready</h2>
+        <p>Open it full screen to read it through, then download it or have it emailed.</p>
+        <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+          <Link className={s.btnHeat} href={`/plan/role/${r.id}/pack`}>
+            Open your plan
+          </Link>
+          <button className={s.btnGhost} onClick={() => setOpen(false)}>
+            Keep chatting
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

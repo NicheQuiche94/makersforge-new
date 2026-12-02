@@ -5,7 +5,7 @@
  * (compare) and grade() (job ad grading tool). Copy is DRAFT for Andre.
  */
 import { brief, LENGTH, SKILLS, type Answers, type Brief } from "@/lib/hiringNeeds";
-import { CV_MINUTES, PROCESS, planFor, type CompareInput, type Level } from "@/lib/compare";
+import { CV_MINUTES, PROCESS, planFor, type CompareInput, type Kind, type Level } from "@/lib/compare";
 import { grade } from "@/lib/adGrader";
 import type { Company, Role } from "./model";
 
@@ -79,10 +79,10 @@ export function compareInputFor(r: Role, c: Company): CompareInput {
     role: b.kind === "hire" ? b.title : "this role",
     salary, start: r.needBy || undefined, p: "balanced", hook: 0, lid: r.id,
     level: b.kind === "hire" ? LEVEL[b.level] ?? "mid" : "mid",
-    history: r.history, runner: c.hasTA ? "ta" : c.runner, stakes: r.stakes, asked: false, process,
+    history: r.history, runner: c.hasTA ? "ta" : c.runner, stakes: r.stakes, asked: false, process, cap: capacity(r).cap,
   };
 }
-export const routeFor = (r: Role, c: Company) => planFor(compareInputFor(r, c));
+export const routeFor = (r: Role, c: Company, kind: Kind = "recommended") => planFor(compareInputFor(r, c), Date.now(), kind);
 
 /* ---------- 7. JD and job ad (structured templates, no AI prose) ---------- */
 const money = (n: number, cur: Company["currency"]) => `${{ GBP: "£", EUR: "€", USD: "$" }[cur]}${Math.round(n / 1000)}k`;
