@@ -1,0 +1,137 @@
+/**
+ * Hiring planning platform (MVP, 2 Dec 2026). A company profile filled once,
+ * then a file per role that walks the Assess stage and ends in a hiring pack.
+ * v1 keeps everything in the browser (localStorage). Accounts, Supabase,
+ * payment and the MCP come next, on the same shapes.
+ */
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import type { Have } from "@/lib/hiringNeeds";
+import type { History, Stakes } from "@/lib/compare";
+
+export type Runner = "ta" | "manager" | "founder";
+export type Remote = "remote" | "hybrid" | "onsite";
+
+export type Company = {
+  domain: string;
+  name: string;
+  about: string; // one or two lines on the studio
+  hq: string;
+  size: string; // "11-50" etc
+  stage: string; // bootstrapped / seed / series A+ / profitable / part of a group
+  games: string; // the games they make, comma separated
+  genres: string[];
+  model: string;
+  // Team & who hires
+  team: Record<"growth" | "art" | "product" | "eng", number>;
+  hasTA: boolean;
+  runner: Runner;
+  interviewers: string; // who usually interviews
+  // Hiring policies
+  remote: Remote;
+  locations: string; // where they hire
+  showSalary: boolean;
+  benefits: string;
+  visa: boolean;
+  currency: "GBP" | "EUR" | "USD";
+};
+
+export const EMPTY_COMPANY: Company = {
+  domain: "", name: "", about: "", hq: "", size: "", stage: "", games: "", genres: [], model: "",
+  team: { growth: 0, art: 0, product: 0, eng: 0 }, hasTA: false, runner: "founder", interviewers: "",
+  remote: "hybrid", locations: "", showSalary: true, benefits: "", visa: false, currency: "GBP",
+};
+
+export type Stage = { name: string; who: string; minutes: number; hoursFree: number };
+
+export type Role = {
+  id: string;
+  created: number;
+  // 1. Should you hire?
+  task: string; // what needs doing
+  revenue: "" | "yes" | "no"; // is it revenue critical?
+  now: "" | "yes" | "no"; // right now?
+  // 2. What am I hiring for
+  problem: string;
+  outcome: string;
+  skills: string[];
+  have: Record<string, Have>;
+  hours: number;
+  length: string;
+  // 3. Capacity
+  screenHours: number; // hours a week someone can give to screening CVs
+  stages: Stage[];
+  // 4. Interview plan
+  daysTarget: number; // first interview to offer
+  // 5. Route
+  needBy: string; // yyyy-mm-dd
+  stakes: Stakes;
+  history: History;
+  // 6. Salary
+  salaryMin: number;
+  salaryMax: number;
+  // progress
+  done: string[]; // completed section ids
+};
+
+export const DEFAULT_STAGES: Stage[] = [
+  { name: "Intro call", who: "Hiring manager", minutes: 30, hoursFree: 4 },
+  { name: "Task or case study review", who: "Hiring manager", minutes: 45, hoursFree: 3 },
+  { name: "Final interview", who: "Founder and team", minutes: 60, hoursFree: 3 },
+];
+
+export const newRole = (): Role => ({
+  id: Math.random().toString(36).slice(2, 10),
+  created: Date.now(),
+  task: "", revenue: "", now: "",
+  problem: "", outcome: "", skills: [], have: {}, hours: 40, length: "ongoing",
+  screenHours: 4, stages: DEFAULT_STAGES.map((s) => ({ ...s })),
+  daysTarget: 20,
+  needBy: "", stakes: "important", history: "first",
+  salaryMin: 0, salaryMax: 0,
+  done: [],
+});
+
+export type Workspace = { company: Company; companyDone: boolean; roles: Role[] };
+const KEY = "mf-plan-v1";
+const EMPTY: Workspace = { company: EMPTY_COMPANY, companyDone: false, roles: [] };
+
+function read(): Workspace {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return EMPTY;
+    const w = JSON.parse(raw) as Workspace;
+    return { ...EMPTY, ...w, company: { ...EMPTY_COMPANY, ...w.company } };
+  } catch {
+    return EMPTY;
+  }
+}
+
+/** The whole workspace, kept in the browser for v1. `ready` is false until it's loaded. */
+export function useWorkspace() {
+  const [ws, setWs] = useState<Workspace>(EMPTY);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setWs(read());
+    setReady(true);
+  }, []);
+  const save = useCallback((fn: (w: Workspace) => Workspace) => {
+    setWs((cur) => {
+      const next = fn(cur);
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+  const setCompany = (p: Partial<Company>) => save((w) => ({ ...w, company: { ...w.company, ...p } }));
+  const setRole = (id: string, p: Partial<Role>) => save((w) => ({ ...w, roles: w.roles.map((r) => (r.id === id ? { ...r, ...p } : r)) }));
+  const addRole = () => {
+    const r = newRole();
+    save((w) => ({ ...w, roles: [...w.roles, r] }));
+    return r.id;
+  };
+  const removeRole = (id: string) => save((w) => ({ ...w, roles: w.roles.filter((r) => r.id !== id) }));
+  return { ws, ready, save, setCompany, setRole, addRole, removeRole };
+}
