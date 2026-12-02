@@ -67,10 +67,8 @@ export function StagesB() {
         <ol className={s.bRow}>
           {STAGES.map((x) => (
             <li key={x.name} className={`${s.bCard} ${x.core ? s.bCore : ""}`} tabIndex={0}>
-              {x.core && <span className={s.bBanner}>Our core service</span>}
               <div className={s.bTop}>
-                <span className={s.num}>{x.n}</span>
-                {!x.core && <span className={s.bStamp}>Free</span>}
+                <span className={x.core ? `${s.bStamp} ${s.bPremium}` : s.bStamp}>{x.core ? "Premium" : "Free"}</span>
               </div>
               <h3 className={s.bName}>{x.name}</h3>
               <p className={s.stageLine}>{x.stage}</p>
