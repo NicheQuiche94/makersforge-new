@@ -8,6 +8,7 @@ import { findDomain, prefillFromDomain } from "@/lib/plan/prefill";
 import { regionFor, salaryGuide } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
 import type { Company, Msg, Role } from "@/lib/plan/model";
+import { allow, verifyLead } from "@/lib/plan/guard";
 
 /**
  * The planning conversation (2 Dec 2026). Claude runs the chat from a fixed
@@ -136,8 +137,14 @@ function fallback(c: Company, r?: Role) {
 }
 
 export async function POST(req: Request) {
+  // Only people who've unlocked the planner, and not too fast (every message is a Claude call).
+  const lead = verifyLead(req.headers.get("x-mf-lead"));
+  if (!lead) return Response.json({ error: "Start from makersforge.gg/plan to use the planner." }, { status: 401 });
+  if (!allow(lead)) return Response.json({ say: "That's a lot of messages in a short time. Give it a few minutes and carry on.", chips: [], company: {}, role: {} });
   const body = (await req.json().catch(() => null)) as { company?: Company; role?: Role; messages?: Msg[] } | null;
   if (!body?.company) return Response.json({ error: "Missing state" }, { status: 400 });
+  // Keep inputs to a sensible size.
+  body.messages = (body.messages || []).map((m) => ({ ...m, text: String(m.text || "").slice(0, 2000) }));
   let company = body.company;
   const role = body.role;
   const msgs = (body.messages || []).slice(-24);

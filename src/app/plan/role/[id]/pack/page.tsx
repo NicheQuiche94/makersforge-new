@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useWorkspace } from "@/lib/plan/model";
 import { buildPack, type Pack } from "@/lib/plan/pack";
 import { day, KINDS, type Kind } from "@/lib/compare";
-import { EmailNotice } from "@/components/legal/EmailNotice";
+import { getLead } from "@/lib/lead";
 import { Logo } from "@/components/atoms/Logo";
 import { AdText } from "../../../AdText";
 import f from "./fullplan.module.css";
@@ -71,9 +71,9 @@ export default function FullPlan() {
   const role = ws.roles.find((r) => r.id === id);
   const [kind, setKind] = useState<Kind>("recommended");
   const p = useMemo(() => (role ? buildPack(role, ws.company, kind) : null), [role, ws.company, kind]);
-  const [email, setEmail] = useState("");
-  const [state, setState] = useState<"" | "open" | "sending" | "sent">("");
+  const [state, setState] = useState<"" | "sending" | "sent">("");
   const [err, setErr] = useState("");
+  const [sentTo, setSentTo] = useState("");
   const [copied, setCopied] = useState(false);
   if (!ready) return null;
   if (!role || !p)
@@ -86,10 +86,13 @@ export default function FullPlan() {
   const send = async () => {
     setState("sending");
     setErr("");
-    const r = await fetch("/api/plan/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, company: ws.company, role }) }).then((x) => x.json()).catch(() => null);
-    if (r?.ok) setState("sent");
-    else {
-      setState("open");
+    // Goes to the email that unlocked the planner (the server checks the token).
+    const r = await fetch("/api/plan/email", { method: "POST", headers: { "Content-Type": "application/json", "x-mf-lead": getLead()?.token ?? "" }, body: JSON.stringify({ company: ws.company, role }) }).then((x) => x.json()).catch(() => null);
+    if (r?.ok) {
+      setState("sent");
+      setSentTo(r.to || "");
+    } else {
+      setState("");
       setErr(r?.error || "Couldn't send just now.");
     }
   };
@@ -107,22 +110,15 @@ export default function FullPlan() {
           <button className={f.ghost} onClick={() => window.print()}>
             Download PDF
           </button>
-          <button className={f.heat} onClick={() => setState(state === "sent" ? "sent" : "open")}>
-            {state === "sent" ? "Emailed" : "Email it to me"}
+          <button className={f.heat} disabled={state !== ""} onClick={send}>
+            {state === "sent" ? "Emailed" : state === "sending" ? "Sending…" : "Email it to me"}
           </button>
         </div>
       </header>
 
-      {(state === "open" || state === "sending") && (
+      {(state === "sent" || err) && (
         <div className={f.emailRow}>
-          <input type="email" placeholder="you@studio.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button className={f.heat} disabled={!email || state === "sending"} onClick={send}>
-            {state === "sending" ? "Sending…" : "Send"}
-          </button>
-          {err && <span className={f.err}>{err}</span>}
-          <div className={f.notice}>
-            <EmailNotice deliver="your hiring plan" about="hiring" />
-          </div>
+          {state === "sent" ? <span>Sent to {sentTo}. Check your inbox.</span> : <span className={f.err}>{err}</span>}
         </div>
       )}
 

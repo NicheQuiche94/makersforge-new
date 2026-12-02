@@ -9,6 +9,7 @@ import { adGrade, briefFor, capacity, interviewPlan, jobAd, roleTitle, routeFor,
 import { COMPANY_FIELDS, companyMissing, companyPct, rolePct, sectionStatus } from "@/lib/plan/status";
 import { regionFor, salaryGuide, SALARY_NOTE } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
+import { getLead } from "@/lib/lead";
 import { AdText } from "./AdText";
 import s from "./app.module.css";
 
@@ -427,7 +428,7 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
 
   const ask = async (msgs: Msg[]) => {
     setBusy(true);
-    const res = await fetch("/api/plan/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company: ws.company, role, messages: msgs }) })
+    const res = await fetch("/api/plan/chat", { method: "POST", headers: { "Content-Type": "application/json", "x-mf-lead": getLead()?.token ?? "" }, body: JSON.stringify({ company: ws.company, role, messages: msgs }) })
       .then((x) => x.json())
       .catch(() => null);
     setBusy(false);
@@ -440,9 +441,14 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
     });
   };
 
+  // The planner is unlocked with a work email: without one, go to the gate.
+  useEffect(() => {
+    if (ready && !getLead()) router.replace("/plan/start");
+  }, [ready, router]);
+
   // Open with a greeting the first time a thread is seen.
   useEffect(() => {
-    if (!ready || busy || started.current === view) return;
+    if (!ready || busy || started.current === view || !getLead()) return;
     if (view !== "studio" && !role) return;
     started.current = view;
     if (!messages.length) ask([]);
