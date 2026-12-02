@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Button } from "@/components/atoms/Button";
 import { Logo } from "@/components/atoms/Logo";
 import styles from "./HeroPanel.module.css";
-import { HeroFunnel } from "./HeroFunnel";
 
 /**
  * Homepage hero — Exp 02 v3 per Andre's call.
@@ -58,8 +57,6 @@ type HeroPanelProps = {
   badge?: string;
   /** Small chips under the CTAs (e.g. the disciplines). */
   chips?: string[];
-  /** The 500 → 5 animation on the right (home). */
-  funnel?: boolean;
 };
 
 export function HeroPanel({
@@ -71,7 +68,6 @@ export function HeroPanel({
   links,
   badge,
   chips,
-  funnel,
 }: HeroPanelProps = {}) {
   return (
     <section className={`heat-glow ${styles.hero}`} data-nav-gradient>
@@ -148,19 +144,15 @@ export function HeroPanel({
           )}
         </div>
 
-        {/* Home: the 500 → 5 animation takes the bottom-right instead of the ghost hex.
-            Elsewhere: ghost MF hex bottom-right, right edge aligned with the nav bar's. */}
-        {funnel ? (
-          <HeroFunnel />
-        ) : (
-          <Logo
-            variant="mark"
-            size={260}
-            monochrome="rgba(255, 255, 255, 0.12)"
-            className={styles.heroEmblem}
-            title=""
-          />
-        )}
+        {/* Ghost MF hex bottom-right. Right edge aligns with the
+            nav bar's right edge for balance per follow-up note. */}
+        <Logo
+          variant="mark"
+          size={260}
+          monochrome="rgba(255, 255, 255, 0.12)"
+          className={styles.heroEmblem}
+          title=""
+        />
       </div>
     </section>
   );

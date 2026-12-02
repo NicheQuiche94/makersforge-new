@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { HeroPanel } from "@/components/sections/HeroPanel";
 import { LogoWall } from "@/components/sections/LogoWall";
 import { StagesB as ThreeStages } from "@/components/sections/stages/Variants";
-import { ScrollHex } from "@/components/sections/ScrollHex";
 import { FAQ, HOME_FAQ } from "@/components/sections/FAQ";
 import { CaseStudy } from "@/components/sections/ProofSections";
 import { NotAlways, GuideFeature, HomeClose } from "@/components/sections/HomeRefresh";
@@ -29,7 +28,6 @@ export default function HomePage() {
       {/* Homepage refresh (Andre 2026-11-25, MOCK, DRAFT copy): D2C positioning.
           Flow: promise → the odds → proof → how → the honest bit → bench → close → doubts. */}
       <HeroPanel
-        funnel
         headline={["D2C* recruitment."]}
         ledeLead="*Direct-to-candidate recruitment in mobile games and apps."
         lede=""
@@ -42,8 +40,6 @@ export default function HomePage() {
       <LogoWall deep />
       {/* 2026-12-02 (Andre): the three stages of a hire, and our offer for each, first under the logos. */}
       <ThreeStages />
-      {/* The hex that follows you down the page (Andre 2026-12-02). */}
-      <ScrollHex />
       <NotAlways />
       <GuideFeature />
       <CaseStudy lead="D2C in practice." />
