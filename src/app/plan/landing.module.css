@@ -1,9 +1,9 @@
 .page { min-height: 100vh; background: var(--bg); color: var(--ink, #0e0f11); padding-bottom: 40px; overflow-x: hidden; }
-.top { display: flex; justify-content: space-between; align-items: center; padding: 18px clamp(16px, 4vw, 48px); max-width: 1240px; margin: 0 auto; }
+.top { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 14px max(clamp(16px, 4vw, 48px), calc((100vw - 1240px) / 2 + 48px)); background: radial-gradient(ellipse at 85% 170%, #ffb347 0%, transparent 55%), radial-gradient(ellipse at 0% 0%, rgba(255, 255, 255, 0.12) 0%, transparent 40%), var(--heat-deep); color: #fff; box-shadow: 0 10px 30px -18px rgba(199, 46, 0, 0.6); }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
-.tag { font-size: 12px; font-weight: 800; color: var(--mute); padding: 3px 9px; border: 1px solid var(--hair-strong); border-radius: 999px; }
-.login { font-weight: 800; text-decoration: none; color: inherit; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--hair-strong); }
-.login:hover { background: #fff; }
+.tag { font-size: 12.5px; font-weight: 800; color: #fff; padding: 4px 11px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.login { font-weight: 800; text-decoration: none; color: #c72e00; padding: 10px 20px; border-radius: 999px; background: #fff; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.3); }
+.login:hover { background: #fff7f0; }
 
 .primary { display: inline-flex; padding: 16px 28px; border-radius: 999px; background: var(--heat-h); color: #fff; font-weight: 800; text-decoration: none; box-shadow: 0 12px 30px rgba(255, 93, 0, 0.3); transition: transform 0.15s, box-shadow 0.15s; position: relative; }
 .primary:hover { transform: translateY(-2px); box-shadow: 0 16px 38px rgba(255, 93, 0, 0.38); }
@@ -42,7 +42,7 @@
 
 /* How it works: a connected line, no boxes */
 .flow { max-width: 1240px; margin: 30px auto 0; padding: 0 clamp(16px, 4vw, 48px); display: grid; grid-template-columns: repeat(3, 1fr); position: relative; }
-.flow::before { content: ""; position: absolute; left: clamp(16px, 4vw, 48px); right: clamp(16px, 4vw, 48px); top: 30px; height: 2px; background: linear-gradient(90deg, #ffb347, #ff5d00, #c72e00); opacity: 0.35; }
+/* (connector line removed 2026-12-02: it ran through the step numbers) */
 .flowStep { padding: 0 24px 0 0; position: relative; }
 .flowNum { display: inline-block; font-family: "Cal Sans", system-ui, sans-serif; font-size: 56px; line-height: 1; background: var(--heat-text); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 14px; background-color: var(--bg); position: relative; }
 .flowStep h3 { margin: 14px 0 4px; font-size: 20px; }

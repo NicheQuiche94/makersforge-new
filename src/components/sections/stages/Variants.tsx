@@ -11,7 +11,7 @@ function Head() {
       <h2 className={s.h2}>
         Every hire has <span className="gr">three stages.</span>
       </h2>
-      <p className={s.lede}>Two of them, we help you with for free.</p>
+      <p className={s.lede}>We help with all three.</p>
     </header>
   );
 }

@@ -54,7 +54,7 @@ function Go() {
     <div className={s.page}>
       <header className={s.top}>
         <Link href="/plan" className={s.brand}>
-          <Logo size={26} />
+          <Logo size={52} monochrome="#fff" wordmarkColor="#fff" markColor="#fff" />
           <span className={s.tag}>Hiring plan</span>
         </Link>
       </header>

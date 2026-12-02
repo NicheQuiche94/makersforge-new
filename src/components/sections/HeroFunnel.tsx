@@ -1,53 +1,39 @@
 import styles from "./HeroFunnel.module.css";
 
 /**
- * Direct reach (motion pass v2, 2026-12-02): a field of people; lines go
- * straight from us to the right ones, one at a time, and they light up.
- * D2C shown, not said. Positions are seeded, so server and client match.
+ * Hero hex (motion pass v3, Andre 2026-12-02): like the video stinger. The
+ * hexagon spins in drawing itself in the spectrum, the MF mark drops and
+ * presses in, then it all turns white and floats. Shapes from the Logo mark.
+ * (File name kept from the earlier hero animation it replaces.)
  */
-const W = 560;
-const H = 330;
-const SRC = { x: 70, y: 250 }; // us
-const PICK = [21, 38, 56, 73, 90, 104]; // the right people
-
-function rand(i: number) {
-  const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-const COLS = 14;
-const ROWS = 8;
-const DOTS = Array.from({ length: COLS * ROWS }, (_, i) => {
-  const c = i % COLS;
-  const r = Math.floor(i / COLS);
-  return {
-    x: 150 + (c / (COLS - 1)) * (W - 170) + (rand(i) - 0.5) * 18,
-    y: 18 + (r / (ROWS - 1)) * (H - 40) + (rand(i + 50) - 0.5) * 16,
-    d: rand(i + 9) * 0.8,
-    k: PICK.indexOf(i),
-  };
-});
-// Hexagon for us
-const hex = Array.from({ length: 6 }, (_, i) => {
-  const a = (Math.PI / 3) * i - Math.PI / 2;
-  return `${SRC.x + Math.cos(a) * 20},${SRC.y + Math.sin(a) * 20}`;
-}).join(" ");
+const HEX = "193.25 157.74 193.25 55.23 98.38 3.98 3.5 55.23 3.5 157.74 98.38 209 193.25 157.74";
+const MF = "140.93 90.75 140.93 103.83 157.95 103.83 174.97 116.91 140.93 116.91 140.93 129.99 123.91 116.91 123.91 90.75 72.84 90.75 106.89 116.91 89.86 129.99 140.93 129.99 140.93 143.06 55.82 143.06 89.86 116.91 72.84 103.83 55.82 103.83 21.78 77.67 174.97 77.67 174.97 103.83 157.95 90.75 140.93 90.75";
 
 export function HeroFunnel() {
   return (
-    <svg className={styles.reach} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-      {DOTS.filter((p) => p.k < 0).map((p, i) => (
-        <circle key={i} className={styles.dot} cx={p.x} cy={p.y} r={3.2} style={{ ["--d" as string]: `${p.d}s` }} />
-      ))}
-      {DOTS.filter((p) => p.k >= 0).map((p) => (
-        <g key={p.k} style={{ ["--k" as string]: p.k }}>
-          <line className={styles.beam} x1={SRC.x} y1={SRC.y} x2={p.x} y2={p.y} pathLength={1} />
-          <circle className={styles.halo} cx={p.x} cy={p.y} r={6} />
-          <circle className={styles.target} cx={p.x} cy={p.y} r={3.2} />
-        </g>
-      ))}
-      <circle className={styles.pulse} cx={SRC.x} cy={SRC.y} r={22} />
-      <polygon className={styles.hex} points={hex} />
-    </svg>
+    <div className={styles.wrap} aria-hidden="true">
+      <span className={styles.shock} />
+      <div className={styles.spin}>
+        <div className={styles.float}>
+          <svg className={styles.svg} viewBox="-12 -12 221 237">
+            <defs>
+              <linearGradient id="hero-spectrum" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#ff5d00" />
+                <stop offset="20%" stopColor="#f5b300" />
+                <stop offset="40%" stopColor="#22c55e" />
+                <stop offset="60%" stopColor="#3b82f6" />
+                <stop offset="80%" stopColor="#8b5cf6" />
+                <stop offset="100%" stopColor="#ec4899" />
+              </linearGradient>
+            </defs>
+            <polygon className={styles.hexColour} points={HEX} pathLength={1} />
+            <polygon className={styles.hexWhite} points={HEX} />
+            <g className={styles.mark}>
+              <polygon className={styles.mfWhite} points={MF} />
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
   );
 }
