@@ -1,17 +1,33 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useWorkspace } from "@/lib/plan/model";
+import { captureLeadParam, getLead, setLead } from "@/lib/lead";
+import { arrivalUtm } from "@/lib/analytics";
+import { EmailNotice } from "@/components/legal/EmailNotice";
+import { Logo } from "@/components/atoms/Logo";
+import s from "../landing.module.css";
 
-/* Sends you to the right place: studio first, then your latest role (or a new one).
-   Accounts come next; for now the workspace lives in this browser. */
+/* One work email unlocks the planner and every free resource (Andre 2026-12-02).
+   Known visitors (any free tool, or the link in our email) go straight in. */
 function Go() {
   const { ws, ready, addRole } = useWorkspace();
   const router = useRouter();
   const q = useSearchParams();
+  const [known, setKnown] = useState<boolean | null>(null);
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<"" | "sending">("");
+  const [err, setErr] = useState("");
+
   useEffect(() => {
-    if (!ready) return;
+    captureLeadParam();
+    setKnown(!!getLead());
+  }, []);
+
+  useEffect(() => {
+    if (!ready || !known) return;
     if (!ws.companyDone) {
       router.replace("/plan/studio");
       return;
@@ -19,8 +35,51 @@ function Go() {
     const last = ws.roles.at(-1);
     router.replace(`/plan/role/${q.get("new") || !last ? addRole() : last.id}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
-  return null;
+  }, [ready, known]);
+
+  const unlock = async () => {
+    setState("sending");
+    setErr("");
+    const r = await fetch("/api/plan/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, utm: arrivalUtm() }) })
+      .then((x) => x.json())
+      .catch(() => null);
+    setState("");
+    if (!r?.ok) return setErr(r?.error || "That didn't go through. Please try again.");
+    setLead(r.lead);
+    setKnown(true);
+  };
+
+  if (known !== false) return null;
+  return (
+    <div className={s.page}>
+      <header className={s.top}>
+        <Link href="/plan" className={s.brand}>
+          <Logo size={26} />
+          <span className={s.tag}>Hiring plan</span>
+        </Link>
+      </header>
+      <section className={s.gate}>
+        <h1>Start your hiring plan</h1>
+        <p>It&apos;s free. Your work email unlocks the planner for every role, and every guide and report we publish.</p>
+        <form
+          className={s.gateForm}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (email && state !== "sending") unlock();
+          }}
+        >
+          <input type="email" required placeholder="you@studio.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+          <button className={s.primary} disabled={!email || state === "sending"}>
+            {state === "sending" ? "One moment…" : "Start free"}
+          </button>
+        </form>
+        {err && <p className={s.gateErr}>{err}</p>}
+        <div className={s.gateNotice}>
+          <EmailNotice deliver="the link to your planner and resources" about="hiring" />
+        </div>
+      </section>
+    </div>
+  );
 }
 
 export default function Start() {

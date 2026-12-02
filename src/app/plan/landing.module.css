@@ -95,3 +95,32 @@
 @media (prefers-reduced-motion: reduce) {
   .mb, .miniBlock, .miniBlock i, .miniTick, .miniRing { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 }
+
+/* Email gate */
+.gate { max-width: 560px; margin: 0 auto; padding: clamp(60px, 12vh, 140px) clamp(16px, 4vw, 32px) 60px; text-align: center; }
+.gate h1 { font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(36px, 5vw, 54px); letter-spacing: -0.025em; line-height: 1; margin: 0 0 14px; }
+.gate > p { margin: 0 auto 26px; color: var(--dim); font-size: 18px; line-height: 1.5; }
+.gateForm { display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: #fff; border: 1px solid var(--hair-strong); box-shadow: 0 14px 40px -18px rgba(120, 60, 0, 0.3); }
+.gateForm input { flex: 1; min-width: 0; border: 0; outline: none; padding: 0 18px; font: inherit; font-size: 16px; background: none; }
+.gateForm .primary { box-shadow: none; padding: 13px 22px; border: 0; cursor: pointer; font: inherit; font-weight: 800; }
+.gateForm .primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.gateErr { color: #c2410c; font-weight: 700; margin: 12px 0 0; }
+.gateNotice { margin-top: 16px; font-size: 12.5px; }
+
+/* Three stages */
+.stages { max-width: 1240px; margin: 0 auto; padding: clamp(80px, 10vw, 130px) clamp(16px, 4vw, 48px) 0; }
+.stages > h2 { font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(34px, 4.4vw, 54px); line-height: 1.02; letter-spacing: -0.025em; margin: 0 0 12px; max-width: 760px; text-wrap: balance; }
+.stages > p { margin: 0 0 34px; color: var(--dim); font-size: 18px; line-height: 1.5; max-width: 620px; }
+.stageRow { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: stretch; position: relative; }
+.stage { padding: 26px 26px 28px; border-top: 2px solid #0e0f11; position: relative; }
+.stage h3 { margin: 10px 0 8px; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: 30px; letter-spacing: -0.02em; }
+.stage p { margin: 0; color: var(--dim); line-height: 1.55; }
+.stage ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14.5px; font-weight: 600; }
+.stage li::before { content: "✓"; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: rgba(255, 93, 0, 0.12); color: #c2410c; font-size: 10px; }
+.badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: #fff; border: 1px solid var(--hair-strong); }
+.paid { border-top: 0; border-radius: 22px; background: #fff; box-shadow: 0 30px 70px -32px rgba(255, 93, 0, 0.45); margin-top: -14px; padding-top: 40px; }
+.paid::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 22px 22px 0 0; background: var(--heat-h); }
+.paid .badge { background: var(--heat-h); color: #fff; border: 0; }
+.paid li::before { background: var(--heat); color: #fff; }
+.stageLink { display: inline-block; margin-top: 18px; font-weight: 800; color: #c2410c; text-decoration: none; }
+@media (max-width: 960px) { .stageRow { grid-template-columns: 1fr; gap: 18px; } .paid { margin-top: 0; } }

@@ -64,10 +64,10 @@ export default function PlanLanding() {
           <h1>
             Plan every hire <span>before</span> you go to market.
           </h1>
-          <p>Talk it through with your hiring planner. Fifteen minutes later you have the whole plan: who to hire, when to start, what to pay, and the ad itself.</p>
+          <p>Talk it through with your hiring planner. Fifteen minutes later you have the whole plan: who to hire, when to start, what to pay, and the ad itself. Free.</p>
           <div className={s.ctas}>
             <Link href="/plan/start" className={s.primary}>
-              Start your plan
+              Start free
             </Link>
             <a href="#get" className={s.textLink}>
               See what you get ↓
@@ -130,6 +130,46 @@ export default function PlanLanding() {
         </div>
       </section>
 
+      <section className={s.stages}>
+        <h2>Every hire has three stages. Two of them are on us.</h2>
+        <p>Plan the hire and run a good interview process for free. When you want the right people found and brought to you, that&apos;s what we do.</p>
+        <div className={s.stageRow}>
+          <div className={s.stage}>
+            <span className={s.badge}>Free</span>
+            <h3>Assess</h3>
+            <p>Work out exactly who you need, and plan the hire before you go to market.</p>
+            <ul>
+              <li>Your hiring planner</li>
+              <li>Brief, JD and a scored job ad</li>
+              <li>Dated timeline and salary range</li>
+            </ul>
+          </div>
+          <div className={`${s.stage} ${s.paid}`}>
+            <span className={s.badge}>MakersForge</span>
+            <h3>Search and engage</h3>
+            <p>We go direct to the people who aren&apos;t looking, and bring the right ones into your process ready to talk.</p>
+            <ul>
+              <li>A shortlist of about five within a week</li>
+              <li>Each one already interviewed by us</li>
+              <li>1 in 9 of the people we send get hired</li>
+            </ul>
+            <Link href="/pricing" className={s.stageLink}>
+              How it works →
+            </Link>
+          </div>
+          <div className={s.stage}>
+            <span className={s.badge}>Free</span>
+            <h3>Qualify</h3>
+            <p>Run a fast, fair process that the best candidates say yes to.</p>
+            <ul>
+              <li>Your interview plan and KPIs</li>
+              <li>How many candidates you can handle</li>
+              <li>Every guide and report we publish</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <section className={s.sources}>
         <h2>Where the numbers come from</h2>
         <ol>
@@ -144,10 +184,10 @@ export default function PlanLanding() {
 
       <section className={s.price}>
         <div className={s.glow} aria-hidden />
-        <h2>£29 a month</h2>
-        <p>Unlimited roles. Cancel any time. Any role you plan can go straight into a MakersForge search if you want help finding the person.</p>
+        <h2>Free.</h2>
+        <p>Just your work email. It unlocks the planner for every role you hire, and every guide and report we publish.</p>
         <Link href="/plan/start" className={s.primary}>
-          Start your plan
+          Start free
         </Link>
       </section>
     </div>
