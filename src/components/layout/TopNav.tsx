@@ -10,7 +10,7 @@ import styles from "./TopNav.module.css";
    never overflows (2026-11-11). */
 const LINKS: { href: string; label: string; hide?: "lg" | "md" }[] = [
   { href: "/resources", label: "Resources" },
-  { href: "/line-up", label: "Talent directory" },
+  { href: "/line-up", label: "Talent Directory" },
   { href: "/#proof", label: "Case study", hide: "md" },
   { href: "/pricing", label: "Plans & pricing" },
 ];
