@@ -39,7 +39,7 @@ let rows = [];
 let offset;
 do {
   const u = new URL(API);
-  ["Discipline", "Seniority", "Country", "Current Salary GBP", "Desired Salary GBP", "Min Salary GBP", "Discipline Experience", "Shipped Titles"].forEach((f) => u.searchParams.append("fields[]", f));
+  ["Discipline", "Sub-Discipline/Skills", "Seniority", "Country", "Current Salary GBP", "Desired Salary GBP", "Min Salary GBP", "Discipline Experience", "Shipped Titles"].forEach((f) => u.searchParams.append("fields[]", f));
   u.searchParams.set("pageSize", "100");
   if (offset) u.searchParams.set("offset", offset);
   const j = await (await fetch(u, { headers: H })).json();
@@ -63,6 +63,7 @@ const people = rows
       years: Number(r["Discipline Experience"]) || profile[id]?.years || null,
       shipped: Number(r["Shipped Titles"]) || null,
       fromNotes: !!(n?.isPay && (n.current || n.desiredLow)),
+      skills: [].concat(r["Sub-Discipline/Skills"] || []),
     };
   })
   .filter((p) => p.current || p.desired);
@@ -146,4 +147,35 @@ out.shipped = shipBands.map(([a, b, label]) => {
   return { label, ...(band(ps.map((p) => p.current)) || { n: ps.length }) };
 });
 
+/* ---------- v2 (Andre 2026-12-03): the four mobile disciplines × seniority, on what
+   candidates ASK for (the price of hiring now). No current-pay comparison: pay history
+   is increasingly off limits, so the gap isn't useful. ---------- */
+const FOUR = ["eng", "design", "art", "growth"];
+const askBand = (ps) => {
+  const xs = ps.map((p) => p.desired).filter(Boolean);
+  return xs.length >= MIN_N ? { n: xs.length, strength: strength(xs.length), low: k(q(xs, 0.25)), mid: k(q(xs, 0.5)), high: k(q(xs, 0.75)) } : { n: xs.length };
+};
+out.v2 = {
+  people: eu.filter((p) => p.desired && p.discs.some((d) => FOUR.includes(d))).length,
+  disciplines: FOUR.map((d) => ({
+    disc: d,
+    all: askBand(eu.filter((p) => p.discs.includes(d))),
+    levels: Object.keys(LEVEL_NAME).map((l) => ({ level: l, ...askBand(eu.filter((p) => p.discs.includes(d) && p.level === l)) })),
+  })),
+  // Specialisms within a discipline, senior and above, 8+ people
+  specialisms: (() => {
+    const TAGS = { eng: ["Unity", "Gameplay", "Backend", "Multiplayer", "Client Side", "Server Engineering", "Graphics", "AI"], design: ["Economy Design", "Level Design", "Systems", "UX", "UI", "Monetization", "Narrative", "Combat Design"], art: ["2D", "3d", "Stylised Art", "Environment Art", "UI"], growth: ["UA", "Performance Marketing", "ASO", "LiveOps", "creative", "Analytics", "Monetization"] };
+    const NAME = { "3d": "3D", creative: "Creative", Monetization: "Monetisation", "Client Side": "Client", "Server Engineering": "Server", AI: "Game AI", UA: "User acquisition", ASO: "App store optimisation" };
+    const out2 = [];
+    for (const d of FOUR)
+      for (const tag of TAGS[d]) {
+        const ps = eu.filter((p) => p.discs.includes(d) && ["senior", "lead"].includes(p.level) && p.skills.includes(tag));
+        const b = askBand(ps);
+        if (b.n >= 8) out2.push({ disc: d, tag: NAME[tag] || tag, ...b });
+      }
+    return out2.sort((a, b) => b.mid - a.mid);
+  })(),
+  // Years in discipline, all four disciplines together
+  experience: xpBands.map(([a, b, label]) => ({ label, ...askBand(eu.filter((p) => p.years != null && p.years >= a && p.years < b && p.discs.some((d) => FOUR.includes(d)))) })),
+};
 console.log(JSON.stringify(out, null, 1));
