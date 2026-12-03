@@ -50,7 +50,7 @@ type HeroPanelProps = {
   /** Optional first line of the lede, set larger on its own line. */
   ledeLead?: string;
   /** Two CTAs; without them the hero falls back to the three doors. */
-  ctas?: { primary: HeroCta; secondary: HeroCta };
+  ctas?: { primary: HeroCta; secondary?: HeroCta };
   /** Quiet text links under the CTAs (e.g. studio / apps / talent). */
   links?: HeroCta[];
   /** Small pill above the headline (e.g. who we hire for). */
@@ -105,12 +105,15 @@ export function HeroPanel({
 
           {ctas ? (
             <div className={styles.ctas}>
-              <Button href={ctas.primary.href} variant="light" arrow className={styles.spectrumBtn}>
+              {/* No arrow on CTAs (Andre 2026-12-03) */}
+              <Button href={ctas.primary.href} variant="light" className={styles.spectrumBtn}>
                 {ctas.primary.label}
               </Button>
-              <Button href={ctas.secondary.href} variant="on-dark">
-                {ctas.secondary.label}
-              </Button>
+              {ctas.secondary && (
+                <Button href={ctas.secondary.href} variant="on-dark">
+                  {ctas.secondary.label}
+                </Button>
+              )}
               {chips?.length ? (
                 <ul className={styles.chips} aria-label="Who we hire">
                   {chips.map((c) => (
