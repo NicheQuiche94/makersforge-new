@@ -12,8 +12,12 @@ import type { History, Stakes } from "@/lib/compare";
 
 export type Runner = "ta" | "manager" | "founder";
 export type Remote = "remote" | "hybrid" | "onsite";
+/** One of the studio's games (Andre 2026-12-03): one is needed, the rest are optional. Roles link to them. */
+export type Game = { id: string; name: string; genre: string; model: string; stage: string };
+export const newGameId = () => Math.random().toString(36).slice(2, 9);
 
 export type Company = {
+  titles: Game[]; // their games, first one required
   domain: string;
   name: string;
   about: string; // one or two lines on the studio
@@ -39,13 +43,14 @@ export type Company = {
 };
 
 export const EMPTY_COMPANY: Company = {
+  titles: [],
   domain: "", name: "", about: "", hq: "", size: "", stage: "", games: "", genres: [], model: "",
   team: { growth: 0, art: 0, product: 0, eng: 0 }, hasTA: false, runner: "founder", taSetup: "", interviewers: "",
   remote: "", locations: "", showSalary: null, benefits: "", visa: null, currency: "GBP",
 };
 
 export type Stage = { name: string; who: string; minutes: number; hoursFree: number };
-export type Msg = { role: "assistant" | "user"; text: string; chips?: string[] };
+export type Msg = { role: "assistant" | "user"; text: string; chips?: string[]; picker?: "game" };
 
 export type Role = {
   id: string;
@@ -77,6 +82,7 @@ export type Role = {
   done: string[]; // completed section ids
   chat: Msg[];
   title?: string; // their own name for the role; otherwise it's worked out from the brief
+  gameIds: string[]; // which of the studio's games this role works on
 };
 
 export const DEFAULT_STAGES: Stage[] = [
@@ -97,6 +103,7 @@ export const newRole = (): Role => ({
   salaryMin: 0, salaryMax: 0,
   done: [],
   chat: [],
+  gameIds: [],
 });
 
 export type Workspace = { company: Company; companyDone: boolean; companyChat: Msg[]; roles: Role[] };
@@ -108,7 +115,11 @@ function read(): Workspace {
     const raw = localStorage.getItem(KEY);
     if (!raw) return EMPTY;
     const w = JSON.parse(raw) as Workspace;
-    return { ...EMPTY, ...w, company: { ...EMPTY_COMPANY, ...w.company }, roles: (w.roles || []).map((r) => ({ ...newRole(), ...r, chat: r.chat || [] })) };
+    const company = { ...EMPTY_COMPANY, ...w.company };
+    // Older saves had one genre and model for the whole studio: turn that into their first game.
+    if (!company.titles?.length && company.genres?.length && company.model)
+      company.titles = [{ id: newGameId(), name: company.games || "", genre: company.genres[0], model: company.model, stage: "" }];
+    return { ...EMPTY, ...w, company, roles: (w.roles || []).map((r) => ({ ...newRole(), ...r, chat: r.chat || [], gameIds: r.gameIds || [] })) };
   } catch {
     return EMPTY;
   }

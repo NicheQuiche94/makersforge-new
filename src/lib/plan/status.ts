@@ -28,10 +28,13 @@ export const COMPANY_FIELDS: CompanyGroup[] = [
   },
   {
     key: "product",
-    label: "What you make",
-    ask: "the genres or category they make and how it makes money, as one question. Infer the monetisation from the genre where it's usual and propose it for a yes (e.g. hybrid-casual usually means a mix of in-app purchases and ads). Do NOT ask for game titles: they are optional",
-    ok: (c) => c.genres.length > 0 && !!c.model,
-    show: (c) => [c.genres.join(", "), c.model, c.games].filter(Boolean).join(" · "),
+    label: "Your games",
+    ask: "their first game: its name, genre, how it makes money and whether it's live, in soft launch or in development, as one short question (dropdowns appear for it). Say it's just one for now; they can add their other games later",
+    ok: (c) => (c.titles || []).some((g) => !!g.genre && !!g.model),
+    show: (c) =>
+      (c.titles || [])
+        .map((g) => [g.name || "Unnamed game", g.genre, g.stage].filter(Boolean).join(", "))
+        .join(" · "),
   },
   {
     key: "size",
@@ -63,6 +66,8 @@ export function sectionStatus(r: Role, c: Company): Record<SectionId, { done: bo
       [r.revenue === "no" || !!r.now, "whether it's needed right now or later"],
     ]),
     brief: miss([
+      // Only asked when the studio has more than one game (with one, it's linked automatically).
+      [(c.titles || []).length <= 1 || (r.gameIds || []).length > 0, "which of their games this role will work on (tappable game chips appear for it; they can pick more than one)"],
       [!!r.problem, "the problem behind it (infer it from the work if you can, and confirm)"],
       [!!r.outcome, "what success looks like (the outcome, ideally measurable, with a timeframe)"],
       [r.skills.length > 0, "the core expertise it takes (propose ONE core skill from what they've said and confirm; add more only if they raise them)"],

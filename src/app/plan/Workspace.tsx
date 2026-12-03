@@ -12,7 +12,7 @@ import { day } from "@/lib/compare";
 import { getLead } from "@/lib/lead";
 import { useDictation } from "./useDictation";
 import { AdText } from "./AdText";
-import { Picker, pickerFor, type PickerSpec } from "./Picker";
+import { GAME_PICKER, Picker, pickerFor, type PickApply, type PickerSpec } from "./Picker";
 import s from "./app.module.css";
 
 const CUR = { GBP: "£", EUR: "€", USD: "$" } as const;
@@ -157,7 +157,7 @@ function TitleEdit({ title, onRename }: { title: string; onRename: (t: string) =
 }
 
 /* ---------- Conversation ---------- */
-function Chat({ title, sub, messages, onSend, busy, picker, onRename }: { title: string; sub: string; messages: Msg[]; onSend: (t: string) => void; busy: boolean; picker?: PickerSpec; onRename?: (t: string) => void }) {
+function Chat({ title, sub, messages, onSend, busy, picker, onRename }: { title: string; sub: string; messages: Msg[]; onSend: (t: string, apply?: PickApply) => void; busy: boolean; picker?: PickerSpec; onRename?: (t: string) => void }) {
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const dictation = useDictation(setText);
@@ -165,10 +165,10 @@ function Chat({ title, sub, messages, onSend, busy, picker, onRename }: { title:
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length, busy]);
   const last = messages.at(-1);
-  const send = (t: string) => {
+  const send = (t: string, apply?: PickApply) => {
     if (!t.trim() || busy) return;
     if (dictation.listening) dictation.stop();
-    onSend(t.trim());
+    onSend(t.trim(), apply);
     setText("");
   };
   return (
@@ -360,6 +360,15 @@ function PackInspector({ r, c }: { r: Role; c: Company }) {
 
   return (
     <aside className={s.insp}>
+      {/* One answer, several sections done: a combo (Andre 2026-12-03) */}
+      {lit.length > 1 && (
+        <div key={lit.join()} className={s.combo} aria-live="polite">
+          <Confetti />
+          <Confetti />
+          <b>×{lit.length}</b>
+          <span>in one go</span>
+        </div>
+      )}
       <div className={s.inspHead}>
         <Ring value={pct} cls={s.pctRing}>
           <em>{pct}%</em>
@@ -490,13 +499,17 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
   const role = view === "studio" ? undefined : ws.roles.find((r) => r.id === view);
   const messages = role ? role.chat : ws.companyChat;
 
-  const ask = async (msgs: Msg[]) => {
-    // Show their message straight away, with the typing dots under it (Andre 2026-12-03).
-    if (msgs.length) {
-      save((w) => (!role ? { ...w, companyChat: msgs } : { ...w, roles: w.roles.map((r) => (r.id === role.id ? { ...r, chat: msgs } : r)) }));
-    }
+  /** Sends the conversation on. `base` is the studio/role after anything a dropdown saved directly. */
+  const ask = async (msgs: Msg[], base: { company: Company; role?: Role } = { company: ws.company, role }) => {
+    // Show their message (and anything the dropdowns saved) straight away, with the typing dots under it.
+    save((w) => {
+      const company = base.company;
+      const companyDone = companyMissing(company).length === 0;
+      if (!role) return { ...w, company, companyDone, companyChat: msgs.length ? msgs : w.companyChat };
+      return { ...w, company, companyDone, roles: w.roles.map((r) => (r.id === role.id ? { ...r, ...(base.role || {}), chat: msgs.length ? msgs : r.chat } : r)) };
+    });
     setBusy(true);
-    const res = await fetch("/api/plan/chat", { method: "POST", headers: { "Content-Type": "application/json", "x-mf-lead": getLead()?.token ?? "" }, body: JSON.stringify({ company: ws.company, role, messages: msgs }) })
+    const res = await fetch("/api/plan/chat", { method: "POST", headers: { "Content-Type": "application/json", "x-mf-lead": getLead()?.token ?? "" }, body: JSON.stringify({ company: base.company, role: base.role, messages: msgs }) })
       .then((x) => x.json())
       .catch(() => null);
     setBusy(false);
@@ -509,6 +522,11 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
     });
   };
 
+  /** Adding more games after the studio is done (optional, one at a time): handled here, no AI call needed. */
+  const say = (msgs: Msg[], company: Company = ws.company) =>
+    save((w) => ({ ...w, company, companyDone: companyMissing(company).length === 0, companyChat: msgs }));
+  const WELCOME: Msg = { role: "assistant", text: "Welcome back.\n\nWant to add your other games? It helps every role you plan. One at a time, and you can stop whenever you like.", chips: ["Add a game", "Not now"] };
+
   // The planner is unlocked with a work email: without one, go to the gate.
   useEffect(() => {
     if (ready && !getLead()) router.replace("/plan/start");
@@ -520,6 +538,8 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
     if (view !== "studio" && !role) return;
     started.current = view;
     if (!messages.length) ask([]);
+    // Back in a finished studio: offer to add their other games.
+    else if (!role && ws.companyDone && messages.at(-1)?.text !== WELCOME.text) say([...messages, WELCOME]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, view, role?.id]);
 
@@ -534,11 +554,23 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
     );
   }
 
-  const send = (t: string) => ask([...messages, { role: "user", text: t }]);
+  // In a finished studio, the conversation is just "add another game?".
+  const addingGames = !role && ws.companyDone;
+  const send = (t: string, apply?: PickApply) => {
+    const msgs: Msg[] = [...messages, { role: "user", text: t }];
+    const company = apply?.company ? { ...ws.company, ...apply.company(ws.company) } : ws.company;
+    const nextRole = role && apply?.role ? { ...role, ...apply.role(role, company) } : role;
+    if (addingGames) {
+      if (apply?.company) return say([...msgs, { role: "assistant", text: "Added.\n\nAnother one?", chips: ["Add a game", "That's all"] }], company);
+      if (/^(add a game|add another|yes)/i.test(t)) return say([...msgs, { role: "assistant", text: "Tell me about it.", picker: "game" }]);
+      return say([...msgs, { role: "assistant", text: "No problem. Plan a role whenever you're ready, or come back to add more games any time." }]);
+    }
+    ask(msgs, { company, role: nextRole });
+  };
   const newRole = () => router.push(`/plan/role/${addRole()}`);
   const jump = (id: SectionId) => document.getElementById(`blk-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   // Quick dropdowns for the studio questions with too many options for chips.
-  const picker = pickerFor(ws.company, role);
+  const picker = addingGames ? (messages.at(-1)?.picker === "game" ? GAME_PICKER : undefined) : pickerFor(ws.company, role);
   const title = role ? roleTitle(role, ws.company) : "Your studio";
   const sub = role ? "Answer in your own words. Your plan builds on the right." : "About five minutes, once. Every role you plan uses it.";
 

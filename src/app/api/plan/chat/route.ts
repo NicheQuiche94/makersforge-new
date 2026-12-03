@@ -52,7 +52,7 @@ const Out = z.object({
   chips: z.array(z.string()).describe("0 to 5 quick replies the user can tap, each under 40 characters. Empty when the answer needs free text."),
   updates: z
     .array(z.object({ field: z.enum(FIELD_IDS), value: z.string().describe("The value as JSON, e.g. \"Kwalee\", 40, true, [\"Casual\",\"Puzzle\"], {\"growth\":6,\"art\":20,\"product\":10,\"eng\":25}, [{\"skill\":\"ua\",\"have\":\"none\"}]") }))
-    .describe("Every field you learned or corrected from the user's latest message. Empty if nothing new."),
+    .describe("Every field you can fill from ANYTHING they've said in this conversation (earlier answers too) that isn't recorded yet, plus anything they corrected. Empty if nothing new."),
 });
 const FIELD_GUIDE = `Field formats. company: name, about, hq, games, interviewers, locations, benefits (strings); taSetup (string, who runs hiring in their words, e.g. "the COO runs it, no HR" or "a TA team of four"); size one of ${SIZES.join("|")}; stage one of ${STAGES.join("|")}; genres array of ${GENRES.join("|")}; model one of ${MODELS.join("|")}; hasTA, showSalary, visa booleans; runner ta|manager|founder (ta if they have a recruiter, HR or TA person who runs it); remote remote|hybrid|onsite; currency GBP|EUR|USD.
 role: task, outcome (strings); revenue, now yes|no; problem one of the problem ids; skills array of skill ids; have array of {skill, have: none|busy|quality|yes} (busy = has the skill but at capacity, quality = not at the level needed); hours 10|20|40; length a length id; screenHours number; stages full array of {name, who, minutes, hoursFree}; daysTarget number; needBy yyyy-mm-dd; stakes critical|important|nice; history easy|hard|first; salaryMin, salaryMax annual numbers in the studio's currency.`;
@@ -84,11 +84,14 @@ How you talk:
 - Never repeat a number or result that's already on screen in the pack (applicant cap, dates, salary ranges, scores). Point to it instead ("that's in your pack on the right").
 - Honest first: if the answers say they don't need to hire, say so plainly.
 - If an answer is vague, ask one sharp follow-up (e.g. "Is that spend per month?"). Accept "not sure" and suggest a sensible default they can confirm.
-- Infer what you reasonably can from what they've said and from the studio profile, and confirm it instead of asking cold.
+- EXTRACT FIRST, every turn. Before asking anything, reread the whole conversation and record every field it already answers, stated or clearly implied, even for sections you haven't reached. One rich answer should fill several things at once. For example, "we normally do match games, we've not done merge before, so we're looking for a senior UA manager with merge experience to take the game through soft launch and into scale" gives: problem = launch (or grow), core skill = ua, have for ua = quality (they have UA but not at the level this needs), outcome = take the new merge game through soft launch and into scale. Record all of that, then ask only what's still genuinely missing.
+- When something is implied but not certain, record it anyway and mention it in a few words so they can correct it ("I've taken the core skill as paid UA."), rather than asking an open question.
+- Never ask a question whose answer is already in the conversation.
+- Infer what you reasonably can from the studio profile too, and confirm it instead of asking cold.
 - Structure is everything. Work strictly through the CURRENT SECTION only, in the order its items are listed. Never ask about a later section until the current one is done, and never go back to a finished one unless they ask to change it.
 - When they volunteer something for a later section, record it in the updates (so that question is skipped later) but don't follow it up yet.
 - Before asking, check what you already know from earlier answers and the studio profile. If you can infer the answer, propose it as a yes/no ("Sounds like this is ongoing, full-time work. Right?") with chips, rather than asking cold.
-- When a section completes, say so in a few words and ask the first item of the next section.
+- Don't announce progress ("Section done", "That completes…"): the plan on the right shows it, with a celebration. Just move on to the next thing you need.
 - When you suggest a standard (like the usual three interview stages), list it briefly and ask them to confirm or change it. Only record it once they've confirmed.
 - Record answers in the structured fields every time you learn something. Never invent facts or numbers they didn't give or confirm: if a number is missing (hours, minutes, dates, salary), ask for it.
 - If your updates fill the last missing item, don't ask anything else: say the pack (or the studio profile) is complete and ready, in one or two sentences.`;

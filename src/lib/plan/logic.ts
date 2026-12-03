@@ -7,7 +7,7 @@
 import { brief, LENGTH, SKILLS, type Answers, type Brief } from "@/lib/hiringNeeds";
 import { CV_MINUTES, PROCESS, planFor, type CompareInput, type Kind, type Level } from "@/lib/compare";
 import { grade } from "@/lib/adGrader";
-import type { Company, Role } from "./model";
+import type { Company, Game, Role } from "./model";
 
 export const SECTIONS = [
   { id: "trigger", title: "Should you hire?", short: "Trigger" },
@@ -34,8 +34,29 @@ export function verdict(r: Role, b?: Brief): Verdict {
 }
 
 /* ---------- 2. What am I hiring for ---------- */
+/** The games this role works on: the ones linked to it, or the studio's only game. */
+export const roleGames = (r: Role, c: Company): Game[] => {
+  const titles = c.titles || [];
+  const linked = titles.filter((g) => r.gameIds?.includes(g.id));
+  return linked.length ? linked : titles.length === 1 ? titles : [];
+};
+/** "Merge Mansion (a merge game in soft launch)" and similar, for the JD and the ad. */
+export const gamesLine = (games: Game[]) =>
+  games
+    .map((g) => {
+      const stage = !g.stage ? "" : g.stage === "Live" ? "that's live" : `in ${g.stage.toLowerCase()}`;
+      const what = [g.genre && `a ${g.genre.toLowerCase()} game`, stage].filter(Boolean).join(" ");
+      return g.name ? `${g.name}${what ? ` (${what})` : ""}` : what;
+    })
+    .filter(Boolean)
+    .join(", ");
+
 export function answersFor(r: Role, c: Company): Answers {
-  return { problem: r.problem || "own", problemText: r.task, outcome: r.outcome, by: r.needBy, skills: r.skills, have: r.have, hours: r.hours, length: r.length, model: c.model, genres: c.genres };
+  // Genre and monetisation come from this role's games when they're linked.
+  const games = roleGames(r, c);
+  const genres = games.length ? [...new Set(games.map((g) => g.genre).filter(Boolean))] : c.genres;
+  const model = games[0]?.model || c.model;
+  return { problem: r.problem || "own", problemText: r.task, outcome: r.outcome, by: r.needBy, skills: r.skills, have: r.have, hours: r.hours, length: r.length, model, genres };
 }
 export const briefFor = (r: Role, c: Company) => brief(answersFor(r, c));
 /** The role's name: what they called it, else the brief's title, else the core skill, else the start of what they typed. */
@@ -131,7 +152,7 @@ export function jobAd(r: Role, c: Company) {
     b.outcome ? `We're hiring you to ${b.outcome.replace(/^to\s+/i, "").replace(/\.$/, "")}${r.needBy ? `, starting as soon as ${new Date(r.needBy).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}` : ""}.` : `We need someone to own ${b.focus}.`,
     "",
     "**Where we are now**",
-    `${c.name || "We"}${c.about ? `: ${c.about.replace(/\.$/, "")}` : ""}. You'd work on ${b.focus}${c.games ? `, including ${c.games}` : ""}.${STAGE_LINE[c.stage] ? ` ${STAGE_LINE[c.stage]}` : ""}`,
+    `${c.name || "We"}${c.about ? `: ${c.about.replace(/\.$/, "")}` : ""}. You'd work on ${gamesLine(roleGames(r, c)) || b.focus}${c.games && !roleGames(r, c).length ? `, including ${c.games}` : ""}.${STAGE_LINE[c.stage] ? ` ${STAGE_LINE[c.stage]}` : ""}`,
     "",
     "**The team**",
     `${teamSize ? `You'll join a team of ${teamSize}. ` : TEAM_FROM_SIZE[c.size] ? `You'll join ${TEAM_FROM_SIZE[c.size]}. ` : ""}You'll report to ${c.runner === "founder" ? "a founder" : "the hiring manager"}.`,
@@ -162,6 +183,7 @@ export function jobDescription(r: Role, c: Company) {
     { k: "Outcome", v: b.outcome || "To define" },
     { k: "Hours and length", v: `${b.hours}, ${b.length.toLowerCase()}` },
     { k: "Focus", v: b.focus },
+    ...(roleGames(r, c).length ? [{ k: "Games", v: gamesLine(roleGames(r, c)) }] : []),
     { k: "Must-haves", v: b.musts.join("; ") },
     { k: "How you'll judge it", v: "Can they do the tasks, to the standard you need? Do they buy into your mission and values?" },
     { k: "Reports to", v: c.runner === "founder" ? "A founder" : "The hiring manager" },
