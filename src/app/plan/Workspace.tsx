@@ -478,7 +478,7 @@ function PackInspector({ r, c, onRole, onCompany }: { r: Role; c: Company; onRol
                   {CUR[ours.cur]}{k(ours.min)} to {CUR[ours.cur]}{k(ours.max)}
                 </div>
                 <p className={s.note}>
-                  What {ours.n} candidates in {ours.where} we&apos;ve spoken to are asking for{ours.now ? `. They earn about ${CUR[ours.cur]}${k(ours.now)} now` : ""}.
+                  From candidates we&apos;ve represented for {hire?.title} roles.
                 </p>
               </>
             )}

@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useWorkspace } from "@/lib/plan/model";
 import { buildPack, type Pack } from "@/lib/plan/pack";
 import { day, KINDS, type Kind } from "@/lib/compare";
 import { getLead } from "@/lib/lead";
 import { AdEditor } from "../../../AdEditor";
+import { downloadPlanPdf } from "../../../download";
+import { PDF_SECTIONS } from "@/lib/plan/pdf";
+import type { Company, Role } from "@/lib/plan/model";
 import f from "./fullplan.module.css";
 
 /* The full hiring plan (rebuilt 2026-12-03 on the makersforge-ui skill): one idea
@@ -65,6 +68,58 @@ function Timeline({ p }: { p: Pack }) {
   );
 }
 
+/** Download: the job ad on its own, or the plan with the sections they tick. */
+function DownloadMenu({ company, role }: { company: Company; role: Role }) {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<string[]>(PDF_SECTIONS.map((s) => s.id));
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  const get = async (which: string, sections: string[]) => {
+    setBusy(which);
+    setErr("");
+    try {
+      await downloadPlanPdf(company, role, sections);
+      setOpen(false);
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+    setBusy("");
+  };
+  return (
+    <div className={f.dl} ref={box}>
+      <button className={f.ghost} aria-expanded={open} onClick={() => setOpen(!open)}>
+        Download <span className={f.dlChev} aria-hidden />
+      </button>
+      {open && (
+        <div className={f.dlMenu}>
+          <button className={f.dlAd} disabled={!!busy} onClick={() => get("ad", ["ad"])}>
+            <b>{busy === "ad" ? "Making your PDF…" : "Just the job ad"}</b>
+            <span>Ready to post</span>
+          </button>
+          <p className={f.dlLabel}>Or pick what goes in your plan</p>
+          {PDF_SECTIONS.map((s) => (
+            <label key={s.id} className={f.dlRow}>
+              <input type="checkbox" checked={picked.includes(s.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, s.id] : picked.filter((x) => x !== s.id))} />
+              {s.label}
+            </label>
+          ))}
+          <button className={f.heat} disabled={!!busy || !picked.length} onClick={() => get("plan", PDF_SECTIONS.map((s) => s.id).filter((id) => picked.includes(id)))}>
+            {busy === "plan" ? "Making your PDF…" : "Download PDF"}
+          </button>
+          {err && <p className={f.err}>{err}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Head({ title, lede }: { title: string; lede?: React.ReactNode }) {
   return (
     <header className={f.head}>
@@ -104,7 +159,8 @@ export default function FullPlan() {
     const r = await fetch("/api/plan/email", { method: "POST", headers: { "Content-Type": "application/json", "x-mf-lead": getLead()?.token ?? "" }, body: JSON.stringify({ company: ws.company, role }) }).then((x) => x.json()).catch(() => null);
     if (r?.ok) {
       setState("sent");
-      setSentTo(r.to || "");
+      setSentTo(r.dev ? "" : r.to || "");
+      if (r.dev) setErr("This is the test server, so the email was saved locally rather than sent.");
     } else {
       setState("");
       setErr(r?.error || "Couldn't send just now.");
@@ -121,15 +177,13 @@ export default function FullPlan() {
           ← Back to the chat
         </Link>
         <div className={f.actions}>
-          <button className={f.ghost} onClick={() => window.print()}>
-            Download PDF
-          </button>
+          <DownloadMenu company={ws.company} role={role} />
           <button className={f.heat} disabled={state !== ""} onClick={send}>
             {state === "sent" ? "Emailed" : state === "sending" ? "Sending…" : "Email it to me"}
           </button>
         </div>
       </header>
-      {(state === "sent" || err) && <div className={f.emailRow}>{state === "sent" ? <span>Sent to {sentTo}. Check your inbox.</span> : <span className={f.err}>{err}</span>}</div>}
+      {(state === "sent" || err) && <div className={f.emailRow}>{state === "sent" && sentTo ? <span>Sent to {sentTo}. Check your inbox.</span> : <span className={f.err}>{err}</span>}</div>}
       <nav className={f.nav} aria-label="Sections">
         {NAV.map(([k, label]) => (
           <a key={k} href={`#${k}`}>

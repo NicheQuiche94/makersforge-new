@@ -39,7 +39,7 @@ export function buildPack(r: Role, c: Company, kind: Kind = "recommended") {
     salary: `${CUR[c.currency]}${Math.round(r.salaryMin / 1000)}k to ${CUR[c.currency]}${Math.round(r.salaryMax / 1000)}k`,
     market: `${CUR[guide.cur]}${Math.round(guide.min / 1000)}k to ${CUR[guide.cur]}${Math.round(guide.max / 1000)}k`,
     salaryNote: SALARY_NOTE,
-    ours: ours ? { range: `${CUR[ours.cur]}${Math.round(ours.min / 1000)}k to ${CUR[ours.cur]}${Math.round(ours.max / 1000)}k`, note: `What ${ours.n} candidates in ${ours.where} we've spoken to are asking for.` } : null,
+    ours: ours ? { range: `${CUR[ours.cur]}${Math.round(ours.min / 1000)}k to ${CUR[ours.cur]}${Math.round(ours.max / 1000)}k`, note: `From candidates we've represented for ${b.title} roles.` } : null,
     ad: adText(r, c),
     adScore: g?.score ?? 0,
     adBand: g?.band.label ?? "",

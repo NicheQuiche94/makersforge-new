@@ -140,7 +140,7 @@ When the group is "What you make" or "Size and stage", the user gets quick dropd
     const g = salaryGuide(r.skills.find((x) => (r.have[x] ?? "none") !== "yes"), b.level, regionFor(`${c.hq} ${c.locations}`));
     const o = candidateGuide(r.skills.find((x) => (r.have[x] ?? "none") !== "yes"), b.level, regionFor(`${c.hq} ${c.locations}`));
     results.push(
-      `Two salary references are on screen: the surveys (${g.cur} ${g.min}-${g.max})${o ? ` and what MakersForge's own candidates in ${o.where} ask for (${o.cur} ${o.min}-${o.max}, ${o.n} people)` : ""}. When you ask about salary, say in one line that they can pick ${o ? "either one" : "the survey range"} or give their own (asking: salary). Don't repeat the numbers.`,
+      `Two salary references are on screen: the surveys (${g.cur} ${g.min}-${g.max})${o ? ` and what candidates MakersForge has represented for this kind of role ask for (${o.cur} ${o.min}-${o.max}). Never mention how many candidates` : ""}. When you ask about salary, say in one line that they can pick ${o ? "either one" : "the survey range"} or give their own (asking: salary). Don't repeat the numbers.`,
     );
   }
   const idx = next ? SECTIONS.findIndex((s) => s.id === next.id) : SECTIONS.length;

@@ -16,7 +16,8 @@ export async function POST(req: Request) {
   const pack = buildPack(body.role, body.company);
   if (!pack) return NextResponse.json({ error: "Finish the brief first" }, { status: 400 });
   // The lead layout adds the one-click unsubscribe, like every other lead email.
-  const sent = await sendMail({ to: email, subject: `Your hiring pack: ${pack.title}`, html: leadLayout(packEmail(pack), "Your hiring pack"), replyTo: "andre@makersforge.gg" }).then(() => true).catch(() => false);
+  const sent = await sendMail({ to: email, subject: `Your hiring pack: ${pack.title}`, html: leadLayout(packEmail(pack), "Your hiring pack"), replyTo: "andre@makersforge.gg" }).catch(() => null);
   if (!sent) return NextResponse.json({ error: "Couldn't send just now. Try again in a minute." }, { status: 500 });
-  return NextResponse.json({ ok: true, to: email });
+  // dev: the local test server has no email key, so it saves the email instead of sending it.
+  return NextResponse.json({ ok: true, to: email, dev: "dev" in sent && !!sent.dev });
 }
