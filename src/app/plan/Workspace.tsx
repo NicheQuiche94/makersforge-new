@@ -108,7 +108,7 @@ function Sidebar({ company, roles, active, onNewRole, onJump, onReset }: { compa
         + Plan a new role
       </button>
       <p className={s.sideFoot}>
-        Each role ends in a hiring pack, emailed to you. Nothing to keep up to date here.
+        Your plans are saved to your email, so you can open them on any device.
         <button
           className={s.reset}
           onClick={() => {
@@ -157,7 +157,7 @@ function TitleEdit({ title, onRename }: { title: string; onRename: (t: string) =
 }
 
 /* ---------- Conversation ---------- */
-function Chat({ title, sub, messages, onSend, busy, picker, onRename }: { title: string; sub: string; messages: Msg[]; onSend: (t: string, apply?: PickApply) => void; busy: boolean; picker?: PickerSpec; onRename?: (t: string) => void }) {
+function Chat({ title, sub, messages, onSend, busy, picker, onRename, notice }: { title: string; sub: string; messages: Msg[]; onSend: (t: string, apply?: PickApply) => void; busy: boolean; picker?: PickerSpec; onRename?: (t: string) => void; notice?: React.ReactNode }) {
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const dictation = useDictation(setText);
@@ -179,6 +179,7 @@ function Chat({ title, sub, messages, onSend, busy, picker, onRename }: { title:
           <p>{sub}</p>
         </div>
       </header>
+      {notice}
       <div className={s.thread}>
         {messages.map((m, i) => (
           <div key={i} className={`${s.row} ${m.role === "user" ? s.rowUser : ""}`}>
@@ -491,7 +492,7 @@ function PackInspector({ r, c, onRole, onCompany }: { r: Role; c: Company; onRol
 
 /* ---------- The workspace ---------- */
 export function PlanWorkspace({ view }: { view: "studio" | string }) {
-  const { ws, ready, save, addRole, reset, setRole, setCompany } = useWorkspace();
+  const { ws, ready, locked, save, addRole, reset, setRole, setCompany } = useWorkspace();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const started = useRef<string | null>(null);
@@ -579,10 +580,30 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
   return (
     <Resizable>
       <Sidebar company={ws.company} roles={ws.roles} active={role ? role.id : "studio"} onNewRole={newRole} onJump={jump} onReset={() => { reset(); window.location.assign("/plan/studio"); }} />
-      <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} picker={picker} onRename={role ? (name) => setRole(role.id, { title: name }) : undefined} />
+      <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} picker={picker} onRename={role ? (name) => setRole(role.id, { title: name }) : undefined} notice={locked ? <LockedNotice /> : undefined} />
       {role ? <PackInspector r={role} c={ws.company} onRole={(x) => setRole(role.id, x)} onCompany={setCompany} /> : <StudioInspector c={ws.company} onNewRole={newRole} />}
       {role && <ReadyPrompt r={role} c={ws.company} />}
     </Resizable>
+  );
+}
+
+/* Their plans are saved under this email, but this browser came in without the inbox link. */
+function LockedNotice() {
+  const [state, setState] = useState<"" | "sending" | "sent" | "err">("");
+  const send = async () => {
+    setState("sending");
+    const r = await fetch("/api/plan/workspace", { method: "POST", headers: { "x-mf-lead": getLead()?.token ?? "" } }).catch(() => null);
+    setState(r?.ok ? "sent" : "err");
+  };
+  return (
+    <div className={s.locked}>
+      <p>{state === "sent" ? "Sent. Open the link in your inbox to bring your saved plans here." : "Your plans are saved under your email. Open the link we email you to bring them here."}</p>
+      {state !== "sent" && (
+        <button type="button" onClick={send} disabled={state === "sending"}>
+          {state === "sending" ? "Sending…" : state === "err" ? "Try again" : "Email me the link"}
+        </button>
+      )}
+    </div>
   );
 }
 

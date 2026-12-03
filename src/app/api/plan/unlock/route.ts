@@ -2,7 +2,8 @@ import { sendMail } from "@/lib/onboarding/mail";
 import { leadLayout as layout } from "@/lib/clientEmails";
 import { toAndre } from "@/lib/chat/telegram";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { leadToken, withLead } from "@/lib/leadToken";
+import { leadToken, planKey, withLead, withPlan } from "@/lib/leadToken";
+import { sendPlansLink } from "@/lib/plan/planMail";
 
 /**
  * POST one email → the hiring planner and every free resource (Andre 2026-12-02:
@@ -22,6 +23,16 @@ export async function POST(req: Request) {
 
   const utm = b.utm && typeof b.utm === "object" ? b.utm : null;
   const hasDb = !!process.env.NEXT_PUBLIC_PORTAL_SUPABASE_URL && !!process.env.PORTAL_SUPABASE_SERVICE_ROLE_KEY;
+  const origin = prod ? SITE : new URL(req.url).origin;
+
+  // Coming back on a new device: their plans are saved, so the way in is the link in their inbox.
+  if (hasDb) {
+    const { data: saved } = await createAdminClient().from("plan_workspaces").select("email").eq("email", email).maybeSingle();
+    if (saved) {
+      await sendPlansLink(origin, email).catch(() => null);
+      return Response.json({ ok: true, check: true });
+    }
+  }
   if (hasDb || prod) {
     const { error } = await createAdminClient().from("guide_leads").insert({ email, guide: "plan", magnet: "Hiring planner + all resources", utm });
     if (error) {
@@ -31,8 +42,7 @@ export async function POST(req: Request) {
   } else console.warn("plan unlock: no portal Supabase keys locally, lead not saved", email);
 
   // DRAFT copy for Andre.
-  const origin = prod ? SITE : new URL(req.url).origin;
-  const plan = withLead(`${origin}/plan/start?utm_source=email&utm_medium=plan&utm_campaign=unlock`, email);
+  const plan = withPlan(`${origin}/plan/start?utm_source=email&utm_medium=plan&utm_campaign=unlock`, email);
   const resources = withLead(`${origin}/resources?utm_source=email&utm_medium=plan&utm_campaign=unlock`, email);
   const btn = (href: string, label: string) =>
     `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 16px"><tr><td bgcolor="#ff5d00" style="border-radius:999px"><a href="${href}" style="display:inline-block;padding:13px 24px;font-weight:700;font-size:15px;color:#fff;text-decoration:none;border-radius:999px">${label}</a></td></tr></table>`;
@@ -49,5 +59,5 @@ ${btn(resources, "Open the resources →")}
   await sendMail({ to: email, subject: "Your hiring planner from MakersForge", html }).catch(() => null);
 
   if (prod) await toAndre(`🧭 Hiring planner started\n${email}`).catch(() => {});
-  return Response.json({ ok: true, lead: leadToken(email) });
+  return Response.json({ ok: true, lead: leadToken(email), plan: planKey(email) });
 }

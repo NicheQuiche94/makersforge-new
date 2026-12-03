@@ -8,6 +8,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Have } from "@/lib/hiringNeeds";
+import { captureLeadParam, getLead } from "@/lib/lead";
+import { capturePlanParam, getPlanKey, setPlanKey } from "./access";
 import type { History, Stakes } from "@/lib/compare";
 
 export type Runner = "ta" | "manager" | "founder";
@@ -111,7 +113,7 @@ export const newRole = (): Role => ({
   gameIds: [],
 });
 
-export type Workspace = { company: Company; companyDone: boolean; companyChat: Msg[]; roles: Role[] };
+export type Workspace = { company: Company; companyDone: boolean; companyChat: Msg[]; roles: Role[]; savedAt?: number };
 const KEY = "mf-plan-v4"; // v4 (2026-12-03): grouped studio questions; a fresh start for everyone testing
 const EMPTY: Workspace = { company: EMPTY_COMPANY, companyDone: false, companyChat: [], roles: [] };
 
@@ -119,7 +121,13 @@ function read(): Workspace {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return EMPTY;
-    const w = JSON.parse(raw) as Workspace;
+    return tidy(JSON.parse(raw) as Workspace);
+  } catch {
+    return EMPTY;
+  }
+}
+function tidy(w: Workspace): Workspace {
+  try {
     const company = { ...EMPTY_COMPANY, ...w.company };
     // Older saves had one genre and model for the whole studio: turn that into their first game.
     if (!company.titles?.length && company.genres?.length && company.model)
@@ -130,20 +138,82 @@ function read(): Workspace {
   }
 }
 
-/** The whole workspace, kept in the browser for v1. `ready` is false until it's loaded. */
+/* ---------- Saved to their email (Andre 2026-12-03) ----------
+   The browser keeps a copy, and every change is also saved to our database
+   under the email that unlocked the planner, so the link in their emails opens
+   their plans on any device. Last write wins, by savedAt. */
+let pushTimer: ReturnType<typeof setTimeout> | undefined;
+const auth = () => ({ "x-mf-lead": getLead()?.token ?? "", "x-mf-plan": getPlanKey() });
+function push(w: Workspace, now = false) {
+  if (!getLead() || !getPlanKey()) return;
+  clearTimeout(pushTimer);
+  const send = () =>
+    fetch("/api/plan/workspace", { method: "PUT", headers: { "Content-Type": "application/json", ...auth() }, body: JSON.stringify({ data: w, savedAt: w.savedAt }), keepalive: true }).catch(() => {});
+  if (now) send();
+  else pushTimer = setTimeout(send, 1200);
+}
+function store(w: Workspace) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(w));
+  } catch {}
+}
+const hasWork = (w: Workspace) => !!w.company.name || w.roles.length > 0;
+
+/** The whole workspace. `ready` is false until it's loaded (from this browser, then their saved copy). */
 export function useWorkspace() {
   const [ws, setWs] = useState<Workspace>(EMPTY);
   const [ready, setReady] = useState(false);
+  // Their plans are saved under this email but this browser hasn't got the key (only their inbox link has).
+  const [locked, setLocked] = useState(false);
   useEffect(() => {
-    setWs(read());
-    setReady(true);
+    // An email link carries who they are (?l) and the key to their plans (?p).
+    captureLeadParam();
+    capturePlanParam();
+    const local = read();
+    const token = getLead()?.token;
+    if (!token) {
+      setWs(local);
+      setReady(true);
+      return;
+    }
+    let done = false;
+    const finish = (w: Workspace) => {
+      if (done) return;
+      done = true;
+      setWs(w);
+      setReady(true);
+    };
+    // Don't hold the page up for long if the network is slow: fall back to this browser's copy.
+    const slow = setTimeout(() => finish(local), 4000);
+    fetch("/api/plan/workspace", { headers: auth() })
+      .then((r) => (r.ok || r.status === 403 ? r.json() : null))
+      .then((j: { data?: Workspace | null; updatedAt?: number; plan?: string; locked?: boolean } | null) => {
+        clearTimeout(slow);
+        if (j?.locked) {
+          setLocked(true);
+          return finish(local);
+        }
+        if (j?.plan) setPlanKey(j.plan); // nothing saved under this email yet: this browser claims it
+        const remote = j?.data ? tidy(j.data) : null;
+        const remoteAt = remote?.savedAt || j?.updatedAt || 0;
+        if (remote && (!hasWork(local) || remoteAt > (local.savedAt || 0))) {
+          store(remote);
+          finish(remote);
+        } else {
+          if (hasWork(local) && (!remote || (local.savedAt || 0) > remoteAt)) push({ ...local, savedAt: local.savedAt || Date.now() }, true);
+          finish(local);
+        }
+      })
+      .catch(() => {
+        clearTimeout(slow);
+        finish(local);
+      });
   }, []);
   const save = useCallback((fn: (w: Workspace) => Workspace) => {
     setWs((cur) => {
-      const next = fn(cur);
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {}
+      const next = { ...fn(cur), savedAt: Date.now() };
+      store(next);
+      push(next);
       return next;
     });
   }, []);
@@ -153,10 +223,9 @@ export function useWorkspace() {
     // Written straight away, so the role page that opens next can find it.
     const r = newRole();
     const cur = read();
-    const next = { ...cur, roles: [...cur.roles, r] };
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {}
+    const next = { ...cur, roles: [...cur.roles, r], savedAt: Date.now() };
+    store(next);
+    push(next);
     setWs(next);
     return r.id;
   };
@@ -166,7 +235,9 @@ export function useWorkspace() {
     try {
       localStorage.removeItem(KEY);
     } catch {}
+    // Clears their saved copy too, or it would come straight back.
+    push({ ...EMPTY, savedAt: Date.now() }, true);
     setWs(EMPTY);
   };
-  return { ws, ready, save, setCompany, setRole, addRole, removeRole, reset };
+  return { ws, ready, locked, save, setCompany, setRole, addRole, removeRole, reset };
 }

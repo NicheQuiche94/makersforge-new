@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useWorkspace } from "@/lib/plan/model";
 import { captureLeadParam, getLead, setLead } from "@/lib/lead";
+import { capturePlanParam, setPlanKey } from "@/lib/plan/access";
 import { arrivalUtm } from "@/lib/analytics";
 import { EmailNotice } from "@/components/legal/EmailNotice";
 import { Logo } from "@/components/atoms/Logo";
@@ -20,9 +21,11 @@ function Go() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"" | "sending">("");
   const [err, setErr] = useState("");
+  const [check, setCheck] = useState(false);
 
   useEffect(() => {
     captureLeadParam();
+    capturePlanParam();
     setKnown(!!getLead());
   }, []);
 
@@ -45,6 +48,8 @@ function Go() {
       .catch(() => null);
     setState("");
     if (!r?.ok) return setErr(r?.error || "That didn't go through. Please try again.");
+    if (r.check) return setCheck(true);
+    setPlanKey(r.plan);
     setLead(r.lead);
     setKnown(true);
   };
@@ -66,9 +71,13 @@ function Go() {
         </Link>
       </header>
       <section className={s.gate}>
-        <h1>Start your hiring plan</h1>
-        <p>It&apos;s free. Your work email unlocks the planner for every role, and every guide and report we publish.</p>
-        <form
+        <h1>{check ? "Check your inbox" : "Start your hiring plan"}</h1>
+        <p>
+          {check
+            ? `Your plans are saved. We've emailed ${email} a link that opens them on this device.`
+            : "It's free. Your work email unlocks the planner for every role, and every guide and report we publish."}
+        </p>
+        {!check && (<form
           className={s.gateForm}
           onSubmit={(e) => {
             e.preventDefault();
@@ -79,7 +88,7 @@ function Go() {
           <button className={s.primary} disabled={!email || state === "sending"}>
             {state === "sending" ? "One moment…" : "Start free"}
           </button>
-        </form>
+        </form>)}
         {err && <p className={s.gateErr}>{err}</p>}
         <div className={s.gateNotice}>
           <EmailNotice deliver="the link to your planner and resources" about="hiring" />

@@ -104,7 +104,10 @@ export default function PrivacyPage() {
               send you what you asked for, to email you new tools and guides
               when they release, and to follow up about your experience with
               the resources and your hiring. Every email has a one-click
-              unsubscribe link.
+              unsubscribe link. If you use the hiring planner, we also save
+              your studio profile and the roles you plan under your email, so
+              you can open them on any device. Starting over in the planner
+              clears them.
             </p>
 
             <h3 className={styles.subH}>Chat messages</h3>

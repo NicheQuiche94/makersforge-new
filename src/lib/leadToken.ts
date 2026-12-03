@@ -13,3 +13,13 @@ export const leadToken = (email: string) => `${Buffer.from(email.trim().toLowerC
 
 /** Adds the token to a link we email, so opening it on any device knows who they are. */
 export const withLead = (link: string, email: string) => `${link}${link.includes("?") ? "&" : "?"}l=${leadToken(email)}`;
+
+/**
+ * The key to someone's SAVED hiring plans (2026-12-03). Separate from the lead
+ * token, which any free form hands out for any email: this one is only given to
+ * the first person to save under an email, or sent to that inbox in a link.
+ */
+export const planKey = (email: string) =>
+  createHmac("sha256", secret()).update(`plan:${email.trim().toLowerCase()}`).digest("base64url").replace(/[^A-Za-z0-9]/g, "").slice(0, 24);
+/** A planner link that signs them in and opens their saved plans on any device. */
+export const withPlan = (link: string, email: string) => `${withLead(link, email)}&p=${planKey(email)}`;
