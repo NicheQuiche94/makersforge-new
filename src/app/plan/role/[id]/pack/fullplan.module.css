@@ -95,3 +95,6 @@
 .kinds button { padding: 8px 14px; border-radius: 999px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 800; color: var(--dim); cursor: pointer; }
 .kinds .kindOn { background: #fff; color: inherit; box-shadow: 0 1px 4px rgba(14, 15, 17, 0.1); }
 @media print { .kinds { display: none; } }
+
+.stageList { margin: 16px 0 8px; padding-left: 20px; display: grid; gap: 10px; }
+.stageList p { margin: 2px 0 0; color: var(--ink-2, #55585e); font-size: 15px; }

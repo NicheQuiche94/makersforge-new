@@ -116,6 +116,18 @@ const ROUTE_PICKER: PickerSpec = {
   compose: (v) => `We need an accepted offer by ${new Date(v.by).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}. ${v.st}. ${v.hi}.`,
 };
 
+/** Designing the interview process (Andre 2026-12-03): every stage they could have, pick what's worth it, then what someone must show. We tighten it after. */
+export const STAGE_MENU = ["Intro call", "Hiring manager interview", "Skills or technical interview", "Take-home task", "Task review call", "Case study or portfolio walkthrough", "Culture and values call", "Meet the team", "Founder or CEO final", "References"];
+const DESIGN_PICKER: PickerSpec = {
+  id: "design",
+  fields: [
+    { key: "st", label: "Stages worth having", type: "multi", options: () => STAGE_MENU },
+    { key: "cr", label: "To be comfortable making an offer, they must show", type: "text", placeholder: "e.g. has scaled a merge game, can run a big budget" },
+  ],
+  compose: (v) => `Stages we'd want: ${v.st.split("|").join(", ").toLowerCase()}. To be comfortable making an offer, they must show: ${v.cr.trim()}`,
+  apply: (v) => ({ role: () => ({ stageWish: v.st.split("|"), criteria: v.cr.trim() }) }),
+};
+
 /** Which of the studio's games a role works on: tap one or more. */
 const gameLabel = (g: Game) => g.name || `${g.genre} game`;
 const gamesPicker = (c: Company): PickerSpec => ({
@@ -141,6 +153,7 @@ export function pickerFor(c: Company, r?: Role): PickerSpec | undefined {
   const gap = r.skills.find((x) => !r.have[x]);
   if (gap) return havePicker(SKILLS.find((x) => x.id === gap)?.label ?? gap);
   if (!r.hours || !r.length) return AMOUNT_PICKER;
+  if (!r.stages.length && (!(r.stageWish || []).length || !r.criteria)) return DESIGN_PICKER;
   if (!r.stages.length || r.stages.some((x) => !x.who || !x.hoursFree) || !r.screenHours) return undefined;
   if (!r.daysTarget) return DAYS_PICKER;
   if (!r.needBy || !r.stakes || !r.history) return ROUTE_PICKER;

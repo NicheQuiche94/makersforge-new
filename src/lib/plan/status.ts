@@ -76,10 +76,11 @@ export function sectionStatus(r: Role, c: Company): Record<SectionId, { done: bo
       [!!r.length, "how long the work lasts (ongoing, or a fixed period)"],
     ]),
     capacity: miss([
-      [r.stages.length > 0, "their interview stages: suggest the usual three (intro call 30 minutes, task or case review 45 minutes, final interview 60 minutes) and confirm or adjust"],
+      [r.stages.length > 0 || ((r.stageWish || []).length > 0 && !!r.criteria), "DESIGN THE INTERVIEW PROCESS together. Open with \"Let's design your interview process.\" Give one or two sentences of advice for THIS role (for example, for a senior hire: experienced people often don't need a take-home task, so it's optional, and a case discussion can test the same thing). Then ask them to pick the stages they think are worth having from the list on screen, and to say what someone must show before they'd be comfortable making an offer. Say you'll then tighten it so it stays quick without losing anything that matters (asking: design)"],
+      [r.stages.length > 0, "PROPOSE a tighter process built from the stages they picked and their offer criteria, following the interview design rules: list each stage with its length, who runs it and which criteria it tests, say in one line what you merged or moved and why, then ask them to confirm or change it. Record the stages only once they confirm"],
       [r.stages.length > 0 && r.stages.every((s) => !!s.who), "who runs each stage"],
-      [r.stages.length > 0 && r.stages.every((s) => s.hoursFree > 0), "how many hours a week each of those people can really give to interviews"],
-      [r.screenHours > 0, "how many hours a week someone can give to reading CVs"],
+      [r.stages.length > 0 && r.stages.every((s) => s.hoursFree > 0), "how many hours a week each interviewer can really give to interviews (interview time only, not reading CVs)"],
+      [r.screenHours > 0, "how many hours a week someone can give to reading applications and CVs (screening, which is separate from interviewing)"],
     ]),
     interviews: miss([[r.daysTarget > 0, "how many days from first interview to offer they'll commit to (10 to 20 is the target; never more than a month)"]]),
     route: miss([
@@ -119,6 +120,7 @@ export const PICKER_IDS = {
   problem: "the problem behind the hire",
   skill: "the core skill",
   have: "whether someone in the team already has that skill",
+  design: "which interview stages they think are worth having, and what someone must show to get an offer",
   amount: "hours a week and how long the work lasts",
   days: "days from first interview to offer",
   route: "offer date, how important it is, whether they've hired it before",

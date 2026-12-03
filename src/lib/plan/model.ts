@@ -49,7 +49,7 @@ export const EMPTY_COMPANY: Company = {
   remote: "", locations: "", showSalary: null, benefits: "", visa: null, currency: "GBP",
 };
 
-export type Stage = { name: string; who: string; minutes: number; hoursFree: number };
+export type Stage = { name: string; who: string; minutes: number; hoursFree: number; tests?: string }; // tests: what this stage checks, from their offer criteria
 export type Msg = { role: "assistant" | "user"; text: string; chips?: string[]; picker?: string }; // picker: the dropdown this question is for (a PickerId)
 
 export type Role = {
@@ -67,6 +67,8 @@ export type Role = {
   hours: number;
   length: string;
   // 3. Capacity
+  stageWish: string[]; // the stages they think are worth having, picked from the menu (before we tighten it)
+  criteria: string; // what someone must show before they'd be comfortable making an offer
   screenHours: number; // hours a week someone can give to screening CVs
   stages: Stage[];
   // 4. Interview plan
@@ -97,7 +99,7 @@ export const newRole = (): Role => ({
   // Nothing is pre-set: every value in the pack is one they gave or confirmed.
   task: "", revenue: "", now: "",
   problem: "", outcome: "", skills: [], have: {}, hours: 0, length: "",
-  screenHours: 0, stages: [],
+  stageWish: [], criteria: "", screenHours: 0, stages: [],
   daysTarget: 0,
   needBy: "", stakes: "" as Stakes, history: "" as History,
   salaryMin: 0, salaryMax: 0,

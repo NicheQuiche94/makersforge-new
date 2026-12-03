@@ -53,7 +53,7 @@ const h = (t: string) => `<h2 style="font-family:Georgia,serif;font-weight:400;f
 export function packEmail(p: Pack) {
   const rows = p.jd.map((x) => `<tr><td style="padding:6px 12px 6px 0;color:#6b6b6b;font-weight:700;vertical-align:top;width:150px">${esc(x.k)}</td><td style="padding:6px 0">${esc(x.v)}</td></tr>`).join("");
   const steps = p.route.steps.map((s) => `<p style="margin:12px 0 2px;font-weight:800">${esc(s.title)} <span style="color:#6b6b6b;font-weight:600">· ${esc(s.when)}</span></p><ul style="margin:0;padding-left:18px">${s.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`).join("");
-  const stages = p.interviews.stages.map((s, i) => `<li>Stage ${i + 1}: ${esc(s.name)}, ${s.minutes} minutes, ${esc(s.who)}</li>`).join("");
+  const stages = p.interviews.stages.map((s, i) => `<li>Stage ${i + 1}: ${esc(s.name)}, ${s.minutes} minutes, ${esc(s.who)}${s.tests ? `. Tests: ${esc(s.tests)}` : ""}</li>`).join("");
   const kpis = p.interviews.kpis.map((k) => `<li><b>${esc(k.k)}:</b> ${esc(k.v)}</li>`).join("");
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;color:#0e0f11;line-height:1.5;font-size:15px">
 <p style="color:#e14b00;font-weight:800;margin:0">Your hiring pack${p.company ? ` · ${esc(p.company)}` : ""}</p>

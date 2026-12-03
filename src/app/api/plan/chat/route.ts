@@ -40,7 +40,11 @@ const RoleUp = z.object({
   have: z.array(z.object({ skill: e(SKILLS.map((s) => s.id)), have: e(HAVE.map((h) => h.id)) })),
   hours: z.number().describe("10, 20 or 40"), length: e(LENGTH.map((l) => l.id)),
   screenHours: z.number(),
-  stages: z.array(z.object({ name: z.string(), who: z.string(), minutes: z.number(), hoursFree: z.number() })).describe("The full list of interview stages, replacing the current one"),
+  stageWish: z.array(z.string()).describe("The stages they said they'd want, before tightening"),
+  criteria: z.string().describe("What someone must show before they'd be comfortable making an offer, in their words"),
+  stages: z
+    .array(z.object({ name: z.string(), who: z.string(), minutes: z.number(), hoursFree: z.number(), tests: z.string().optional().describe("Which of their offer criteria this stage checks, short") }))
+    .describe("The full list of interview stages, replacing the current one. hoursFree = hours a week that interviewer can give to interviews (0 until they've said)"),
   daysTarget: z.number(), needBy: z.string().describe("yyyy-mm-dd"),
   stakes: e(["critical", "important", "nice"] as const), history: e(["easy", "hard", "first"] as const),
   salaryMin: z.number(), salaryMax: z.number(),
@@ -62,7 +66,7 @@ const Out = z.object({
     .describe("Every field you can fill from ANYTHING they've said in this conversation (earlier answers too) that isn't recorded yet, plus anything they corrected. Empty if nothing new."),
 });
 const FIELD_GUIDE = `Field formats. company: name, about, hq, games, interviewers, locations, benefits (strings); taSetup (string, who runs hiring in their words, e.g. "the COO runs it, no HR" or "a TA team of four"); size one of ${SIZES.join("|")}; stage one of ${STAGES.join("|")}; genres array of ${GENRES.join("|")}; model one of ${MODELS.join("|")}; hasTA, showSalary, visa booleans; runner ta|manager|founder (ta if they have a recruiter, HR or TA person who runs it); remote remote|hybrid|onsite; currency GBP|EUR|USD.
-role: task, outcome (strings); revenue, now yes|no; problem one of the problem ids; skills array of skill ids; have array of {skill, have: none|busy|quality|yes} (busy = has the skill but at capacity, quality = has the skill, but not the experience or level this needs); hours 10|20|40; length a length id; screenHours number; stages full array of {name, who, minutes, hoursFree}; daysTarget number; needBy yyyy-mm-dd; stakes critical|important|nice; history easy|hard|first; salaryMin, salaryMax annual numbers in the studio's currency.`;
+role: task, outcome (strings); revenue, now yes|no; problem one of the problem ids; skills array of skill ids; have array of {skill, have: none|busy|quality|yes} (busy = has the skill but at capacity, quality = has the skill, but not the experience or level this needs); hours 10|20|40; length a length id; screenHours number; stages full array of {name, who, minutes, hoursFree, tests} (tests = which offer criteria that stage checks; hoursFree 0 until they say); daysTarget number; needBy yyyy-mm-dd; stakes critical|important|nice; history easy|hard|first; salaryMin, salaryMax annual numbers in the studio's currency.`;
 
 function applyUpdates(updates: { field: string; value: string }[]) {
   const company: Record<string, unknown> = {};
@@ -76,6 +80,7 @@ function applyUpdates(updates: { field: string; value: string }[]) {
     const shape = (scope === "company" ? CompanyUp.shape : RoleUp.shape) as Record<string, z.ZodType>;
     const ok = shape[key]?.safeParse(v);
     if (ok?.success) (scope === "company" ? company : role)[key] = ok.data;
+    else console.warn("plan-chat: dropped update", u.field, String(u.value).slice(0, 300), ok?.error?.issues?.[0]?.message);
   }
   return { company, role };
 }
@@ -87,7 +92,7 @@ How you talk:
 - Put your question on its own line, after a blank line, so a change of subject is obvious.
 - Quick dropdowns can appear under your message. Set "asking" to the dropdown your question is for, only when the question asks exactly what it covers: ${Object.entries(PICKER_IDS).map(([k, v]) => `${k} = ${v}`).join("; ")}. Then keep the question short, don't list the options, and return no chips. If you're asking anything else, including a yes/no to confirm something you've inferred, set "asking" to none and give chips if they help.
 - Never mention groups, sections, fields or checklists.
-- One question at a time. Short. Plain UK English. Full sentences, no jargon, no exclamation marks, no emojis, no em dashes.
+- One question at a time. Short. Plain UK English. Full sentences, no jargon, no exclamation marks, no emojis, no em dashes, no semicolons (in recorded text too).
 - Never repeat a number or result that's already on screen in the pack (applicant cap, dates, salary ranges, scores). Point to it instead ("that's in your pack on the right").
 - Honest first: if the answers say they don't need to hire, say so plainly.
 - If an answer is vague, ask one sharp follow-up (e.g. "Is that spend per month?"). Accept "not sure" and suggest a sensible default they can confirm.
@@ -100,8 +105,17 @@ How you talk:
 - When they volunteer something for a later section, record it in the updates (so that question is skipped later) but don't follow it up yet.
 - Before asking, check what you already know from earlier answers and the studio profile. If you can infer the answer, propose it as a yes/no ("Sounds like this is ongoing, full-time work. Right?") with chips, rather than asking cold.
 - Don't announce progress ("Section done", "That completes…"): the plan on the right shows it, with a celebration. Just move on to the next thing you need.
-- When you suggest a standard (like the usual three interview stages), list it briefly and ask them to confirm or change it. Only record it once they've confirmed.
+- When you suggest something (like their interview process), list it briefly and ask them to confirm or change it. Only record it once they've confirmed.
 - Record answers in the structured fields every time you learn something. Never invent facts or numbers they didn't give or confirm: if a number is missing (hours, minutes, dates, salary), ask for it.
+- Interview design. You're the expert here: advise, don't just collect. When you propose their process:
+  * Aim for a decision about 3 weeks from first interview, usually 3 stages, at most 4. It's not about the fewest stages, it's about every offer criterion being tested once without wasted rounds.
+  * Merge calls that overlap. A culture or values call and a founder or CEO final can be one conversation. A hiring manager's basics can sit inside the intro call.
+  * A take-home task doesn't need its own review call: review it independently, send written feedback by email, and only those who pass move on. Keep a live review only when presenting the work is itself the test.
+  * For senior hires, prefer a case study or portfolio walkthrough over a take-home task, unless they want a task.
+  * References come at offer stage, not as an interview.
+  * Map every offer criterion to a stage; if one isn't tested anywhere, add it to an existing stage rather than adding a round.
+  * Use their own picks as the starting point, and say plainly what you merged or moved ("That's 3 stages instead of 5, and everything you listed still gets tested.").
+- Screening time (reading applications and CVs) and interview time are different questions. Never mix them up.
 - If your updates fill the last missing item, don't ask anything else: say the pack (or the studio profile) is complete and ready, in one or two sentences.`;
 
 const STATE = (c: Company, r?: Role) => {
@@ -135,7 +149,11 @@ Finished sections: ${SECTIONS.slice(0, idx).map((s) => s.title).join(", ") || "n
 ${
   next
     ? `CURRENT SECTION (${idx + 1} of ${SECTIONS.length}): ${next.title}. Still needed, in this order: ${st[next.id].missing.map((m, i) => `${i + 1}) ${m}`).join(" ")}. Ask about item 1 only (combine with item 2 only if it's a natural pair).
-After this: ${SECTIONS.slice(idx + 1).map((s) => s.title).join(", ") || "nothing"}. Don't ask about those yet.`
+After this: ${SECTIONS.slice(idx + 1).map((s) => s.title).join(", ") || "nothing"}. Don't ask about those yet.${
+        SECTIONS[idx + 1] && !st[SECTIONS[idx + 1].id].done
+          ? `\nIF THIS TURN'S UPDATES FINISH ${next.title.toUpperCase()}, move straight on to ${SECTIONS[idx + 1].title}, whose items in order are: ${st[SECTIONS[idx + 1].id].missing.map((m, i) => `${i + 1}) ${m}`).join(" ")}. Ask about its item 1 only.`
+          : ""
+      }`
     : "Everything is done. Tell them their plan is ready to open full screen, in one or two sentences."
 }
 Skill ids: ${SKILLS.map((s) => `${s.id}=${s.label}`).join(", ")}. Problem ids: ${PROBLEMS.map((p) => `${p.id}=${p.label}`).join(", ")}. Length ids: ${LENGTH.map((l) => `${l.id}=${l.label}`).join(", ")}. Today is ${new Date().toISOString().slice(0, 10)}.`;

@@ -426,6 +426,7 @@ function PackInspector({ r, c }: { r: Role; c: Company }) {
               <div key={i} className={s.step}>
                 <span>Stage {i + 1} · {x.who}</span>
                 <b>{x.name} · {x.minutes} minutes</b>
+                {x.tests && <span>Tests: {x.tests}</span>}
               </div>
             ))}
           </div>

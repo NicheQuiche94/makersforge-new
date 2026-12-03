@@ -245,6 +245,14 @@ export default function FullPlan() {
             <p className={f.lede}>
               {p.interviews.stages.length} stages, and a decision within <b>{p.interviews.days} days</b> of the first interview.
             </p>
+            <ol className={f.stageList}>
+              {p.interviews.stages.map((x, i) => (
+                <li key={i}>
+                  <b>{x.name}</b> · {x.minutes} minutes · {x.who}
+                  {x.tests && <p>Tests: {x.tests}</p>}
+                </li>
+              ))}
+            </ol>
             {p.interviews.flags.map((x) => (
               <p key={x} className={f.flag}>
                 {x}
