@@ -44,6 +44,7 @@ const LINKS: { href: string; label: string; hide?: "lg" | "md" }[] = [
  */
 export function TopNav({ activeHref }: { activeHref?: string }) {
   const [mode, setMode] = useState<"gradient" | "light">("light");
+  const [menu, setMenu] = useState(false);
   const resources = menuResources();
   const inResources = !!activeHref && (activeHref === "/resources" || resources.some((r) => r.href === activeHref));
 
@@ -99,7 +100,41 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
           {/* Main nav pill — adaptive */}
           <div className={styles.rightPill}>
             <ul className={styles.links}>
-              {LINKS.map((link) => (
+              {LINKS.map((link) =>
+                link.href === "/resources" ? (
+                  /* Resources dropdown (Andre 2026-12-03): every free tool, the salary data and the guides. */
+                  <li
+                    key={link.href}
+                    className={styles.menuItem}
+                    onMouseEnter={() => setMenu(true)}
+                    onMouseLeave={() => setMenu(false)}
+                    onFocus={() => setMenu(true)}
+                    onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setMenu(false)}
+                  >
+                    <button
+                      type="button"
+                      className={`${styles.menuBtn} ${inResources ? styles.activeLink : ""}`}
+                      aria-expanded={menu}
+                      aria-haspopup="true"
+                      onClick={() => setMenu(!menu)}
+                    >
+                      Resources <i className={styles.menuChev} aria-hidden="true" />
+                    </button>
+                    {menu && (
+                      <div className={styles.menu}>
+                        {resources.map((x) => (
+                          <Link key={x.href + x.title} href={x.href} className={styles.menuLink} onClick={() => setMenu(false)}>
+                            <strong>{x.title}</strong>
+                            <span>{x.tag}</span>
+                          </Link>
+                        ))}
+                        <Link href="/resources" className={styles.menuAll} onClick={() => setMenu(false)}>
+                          All free resources
+                        </Link>
+                      </div>
+                    )}
+                  </li>
+                ) : (
                 <li key={link.href} className={link.hide === "lg" ? styles.hideLg : link.hide === "md" ? styles.hideMd : undefined}>
                   <Link
                     href={link.href}
@@ -108,7 +143,8 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
                     {link.label}
                   </Link>
                 </li>
-              ))}
+                ),
+              )}
             </ul>
             {/* The way back into the client portal (Andre 2026-11-04); stays visible on phones. */}
             <Link href="/account" className={`${styles.login} ${activeHref === "/account" ? styles.activeLink : ""}`}>

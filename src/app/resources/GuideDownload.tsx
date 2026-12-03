@@ -11,7 +11,8 @@ import r from "./resources.module.css";
    know (they unlocked before, used a free tool, or opened our email link) downloads
    straight away. The tools stay ungated because they ask for an email to send
    the result anyway. */
-export function GuideDownload({ d }: { d: Download }) {
+/** `card`: the compact version that shares the top of /resources with the planner (Andre 2026-12-03). */
+export function GuideDownload({ d, card = false }: { d: Download; card?: boolean }) {
   const [asking, setAsking] = useState(false);
   const [done, setDone] = useState(false);
   const [email, setEmail] = useState("");
@@ -64,12 +65,13 @@ export function GuideDownload({ d }: { d: Download }) {
   };
 
   return (
-    <article className={r.feature}>
+    <article className={card ? r.heroCard : r.feature} id="guide">
       <a href={d.file} target="_blank" rel="noopener" className={r.cover} aria-label={`Download ${d.title}`} onClick={onDownload}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={d.cover} alt="" width={794} height={1123} />
       </a>
       <div className={r.featureBody}>
+        {card && <span className={r.tag}>{d.tag}</span>}
         <h2>{d.title}</h2>
         <p className={r.blurb}>{d.blurb}</p>
         <ul className={r.inside}>

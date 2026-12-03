@@ -8,9 +8,14 @@ import { liveGuides } from "@/lib/guides";
 
 export type Resource = { href: string; title: string; blurb: string; tag: string };
 
+/** The headline tool, sharing the top of /resources with the featured guide (Andre 2026-12-03). DRAFT copy. */
+export const PLANNER: Resource = { href: "/plan", title: "Your hiring planner", blurb: "Plan a hire before you go to market: the brief, a dated timeline, an interview plan, a salary range and a job ad that sells the role.", tag: "Free tool" };
+
+/** Everything else, listed under the two featured pieces. */
 export const TOOLS: Resource[] = [
-  { href: "/job-ad-grading-tool", title: "Job ad grading tool", blurb: "Score your job ad out of 100, with the fixes that will make the biggest difference.", tag: "Free tool" },
+  { href: "/salaries", title: "Mobile games salaries", blurb: "What engineers, designers, artists and UA people across Europe ask for, by seniority. Live, in pounds, euros or dollars.", tag: "Salary data" },
   { href: "/compare", title: "Compare hiring routes", blurb: "A dated plan for your role: which route to take, in what order, and when the hire lands.", tag: "Free tool" },
+  { href: "/job-ad-grading-tool", title: "Job ad grading tool", blurb: "Score your job ad out of 100, with the fixes that will make the biggest difference.", tag: "Free tool" },
 ];
 
 /** Downloadable guides and reports (Andre 2026-11-24). They sit behind the
@@ -31,4 +36,10 @@ export const DOWNLOADS: Download[] = [
 /** Guides only appear once at least one is published. */
 export const GUIDES_LINK: Resource = { href: "/guides", title: "The Hiring Playbook", blurb: "Practical answers to the questions studios ask about hiring, written by Andre.", tag: "Playbook" };
 
-export const menuResources = () => [...TOOLS, ...(liveGuides().length ? [GUIDES_LINK] : [])];
+/** The Resources dropdown in the nav: the planner, then the rest, then the guides. */
+export const menuResources = (): Resource[] => [
+  PLANNER,
+  ...TOOLS,
+  ...DOWNLOADS.map((d) => ({ href: "/resources#guide", title: d.title, blurb: d.blurb, tag: d.tag })),
+  ...(liveGuides().length ? [GUIDES_LINK] : []),
+];
