@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TOOLS, GUIDES_LINK, DOWNLOADS, PLANNER } from "@/lib/resources";
+import { TOOLS, GUIDES_LINK, DOWNLOADS, PLANNER, PLANNER_DELIVERABLES } from "@/lib/resources";
 import { GROUPS, liveGuides } from "@/lib/guides";
 import { GuideDownload } from "./GuideDownload";
 import styles from "../guides/guides.module.css";
@@ -8,7 +8,7 @@ import r from "./resources.module.css";
 
 export const metadata: Metadata = {
   title: "Free hiring resources for mobile games studios · MakersForge",
-  description: "Free hiring resources for mobile games and app studios: a hiring planner, live salary data, the 4 ways to find talent, a job ad grader and a way to compare every hiring route.",
+  description: "Free hiring resources for mobile games and app studios. A hiring planner, live salary data, the 4 ways to find talent, a job ad grader and a way to compare every hiring route.",
   alternates: { canonical: "/resources" },
 };
 
@@ -29,7 +29,8 @@ const TOOL_STYLE: Record<string, { tone: string; icon: React.ReactNode }> = {
   "/compare": {
     tone: "linear-gradient(135deg, #3b82f6, #1d4ed8)",
     icon: (
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8v32M10 14h28M10 14l-5 12h10zM38 14l-5 12h10zM16 40h16" /></svg>
+      /* Three routes branching from one start (2026-12-03: the old scales icon looked unfinished). */
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42V27M24 27L12 15M24 27V13M24 27l12-12" /><circle cx="12" cy="11" r="4" /><circle cx="24" cy="9" r="4" /><circle cx="36" cy="11" r="4" /></svg>
     ),
   },
 };
@@ -53,15 +54,15 @@ export default function ResourcesPage() {
           {/* The two headline pieces share the top (Andre 2026-12-03): the planner and the guide. */}
           <div className={r.heroPair}>
             <Link href={PLANNER.href} className={`heat-glow ${r.heroCard} ${r.plannerCard}`}>
-              <span className={r.tag}>{PLANNER.tag}</span>
               <h2>{PLANNER.title}</h2>
               <p className={r.blurb}>{PLANNER.blurb}</p>
+              <p className={r.lead}>You&apos;ll get the following deliverables:</p>
               <ul className={r.inside}>
-                <li>Talk the role through in your own words</li>
-                <li>A dated timeline to an accepted offer</li>
-                <li>A job ad, written and scored for you</li>
+                {PLANNER_DELIVERABLES.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
               </ul>
-              <span className={r.whitePill}>Plan a hire free</span>
+              <span className={r.whitePill}>Plan your hire now</span>
             </Link>
             {DOWNLOADS.map((d) => (
               <GuideDownload key={d.file} d={d} card />
@@ -81,8 +82,7 @@ export default function ResourcesPage() {
                     <strong>{t.title}</strong>
                     <span>{t.blurb}</span>
                   </span>
-                  <span className={r.rowTag}>{t.tag}</span>
-                  <em>{t.href === "/salaries" ? "See the data" : "Try it"}</em>
+                  <em>Use now</em>
                 </Link>
               );
             })}

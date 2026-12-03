@@ -88,7 +88,7 @@ export function AdResult({ result, id, title, requested = false, autoRewrite = f
             until it does.
           </p>
           {!asked && (
-            <textarea className={styles.note} value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Anything I should know? (optional: the salary range, things you can't say publicly…)" />
+            <textarea className={styles.note} value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Anything I should know? Optional, like the salary range or things you can't say publicly" />
           )}
           <p className={styles.sig}>Andre, Founder, MakersForge</p>
         </div>

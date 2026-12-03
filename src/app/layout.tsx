@@ -26,7 +26,7 @@ const figtree = Figtree({
 const SITE_NAME = "MakersForge";
 // Updated 2026-11-25 to the D2C positioning (the share defaults for every page without its own).
 const DEFAULT_TITLE =
-  "MakersForge: D2C recruitment in mobile games and apps";
+  "MakersForge · D2C recruitment in mobile games and apps";
 const DEFAULT_DESC =
   "Direct-to-candidate recruitment for mobile game studios and app companies. We target and engage the right people directly.";
 

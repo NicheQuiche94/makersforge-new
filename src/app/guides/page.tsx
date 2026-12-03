@@ -8,8 +8,8 @@ import styles from "./guides.module.css";
    each opening its own article. Hidden on the live site until the first
    guide is published. Headline and lede are DRAFT copy for Andre. */
 export const metadata: Metadata = {
-  title: "The Hiring Playbook: hiring in mobile games and apps · MakersForge",
-  description: "Practical answers to the questions studios ask about hiring in mobile games and apps: when to hire, how to hire faster, and how to get it right.",
+  title: "The Hiring Playbook for mobile games and apps · MakersForge",
+  description: "Practical answers to the questions studios ask about hiring in mobile games and apps, from when to hire to how to hire faster and get it right.",
   alternates: { canonical: "/guides" },
 };
 

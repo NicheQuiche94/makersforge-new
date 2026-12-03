@@ -9,7 +9,7 @@ import styles from "./plans.module.css";
 export const metadata: Metadata = {
   title: "Plans & pricing · MakersForge",
   description:
-    "A flat fee per hire by level: £9,000 Team, £14,000 Senior, £20,000 Executive. contractors from £800 a month, and less per hire when you give us several roles. No lock-in.",
+    "A flat fee per hire by level, £9,000 Team, £14,000 Senior and £20,000 Executive. Contractors from £800 a month, and less per hire when you give us several roles. No lock-in.",
 };
 
 /* PROTOTYPE 2026-11-02: Plans & pricing is the main self-onboarding page

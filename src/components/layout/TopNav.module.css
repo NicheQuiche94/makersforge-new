@@ -327,3 +327,13 @@
 @media (max-width: 1010px) and (min-width: 821px) { .hideMd { display: none; } }
 @media (max-width: 1010px) and (min-width: 821px) { .links { gap: 13px; font-size: 12.5px; } }
 @media (max-width: 900px) and (min-width: 821px) { .links a, .menuBtn { white-space: normal; } }
+
+/* Phones (Andre 2026-12-03): the full wordmark plus the pill was ~45px wider than a 390px
+   screen, cutting off "Get started". Below 600px: hex mark only, tighter gutters. */
+.logoMark { display: none; }
+@media (max-width: 600px) {
+  .logoFull { display: none; }
+  .logoMark { display: block; }
+  .nav { padding: 0 16px; }
+  .logoCard { padding: 8px 12px; }
+}

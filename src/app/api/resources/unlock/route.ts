@@ -40,7 +40,7 @@ export async function POST(req: Request) {
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px"><tr><td bgcolor="#ff5d00" style="border-radius:999px">
 <a href="${link}" style="display:inline-block;padding:13px 24px;font-weight:700;font-size:15px;color:#fff;text-decoration:none;border-radius:999px">Open resources →</a>
 </td></tr></table>
-<p style="margin:0 0 14px">Any questions, just reply: it comes straight to me.</p>
+<p style="margin:0 0 14px">Any questions, just reply. It comes straight to me.</p>
 <p style="margin:0 0 14px">Andre<br><span style="color:#5b5f69;font-size:14px">Founder, MakersForge</span></p>`,
     "Your free resources",
   );

@@ -114,7 +114,7 @@ export function brief(a: Answers): Brief {
   if (!gaps.length)
     return {
       kind: "none",
-      reason: "Everything this needs already exists in your team, with room to do it. You may not need to hire: this could be a priorities problem, not a people problem. Worth checking what's crowding it out first.",
+      reason: "Everything this needs already exists in your team, with room to do it. You may not need to hire. This could be a priorities problem, not a people problem. Worth checking what's crowding it out first.",
     };
 
   const sk = SKILLS.find((s) => s.id === gaps[0])!;
@@ -139,7 +139,7 @@ export function brief(a: Answers): Brief {
     have === "none"
       ? "Nobody in the team has this skill, so you need someone who can own it from day one, which means senior."
       : have === "quality"
-        ? "You have the skill, but not the experience this outcome needs, so this hire brings it in: senior."
+        ? "You have the skill, but not the experience this outcome needs, so this hire brings it in, at senior level."
         : "You have the skill but not the capacity, so someone mid-level can pick up the volume with your team's guidance.";
 
   return {
@@ -175,7 +175,7 @@ export function draftAd(b: Extract<Brief, { kind: "hire" }>, a: Answers) {
     `[Your studio: stage, team size, funding.] We make ${b.focus}. [Is the game live, in soft launch or in development? Share scale if you can: players, downloads.]`,
     "",
     "**The team**",
-    "You'll report to [name, role] and work with [who: team size and roles].",
+    "You'll report to [name, role] and work with [who, team size and roles].",
     "",
     "**What you'll need**",
     ...b.musts.map((m) => `- ${m}`),
@@ -184,7 +184,7 @@ export function draftAd(b: Extract<Brief, { kind: "hire" }>, a: Answers) {
     "- [One or two things that would help, but aren't essential]",
     "",
     "**How we hire**",
-    "Three stages: a 30-minute intro call, [a practical task or case study], and a final interview with [who]. We'll get back to you within [X] working days.",
+    "Three stages. A 30-minute intro call, [a practical task or case study], and a final interview with [who]. We'll get back to you within [X] working days.",
   ].join("\n");
 }
 

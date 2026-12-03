@@ -4,7 +4,7 @@ import type { Metadata } from "next";
    (studio, roles, the email gate) set noindex in their own layouts. */
 export const metadata: Metadata = {
   title: "Free hiring planner for mobile games and app studios | MakersForge",
-  description: "Plan a hire before you go to market: the brief, a dated timeline, an interview plan, a salary range and a job ad that sells the role. Free.",
+  description: "Plan your hire before you go to market. Get the brief, a dated timeline, an interview plan, a salary range and a job ad that sells the role, free.",
   alternates: { canonical: "/plan" },
 };
 

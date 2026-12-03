@@ -12,7 +12,7 @@ export function sendPlansLink(origin: string, email: string) {
     `<p style="margin:0 0 14px">Hi there,</p>
 <p style="margin:0 0 14px">Here's the link to your hiring plans. It opens them on any device:</p>
 ${planButton(plansLink(origin, email), "Open your hiring plans →")}
-<p style="margin:0 0 14px">Any questions, just reply: it comes straight to me.</p>
+<p style="margin:0 0 14px">Any questions, just reply. It comes straight to me.</p>
 <p style="margin:0 0 14px">Andre<br><span style="color:#5b5f69;font-size:14px">Founder, MakersForge</span></p>`,
     "Your hiring plans",
   );

@@ -19,7 +19,7 @@ type Kind = "permanent" | "contract";
 
 const INCLUDED = [
   "A search week set aside just for your role",
-  "Headhunted: people not job hunting, as well as those who are",
+  "Headhunted people who aren't job hunting, as well as those who are",
   "5 vetted candidates the Monday after, each interviewed by us",
   "We book the interviews and run the process with you",
   "Flat fee, never a percentage of salary",
@@ -40,7 +40,7 @@ export function PricingCards({ candidate }: { candidate?: string }) {
   const shown = retainedOk ? pay : "success";
   const ret = shown === "retained";
   const payLine =
-    kind === "contract" ? "Monthly while they're engaged, stop any month" : ret ? `${RETAINED_OFF * 100}% off: a third up front, the rest when your hire starts` : "Nothing up front: pay when your hire starts";
+    kind === "contract" ? "Monthly while they're engaged, stop any month" : ret ? `${RETAINED_OFF * 100}% off: a third up front, the rest when your hire starts` : "Nothing up front. Pay when your hire starts";
 
   return (
     <>

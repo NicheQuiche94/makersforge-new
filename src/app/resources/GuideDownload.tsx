@@ -71,7 +71,6 @@ export function GuideDownload({ d, card = false }: { d: Download; card?: boolean
         <img src={d.cover} alt="" width={794} height={1123} />
       </a>
       <div className={r.featureBody}>
-        {card && <span className={r.tag}>{d.tag}</span>}
         <h2>{d.title}</h2>
         <p className={r.blurb}>{d.blurb}</p>
         <ul className={r.inside}>

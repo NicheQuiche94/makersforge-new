@@ -93,7 +93,7 @@ export function QuickBrief({ industry }: { industry?: "games" | "apps" }) {
                   className={styles.textarea}
                   name="details"
                   rows={6}
-                  placeholder="A few lines, the whole spec, or just the job title. Anything that matters: seniority, remote or on-site, budget, timing."
+                  placeholder="A few lines, the whole spec, or just the job title. Anything that matters, like seniority, remote or on-site, budget and timing."
                 />
               </label>
 

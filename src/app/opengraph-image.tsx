@@ -7,7 +7,7 @@ import { join } from "node:path";
  * define its own. Updated 2026-11-25 to the D2C homepage hero: Cal Sans, the
  * white MakersForge logo, "D2C* recruitment." and its subline.
  */
-export const alt = "MakersForge: D2C recruitment. Direct-to-candidate recruitment in mobile games and apps.";
+export const alt = "MakersForge, D2C recruitment. Direct-to-candidate recruitment in mobile games and apps.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

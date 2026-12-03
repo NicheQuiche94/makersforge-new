@@ -121,7 +121,7 @@ export function GradingTool() {
             {!file && (
               <label className={styles.field}>
                 <span>{fromBrief ? "Your draft" : "Or paste the text"}</span>
-                <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the whole ad here: title, location, salary, the lot." rows={fromBrief ? 12 : 5} />
+                <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the whole ad here, with the title, location, salary and the lot." rows={fromBrief ? 12 : 5} />
                 {words > 0 && <small>{words} words</small>}
               </label>
             )}

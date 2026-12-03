@@ -19,7 +19,7 @@ type Principle = {
 const PRINCIPLES: Principle[] = [
   {
     title: "Talent doesn't pay for representation.",
-    body: "The specialist keeps 100% of what they earn. Studios pay us a flat monthly fee; the talent side never sees an invoice from us.",
+    body: "The specialist keeps 100% of what they earn. Studios pay us a flat monthly fee, and the talent side never sees an invoice from us.",
   },
   {
     title: "We work for both sides.",

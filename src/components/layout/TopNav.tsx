@@ -89,7 +89,9 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
             className={styles.logoLink}
             aria-label="MakersForge home"
           >
-            <Logo size={38} />
+            {/* Phones get the hex mark only, so the bar fits (Andre 2026-12-03). */}
+            <Logo size={38} className={styles.logoFull} />
+            <Logo size={36} variant="mark" className={styles.logoMark} />
           </Link>
         </div>
 

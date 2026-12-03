@@ -72,8 +72,11 @@
 .heroCard .featureBody { gap: 14px; }
 .heroCard h2 { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(34px, 3.6vw, 48px); line-height: 0.98; letter-spacing: -0.03em; }
 .heroCard .blurb { font-size: 17.5px; }
+.lead { margin: 2px 0 -4px; font-weight: 700; font-size: 16px; }
+.plannerCard .lead { color: #fff; }
 .heroCard .inside li { font-size: 15.5px; }
-.heroCard .cover { max-width: 190px; position: absolute; right: clamp(20px, 3vw, 40px); top: clamp(20px, 3vw, 36px); }
+/* The cover sits level with the headline, not above everything (Andre 2026-12-03). */
+.heroCard .cover { max-width: 190px; position: absolute; right: clamp(20px, 3vw, 40px); top: calc(clamp(26px, 3.4vw, 44px) + 10px); }
 .heroCard .featureBody { padding-right: 220px; }
 @media (max-width: 1100px) and (min-width: 901px) { .heroCard .cover { max-width: 150px; } .heroCard .featureBody { padding-right: 175px; } }
 @media (max-width: 560px) { .heroCard .cover { position: static; max-width: 180px; margin: 0 auto 6px; } .heroCard .featureBody { padding-right: 0; } }

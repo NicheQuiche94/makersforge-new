@@ -86,8 +86,8 @@ export const PROMOS: Record<string, Promo> = {
     until: "",
     codePrefix: "HUMP",
     colors: { box: "#d9a066", boxDark: "#8a5a2b", ribbon: "#ffd36b", glow: "#ff8a00" },
-    standard: { teaser: "It's Wednesday. That's reason enough: open your Hump Day box for money off a search week booked today.", drops: [] },
-    special: { needBy: "", cap: 3, teaser: "Hump Day special: priority search, plus a box with better odds.", perk: "Your search goes into our first available week.", drops: [] },
+    standard: { teaser: "It's Wednesday. That's reason enough to open your Hump Day box for money off a search week booked today.", drops: [] },
+    special: { needBy: "", cap: 3, teaser: "Hump Day special. Priority search, plus a box with better odds.", perk: "Your search goes into our first available week.", drops: [] },
   },
 };
 

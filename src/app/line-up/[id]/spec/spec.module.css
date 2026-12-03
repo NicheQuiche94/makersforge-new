@@ -490,8 +490,9 @@
 .ctaBand {
   margin-top: 32px;
   padding: 28px 32px;
-  background: var(--ink);
-  color: #fff;
+  background: #fff7ef;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 138, 0, 0.45);
+  color: var(--ink);
   border-radius: 18px;
   break-inside: avoid;
 }
@@ -507,13 +508,13 @@
   font-weight: 500;
   font-size: 16px;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--dim);
   margin: 0;
   max-width: 420px;
 }
 .ctaBandCodename {
   font-weight: 700;
-  color: #fff;
+  color: var(--ink);
   letter-spacing: 0;
   text-transform: none;
   font-size: 14px;
