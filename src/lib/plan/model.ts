@@ -76,6 +76,7 @@ export type Role = {
   // progress
   done: string[]; // completed section ids
   chat: Msg[];
+  title?: string; // their own name for the role; otherwise it's worked out from the brief
 };
 
 export const DEFAULT_STAGES: Stage[] = [

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/atoms/Logo";
 import { useWorkspace, type Company, type Msg, type Role } from "@/lib/plan/model";
-import { adGrade, briefFor, capacity, interviewPlan, jobAd, roleTitle, routeFor, SECTIONS, verdict, type SectionId } from "@/lib/plan/logic";
+import { adGrade, briefFor, capacity, interviewPlan, jobAd, ROLE_COLOURS, roleInitials, roleTitle, routeFor, SECTIONS, verdict, type SectionId } from "@/lib/plan/logic";
 import { COMPANY_FIELDS, companyMissing, companyPct, rolePct, sectionStatus } from "@/lib/plan/status";
 import { regionFor, salaryGuide, SALARY_NOTE } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
@@ -54,37 +54,47 @@ function useJustDone(doneIds: string[]) {
 
 /* ---------- Sidebar ---------- */
 function Sidebar({ company, roles, active, onNewRole, onJump, onReset }: { company: Company; roles: Role[]; active: string; onNewRole: () => void; onJump: (id: SectionId) => void; onReset: () => void }) {
-  const cp = companyPct(company);
+  // Progress as a quiet count, not a bar (a bar reads like a control).
+  const doneOf = (done: number, total: number, colour: string) =>
+    done >= total ? (
+      <span className={s.doneMark} style={{ background: colour }} aria-label="Complete">
+        ✓
+      </span>
+    ) : (
+      <span className={s.count}>
+        {done} of {total}
+      </span>
+    );
+  const studioDone = COMPANY_FIELDS.filter((f) => f.ok(company)).length;
   return (
     <aside className={s.side}>
-      <Link href="/plan" className={s.brand}>
-        <Logo size={24} />
-        <span className={s.beta}>Hiring plan</span>
+      <Link href="/plan" className={s.brand} aria-label="MakersForge">
+        <Logo size={40} />
       </Link>
       <p className={s.group}>Studio</p>
-      <Link href="/plan/studio" className={`${s.item} ${active === "studio" ? s.active : ""}`}>
-        <span>{company.name || "Your studio"}</span>
-        <span className={s.mini}>
-          <i style={{ width: `${cp}%` }} />
-        </span>
+      <Link href="/plan/studio" className={`${s.item} ${s.studioItem} ${active === "studio" ? s.active : ""}`}>
+        <span className={s.studioHex}>{(company.name || "S").trim()[0]?.toUpperCase()}</span>
+        <span className={s.itemName}>{company.name || "Your studio"}</span>
+        {doneOf(studioDone, COMPANY_FIELDS.length, "var(--heat)")}
       </Link>
       <p className={s.group}>Roles</p>
-      {roles.map((r) => {
+      {roles.map((r, i) => {
         const on = active === r.id;
         const st = sectionStatus(r, company);
+        const colour = ROLE_COLOURS[i % ROLE_COLOURS.length];
+        const title = roleTitle(r, company);
         return (
-          <div key={r.id}>
-            <Link href={`/plan/role/${r.id}`} className={`${s.item} ${on ? s.active : ""}`}>
-              <span>{roleTitle(r, company)}</span>
-              <span className={s.mini}>
-                <i style={{ width: `${rolePct(r, company)}%` }} />
-              </span>
+          <div key={r.id} style={{ ["--role" as string]: colour }}>
+            <Link href={`/plan/role/${r.id}`} className={`${s.item} ${s.roleItem} ${on ? s.active : ""}`}>
+              <span className={s.roleTile}>{roleInitials(title)}</span>
+              <span className={s.itemName}>{title}</span>
+              {doneOf(SECTIONS.filter((x) => st[x.id].done).length, SECTIONS.length, colour)}
             </Link>
             {on && (
               <div className={s.sections}>
                 {SECTIONS.map((x) => (
                   <button key={x.id} className={`${s.sec} ${!st[x.id].done && SECTIONS.find((y) => !st[y.id].done)?.id === x.id ? s.secNow : ""}`} onClick={() => onJump(x.id)}>
-                    <span className={`${s.tick} ${st[x.id].done ? s.tickOn : ""}`}>{st[x.id].done ? "✓" : ""}</span>
+                    <span className={`${s.tick} ${st[x.id].done ? s.tickRole : ""}`}>{st[x.id].done ? "✓" : ""}</span>
                     {x.short}
                   </button>
                 ))}
@@ -111,8 +121,42 @@ function Sidebar({ company, roles, active, onNewRole, onJump, onReset }: { compa
   );
 }
 
+/* ---------- Click the role title to rename it ---------- */
+function TitleEdit({ title, onRename }: { title: string; onRename: (t: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [v, setV] = useState(title);
+  const done = () => {
+    setEditing(false);
+    if (v.trim() !== title) onRename(v.trim());
+  };
+  return editing ? (
+    <input
+      className={s.titleInput}
+      autoFocus
+      value={v}
+      placeholder="Name this role"
+      onChange={(e) => setV(e.target.value)}
+      onBlur={done}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") done();
+        if (e.key === "Escape") {
+          setV(title);
+          setEditing(false);
+        }
+      }}
+    />
+  ) : (
+    <h1>
+      <button className={s.titleBtn} title="Rename this role" onClick={() => { setV(title); setEditing(true); }}>
+        {title}
+        <span className={s.pencil} aria-hidden>✎</span>
+      </button>
+    </h1>
+  );
+}
+
 /* ---------- Conversation ---------- */
-function Chat({ title, sub, messages, onSend, busy, picker }: { title: string; sub: string; messages: Msg[]; onSend: (t: string) => void; busy: boolean; picker?: PickerSpec }) {
+function Chat({ title, sub, messages, onSend, busy, picker, onRename }: { title: string; sub: string; messages: Msg[]; onSend: (t: string) => void; busy: boolean; picker?: PickerSpec; onRename?: (t: string) => void }) {
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -128,7 +172,7 @@ function Chat({ title, sub, messages, onSend, busy, picker }: { title: string; s
     <section className={s.main}>
       <header className={s.head}>
         <div>
-          <h1>{title}</h1>
+          {onRename ? <TitleEdit title={title} onRename={onRename} /> : <h1>{title}</h1>}
           <p>{sub}</p>
         </div>
       </header>
@@ -422,7 +466,7 @@ function PackInspector({ r, c }: { r: Role; c: Company }) {
 
 /* ---------- The workspace ---------- */
 export function PlanWorkspace({ view }: { view: "studio" | string }) {
-  const { ws, ready, save, addRole, reset } = useWorkspace();
+  const { ws, ready, save, addRole, reset, setRole } = useWorkspace();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const started = useRef<string | null>(null);
@@ -484,7 +528,7 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
   return (
     <Resizable>
       <Sidebar company={ws.company} roles={ws.roles} active={role ? role.id : "studio"} onNewRole={newRole} onJump={jump} onReset={() => { reset(); window.location.assign("/plan/studio"); }} />
-      <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} picker={picker} />
+      <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} picker={picker} onRename={role ? (name) => setRole(role.id, { title: name }) : undefined} />
       {role ? <PackInspector r={role} c={ws.company} /> : <StudioInspector c={ws.company} onNewRole={newRole} />}
       {role && <ReadyPrompt r={role} c={ws.company} />}
     </Resizable>
@@ -502,7 +546,7 @@ function Resizable({ children }: { children: React.ReactNode[] }) {
     } catch {}
     const move = (e: PointerEvent) => {
       if (!drag.current) return;
-      const next = Math.min(Math.max(window.innerWidth - e.clientX, 320), window.innerWidth - 252 - 380);
+      const next = Math.min(Math.max(window.innerWidth - e.clientX, 320), window.innerWidth - 292 - 380);
       setW(next);
     };
     const up = () => {

@@ -38,10 +38,27 @@ export function answersFor(r: Role, c: Company): Answers {
   return { problem: r.problem || "own", problemText: r.task, outcome: r.outcome, by: r.needBy, skills: r.skills, have: r.have, hours: r.hours, length: r.length, model: c.model, genres: c.genres };
 }
 export const briefFor = (r: Role, c: Company) => brief(answersFor(r, c));
+/** The role's name: what they called it, else the brief's title, else the core skill, else the start of what they typed. */
 export const roleTitle = (r: Role, c: Company) => {
+  if (r.title?.trim()) return r.title.trim();
   const b = briefFor(r, c);
-  return b.kind === "hire" ? b.title : r.skills[0] ? SKILLS.find((s) => s.id === r.skills[0])?.title ?? "New role" : "New role";
+  if (b.kind === "hire") return b.title;
+  if (r.skills[0]) return SKILLS.find((s) => s.id === r.skills[0])?.title ?? "New role";
+  if (r.task.trim()) return r.task.trim().length > 30 ? `${r.task.trim().slice(0, 28).trimEnd()}…` : r.task.trim();
+  return "New role";
 };
+
+/** Short initials for a role's tile, e.g. "Senior User Acquisition Manager" → "UA". */
+export const roleInitials = (title: string) => {
+  // An acronym in the title (UA, QA, UI, ASO) is the best label as it is.
+  const acro = title.match(/(?:^|[^A-Za-z])([A-Z]{2,3})(?![A-Za-z])/);
+  if (acro) return acro[1];
+  const words = title.replace(/…$/, "").split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && !/^(senior|junior|lead|head|principal|mid-level|of|and|the|a|an|our|on|new|manager|contract|\(contract\))$/i.test(w));
+  return (words.slice(0, 2).map((w) => w[0]).join("") || title[0] || "R").toUpperCase();
+};
+
+/** Each role gets one of the brand colours, in order (orange is the studio's). */
+export const ROLE_COLOURS = ["#3b82f6", "#22c55e", "#f5b300", "#8b5cf6", "#ec4899"];
 
 /* ---------- 3. Capacity: the tightest stage sets your limit ---------- */
 export function capacity(r: Role) {
