@@ -259,73 +259,61 @@ export function TalentDirectoryApp() {
           ) : null}
         </div>
 
-        {/* Job-board-style rows */}
-        <ul className={styles.list}>
+        {/* Directory v2 (Andre 2026-12-03): the juniors mock-up's card layout, anonymised.
+            Banner in the discipline colour (no text on it, Andre: the bio is for the profile), initials, current title on the white. */}
+        <ul className={styles.cards}>
           {results.map((p) => {
             const d = DISCIPLINES[p.discipline as Disc] || { label: p.discipline, tone: "ink" };
+            const price = priceLabel(p, type, currency);
             return (
               <li key={p.id}>
-                <Link href={`/line-up/${p.id}/spec`} className={`card-shadow ${styles.row}`}>
-                  <span className={`${styles.avatar} ${styles[`tone_${d.tone}`]}`} aria-hidden="true">
-                    {initials(p)}
-                  </span>
-                  <span className={styles.main}>
-                    <span className={styles.role}>{p.role}</span>
-                    <span className={styles.sub}>
-                      <span>{locationLabel(p)}</span>
-                      <span className={styles.dot}>·</span>
-                      <span>{p.industries.map((i) => (i === "games" ? "Games" : "Apps")).join(" & ")}</span>
-                      <span className={styles.tag}>{d.label}</span>
-                    </span>
-                  </span>
-                  <span className={styles.right}>
+                <Link href={`/line-up/${p.id}`} className={styles.card}>
+                  <span className={`${styles.banner} ${styles[`tone_${d.tone}`]}`}>
                     {p.video ? (
                       <span
                         role="button"
                         tabIndex={0}
-                        className={styles.watch}
-                        title="Watch their talent highlight"
+                        className={styles.watchChip}
                         onClick={(e) => {
                           e.preventDefault();
-                          router.push(`/line-up/${p.id}/spec?watch=1`);
+                          router.push(`/line-up/${p.id}?watch=1`);
                         }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            router.push(`/line-up/${p.id}/spec?watch=1`);
+                            router.push(`/line-up/${p.id}?watch=1`);
                           }
                         }}
                       >
                         <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true">
                           <path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
                         </svg>
-                        Watch
+                        Watch highlight
                       </span>
                     ) : null}
-                    {priceLabel(p, type, currency) ? <span className={styles.rate}>{priceLabel(p, type, currency)}</span> : null}
-                    <span className={p.available || p.notice ? styles.avail : styles.unavail}>
-                      {availabilityLabel(p, true)}
+                  </span>
+                  <span className={styles.who}>
+                    <span className={`${styles.avatar} ${styles[`tone_${d.tone}`]}`} aria-hidden="true">
+                      {initials(p)}
                     </span>
-                    {/* PROTOTYPE 2026-11-02: the row already opens the profile, so its
-                        one text action is the conversion (Andre: keep rows calm). */}
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      className={styles.view}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        router.push(`/pricing?candidate=${p.id}#plans`);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          router.push(`/pricing?candidate=${p.id}#plans`);
-                        }
-                      }}
-                    >
-                      Request interview <span aria-hidden="true">→</span>
+                    <span className={styles.whoText}>
+                      <strong>{p.role}</strong>
+                      <small>
+                        {p.codename} · {d.label}
+                      </small>
                     </span>
                   </span>
+                  <span className={styles.facts}>
+                    <span className={p.available || p.notice ? styles.factOn : styles.fact}>{availabilityLabel(p, true)}</span>
+                    <span className={styles.fact}>{locationLabel(p)}</span>
+                    <span className={styles.fact}>{p.industries.map((i) => (i === "games" ? "Games" : "Apps")).join(" and ")}</span>
+                    {price ? <span className={styles.fact}>{price}</span> : null}
+                  </span>
+                  {p.skills?.length ? (
+                    <span className={styles.skills}>
+                      Skilled in <b>{p.skills.slice(0, 3).join(", ")}</b>
+                    </span>
+                  ) : null}
                 </Link>
               </li>
             );

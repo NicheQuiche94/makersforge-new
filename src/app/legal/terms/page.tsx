@@ -14,7 +14,7 @@ import styles from "../legal.module.css";
 export const metadata: Metadata = {
   title: "Terms · MakersForge",
   description:
-    "Terms of use for the MakersForge website, client portal, free resources and talent directory.",
+    "Terms of use for the MakersForge website, client portal, free resources and Talent Directory.",
 };
 
 export default function TermsPage() {
@@ -70,7 +70,7 @@ export default function TermsPage() {
               these terms for that work.
             </p>
             <p className={styles.p}>
-              We also publish a talent directory of specialists who have chosen
+              We also publish a Talent Directory of specialists who have chosen
               to share a public profile, along with free guides, reports and
               tools. The free resources are general guidance to help you hire
               and are not professional advice.
@@ -113,9 +113,9 @@ export default function TermsPage() {
             </p>
           </Section>
 
-          <Section num="05" title="The talent directory">
+          <Section num="05" title="The Talent Directory">
             <p className={styles.p}>
-              Everyone in the talent directory has chosen to share a profile
+              Everyone in the Talent Directory has chosen to share a profile
               with us. Profiles are shown without names, and we only share a
               specialist&apos;s identity with a company once the specialist has
               agreed to an introduction.

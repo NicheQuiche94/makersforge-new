@@ -567,11 +567,7 @@
 }
 
 @media print {
-  /* Otherwise the site's cream background fills the rest of the last page. */
-  :global(html),
-  :global(body) {
-    background: white !important;
-  }
+  /* The white page background for print now lives in globals.css (webpack's CSS modules reject :global(html) here). */
   .toolbar,
   .printBtn,
   .watchBtn,

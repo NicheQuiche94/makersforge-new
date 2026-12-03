@@ -6,7 +6,7 @@ import { BOOKING_URL } from "@/lib/site";
 import styles from "./lineup.module.css";
 
 export const metadata: Metadata = {
-  title: "Talent directory · MakersForge",
+  title: "Talent Directory · MakersForge",
   description:
     "Mobile games and app specialists we've personally interviewed, in growth and UA, art, product and more. Profiles are anonymised, and we make the intro after a brief.",
 };

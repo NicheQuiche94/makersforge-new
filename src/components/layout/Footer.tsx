@@ -89,7 +89,7 @@ export function Footer() {
           </div>
 
           <div className={styles.col}>
-            <h5>Talent directory</h5>
+            <h5>Talent Directory</h5>
             <ul>
               {ROSTER_LINKS.map((link) => (
                 <li key={link.href}>

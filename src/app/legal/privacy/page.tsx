@@ -6,7 +6,7 @@ import styles from "../legal.module.css";
  *
  * Rewritten 2026-11-25 for the current business (Andre): direct-to-candidate
  * recruitment for mobile game studios and app companies. Covers clients,
- * candidates we approach, the talent directory, free resources and tools,
+ * candidates we approach, the Talent Directory, free resources and tools,
  * chat, analytics and cookies. House style: plain sentences, no unnecessary
  * punctuation.
  */
@@ -87,9 +87,9 @@ export default function PrivacyPage() {
               candidate has agreed to be put forward for that role.
             </p>
 
-            <h3 className={styles.subH}>The talent directory</h3>
+            <h3 className={styles.subH}>The Talent Directory</h3>
             <p className={styles.p}>
-              Specialists in the talent directory have chosen to share a
+              Specialists in the Talent Directory have chosen to share a
               profile with us. The public profile shows their role, skills,
               experience, location, availability and rates but not their
               name. We only share their identity with a company once they have
@@ -155,7 +155,7 @@ export default function PrivacyPage() {
             <ul className={styles.ul}>
               <li>Run searches for our clients and put forward candidates who fit</li>
               <li>Talk to candidates about roles and arrange interviews</li>
-              <li>Run the talent directory, the client portal and the free tools</li>
+              <li>Run the Talent Directory, the client portal and the free tools</li>
               <li>Send what you asked for, and the emails described in section 02</li>
               <li>Invoice clients and keep financial records</li>
               <li>Fix problems, prevent spam and improve the website</li>
@@ -176,7 +176,7 @@ export default function PrivacyPage() {
                 <strong>Legitimate interests.</strong> Approaching candidates about roles that fit their experience, following up with people who used our free resources or tools, and keeping the website secure. You can object at any time and we will stop.
               </li>
               <li>
-                <strong>Consent.</strong> The talent directory, introductions to clients, and analytics and company identification on the website. You can withdraw consent at any time.
+                <strong>Consent.</strong> The Talent Directory, introductions to clients, and analytics and company identification on the website. You can withdraw consent at any time.
               </li>
               <li>
                 <strong>Legal obligation.</strong> Financial records, tax and responding to lawful requests.
@@ -240,7 +240,7 @@ export default function PrivacyPage() {
                 <strong>Candidates.</strong> For two years after we were last in touch, unless you ask us to delete your details sooner.
               </li>
               <li>
-                <strong>The talent directory.</strong> Until the specialist asks us to remove their profile.
+                <strong>The Talent Directory.</strong> Until the specialist asks us to remove their profile.
               </li>
               <li>
                 <strong>Resource and tool sign-ups.</strong> For two years after you last heard from or engaged with us, or until you unsubscribe.
