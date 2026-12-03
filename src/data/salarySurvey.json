@@ -1,0 +1,289 @@
+{
+ "updated": "2026-12-03",
+ "currency": "GBP",
+ "disciplines": [
+  {
+   "disc": "eng",
+   "all": {
+    "low": 50000,
+    "mid": 62000,
+    "high": 73000
+   },
+   "levels": [
+    {
+     "level": "mid",
+     "band": null
+    },
+    {
+     "level": "senior",
+     "band": {
+      "low": 51000,
+      "mid": 60000,
+      "high": 71000
+     }
+    },
+    {
+     "level": "lead",
+     "band": {
+      "low": 60000,
+      "mid": 66000,
+      "high": 90000
+     }
+    }
+   ]
+  },
+  {
+   "disc": "design",
+   "all": {
+    "low": 35000,
+    "mid": 46000,
+    "high": 60000
+   },
+   "levels": [
+    {
+     "level": "mid",
+     "band": {
+      "low": 30000,
+      "mid": 33000,
+      "high": 42000
+     }
+    },
+    {
+     "level": "senior",
+     "band": {
+      "low": 46000,
+      "mid": 55000,
+      "high": 67000
+     }
+    },
+    {
+     "level": "lead",
+     "band": null
+    }
+   ]
+  },
+  {
+   "disc": "art",
+   "all": {
+    "low": 41000,
+    "mid": 51000,
+    "high": 60000
+   },
+   "levels": [
+    {
+     "level": "mid",
+     "band": null
+    },
+    {
+     "level": "senior",
+     "band": {
+      "low": 42000,
+      "mid": 51000,
+      "high": 57000
+     }
+    },
+    {
+     "level": "lead",
+     "band": {
+      "low": 52000,
+      "mid": 59000,
+      "high": 63000
+     }
+    }
+   ]
+  },
+  {
+   "disc": "growth",
+   "all": {
+    "low": 50000,
+    "mid": 59000,
+    "high": 66000
+   },
+   "levels": [
+    {
+     "level": "mid",
+     "band": {
+      "low": 47000,
+      "mid": 55000,
+      "high": 61000
+     }
+    },
+    {
+     "level": "senior",
+     "band": {
+      "low": 51000,
+      "mid": 60000,
+      "high": 66000
+     }
+    },
+    {
+     "level": "lead",
+     "band": {
+      "low": 55000,
+      "mid": 62000,
+      "high": 73000
+     }
+    }
+   ]
+  }
+ ],
+ "specialisms": [
+  {
+   "disc": "eng",
+   "tag": "Client",
+   "low": 63000,
+   "mid": 72000,
+   "high": 77000
+  },
+  {
+   "disc": "eng",
+   "tag": "Multiplayer",
+   "low": 49000,
+   "mid": 66000,
+   "high": 75000
+  },
+  {
+   "disc": "design",
+   "tag": "Economy Design",
+   "low": 50000,
+   "mid": 66000,
+   "high": 71000
+  },
+  {
+   "disc": "design",
+   "tag": "UX",
+   "low": 50000,
+   "mid": 65000,
+   "high": 70000
+  },
+  {
+   "disc": "growth",
+   "tag": "User acquisition",
+   "low": 56000,
+   "mid": 63000,
+   "high": 73000
+  },
+  {
+   "disc": "eng",
+   "tag": "Server",
+   "low": 42000,
+   "mid": 62000,
+   "high": 80000
+  },
+  {
+   "disc": "growth",
+   "tag": "Performance Marketing",
+   "low": 59000,
+   "mid": 62000,
+   "high": 71000
+  },
+  {
+   "disc": "eng",
+   "tag": "Gameplay",
+   "low": 52000,
+   "mid": 60000,
+   "high": 70000
+  },
+  {
+   "disc": "growth",
+   "tag": "App store optimisation",
+   "low": 57000,
+   "mid": 60000,
+   "high": 68000
+  },
+  {
+   "disc": "eng",
+   "tag": "Backend",
+   "low": 44000,
+   "mid": 59000,
+   "high": 73000
+  },
+  {
+   "disc": "art",
+   "tag": "UI",
+   "low": 44000,
+   "mid": 57000,
+   "high": 61000
+  },
+  {
+   "disc": "design",
+   "tag": "UI",
+   "low": 47000,
+   "mid": 56000,
+   "high": 74000
+  },
+  {
+   "disc": "design",
+   "tag": "Monetisation",
+   "low": 50000,
+   "mid": 56000,
+   "high": 68000
+  },
+  {
+   "disc": "design",
+   "tag": "Level Design",
+   "low": 47000,
+   "mid": 53000,
+   "high": 69000
+  },
+  {
+   "disc": "design",
+   "tag": "Systems",
+   "low": 45000,
+   "mid": 50000,
+   "high": 68000
+  },
+  {
+   "disc": "design",
+   "tag": "Narrative",
+   "low": 45000,
+   "mid": 50000,
+   "high": 60000
+  },
+  {
+   "disc": "art",
+   "tag": "Stylised Art",
+   "low": 41000,
+   "mid": 46000,
+   "high": 56000
+  }
+ ],
+ "experience": [
+  {
+   "label": "Under 2 years",
+   "band": null
+  },
+  {
+   "label": "2 to 4 years",
+   "band": {
+    "low": 31000,
+    "mid": 40000,
+    "high": 51000
+   }
+  },
+  {
+   "label": "5 to 7 years",
+   "band": {
+    "low": 45000,
+    "mid": 51000,
+    "high": 63000
+   }
+  },
+  {
+   "label": "8 to 11 years",
+   "band": {
+    "low": 48000,
+    "mid": 60000,
+    "high": 71000
+   }
+  },
+  {
+   "label": "12 years or more",
+   "band": {
+    "low": 50000,
+    "mid": 60000,
+    "high": 75000
+   }
+  }
+ ]
+}
