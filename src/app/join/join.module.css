@@ -74,3 +74,6 @@
 .micHello { animation: micHello 2.4s ease-in-out 0.3s 3; }
 @keyframes micHello { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 93, 0, 0); border-color: var(--hair-strong); color: var(--dim); } 50% { box-shadow: 0 0 0 7px rgba(255, 93, 0, 0.14); border-color: #ff8a00; color: #c2410c; } }
 @media (prefers-reduced-motion: reduce) { .micOn, .micHello { animation: none; } }
+
+/* Selected pills (Andre 2026-12-03): heat fill, white text, soft glow */
+.chips .chipOn { background: var(--tone-heat) !important; color: #fff !important; border-color: transparent !important; box-shadow: 0 8px 20px -8px rgba(255, 61, 0, 0.55) !important; }

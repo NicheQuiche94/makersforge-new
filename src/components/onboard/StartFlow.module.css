@@ -975,3 +975,6 @@
 
 /* Currency (site-wide choice) above the pay switch, 2026-11-09 */
 .curRow { margin-bottom: 12px !important; }
+
+/* Selected pills (Andre 2026-12-03): heat fill, white text, soft glow */
+.chipOn, .toggle .toggleOn { background: var(--tone-heat) !important; color: #fff !important; border-color: transparent !important; box-shadow: 0 8px 20px -8px rgba(255, 61, 0, 0.55) !important; }

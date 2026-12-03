@@ -148,3 +148,6 @@
 .dlRow input { width: 17px; height: 17px; accent-color: #ff5d00; }
 .dlMenu .heat { justify-content: center; margin-top: 8px; }
 .dlMenu .err { margin: 4px; font-size: 13.5px; }
+
+/* Selected pills (Andre 2026-12-03): heat fill, white text, soft glow */
+.kinds .kindOn { background: var(--tone-heat) !important; color: #fff !important; border-color: transparent !important; box-shadow: 0 8px 20px -8px rgba(255, 61, 0, 0.55) !important; }
