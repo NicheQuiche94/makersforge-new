@@ -376,9 +376,11 @@
   color: var(--ink);
   cursor: pointer;
 }
+/* No black fills on hover (Andre 2026-12-03) */
 .callCta:hover {
-  background: var(--ink);
-  color: #fff;
+  background: #fff7ef;
+  border-color: #ff5d00;
+  color: #c2410c;
 }
 
 /* v6 (2026-11-02): pricing v3, On success / Retained switch */

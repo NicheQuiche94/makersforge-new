@@ -32,9 +32,8 @@ export default function HomePage() {
         ledeLead="*Direct-to-candidate recruitment in mobile games and apps."
         lede=""
         ctas={{
-          // 2026-11-09 (Andre): a 63% bounce rate; a free tool to click first, not "talk to us".
-          primary: { href: "/compare", label: "Design your hiring route" },
-          secondary: { href: "/start", label: "Get started" },
+          // 2026-12-03 (Andre): one button. The free tools now sit in the three stages just below.
+          primary: { href: "/start", label: "Get started" },
         }}
       />
       <LogoWall deep />
