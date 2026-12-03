@@ -1,6 +1,6 @@
 /** The hiring pack as data (shared by the pack page and the email). */
 import { day, type Kind } from "@/lib/compare";
-import { adGrade, briefFor, capacity, interviewPlan, jobAd, jobDescription, routeFor, verdict } from "./logic";
+import { adGrade, adText, briefFor, capacity, interviewPlan, jobDescription, routeFor, verdict } from "./logic";
 import { regionFor, salaryGuide, SALARY_NOTE } from "./salary";
 import type { Company, Role } from "./model";
 
@@ -38,7 +38,7 @@ export function buildPack(r: Role, c: Company, kind: Kind = "recommended") {
     salary: `${CUR[c.currency]}${Math.round(r.salaryMin / 1000)}k to ${CUR[c.currency]}${Math.round(r.salaryMax / 1000)}k`,
     market: `${CUR[guide.cur]}${Math.round(guide.min / 1000)}k to ${CUR[guide.cur]}${Math.round(guide.max / 1000)}k`,
     salaryNote: SALARY_NOTE,
-    ad: jobAd(r, c),
+    ad: adText(r, c),
     adScore: g?.score ?? 0,
     adBand: g?.band.label ?? "",
     adFixes: g?.fixes ?? [],

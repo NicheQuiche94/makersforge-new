@@ -21,6 +21,7 @@ export type Company = {
   domain: string;
   name: string;
   about: string; // one or two lines on the studio
+  bio: string; // a short pitch for the studio, drafted from their website for the ad, editable
   hq: string;
   size: string; // "11-50" etc
   stage: string; // bootstrapped / seed / series A+ / profitable / part of a group
@@ -44,7 +45,7 @@ export type Company = {
 
 export const EMPTY_COMPANY: Company = {
   titles: [],
-  domain: "", name: "", about: "", hq: "", size: "", stage: "", games: "", genres: [], model: "",
+  domain: "", name: "", about: "", bio: "", hq: "", size: "", stage: "", games: "", genres: [], model: "",
   team: { growth: 0, art: 0, product: 0, eng: 0 }, hasTA: false, runner: "founder", taSetup: "", interviewers: "",
   remote: "", locations: "", showSalary: null, benefits: "", visa: null, currency: "GBP",
 };
@@ -85,6 +86,8 @@ export type Role = {
   chat: Msg[];
   title?: string; // their own name for the role; otherwise it's worked out from the brief
   gameIds: string[]; // which of the studio's games this role works on
+  ad?: string; // the written job ad (AI, then fixed or edited by them). Falls back to the template
+  adEdited?: boolean; // they changed it by hand: never overwrite it
 };
 
 export const DEFAULT_STAGES: Stage[] = [

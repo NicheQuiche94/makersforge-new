@@ -46,7 +46,7 @@ export const gamesLine = (games: Game[]) =>
     .map((g) => {
       const stage = !g.stage ? "" : g.stage === "Live" ? "that's live" : `in ${g.stage.toLowerCase()}`;
       const what = [g.genre && `a ${g.genre.toLowerCase()} game`, stage].filter(Boolean).join(" ");
-      return g.name ? `${g.name}${what ? ` (${what})` : ""}` : what;
+      return g.name ? `${g.name}${what ? ` (${what})` : ""}` : g.stage && g.stage !== "Live" ? `an unannounced ${g.genre ? `${g.genre.toLowerCase()} ` : ""}game` : what;
     })
     .filter(Boolean)
     .join(", ");
@@ -193,8 +193,10 @@ export function jobDescription(r: Role, c: Company) {
   ];
 }
 
+/** The ad to show and grade: theirs (written, fixed or edited) or the template. */
+export const adText = (r: Role, c: Company) => r.ad || jobAd(r, c);
 export const adGrade = (r: Role, c: Company) => {
-  const ad = jobAd(r, c);
+  const ad = adText(r, c);
   return ad ? grade(ad, briefFor(r, c).kind === "hire" ? (briefFor(r, c) as { title: string }).title : undefined) : null;
 };
 

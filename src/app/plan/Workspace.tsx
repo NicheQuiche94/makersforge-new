@@ -11,7 +11,7 @@ import { regionFor, salaryGuide, SALARY_NOTE } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
 import { getLead } from "@/lib/lead";
 import { useDictation } from "./useDictation";
-import { AdText } from "./AdText";
+import { AdEditor } from "./AdEditor";
 import { GAME_PICKER, Picker, pickerFor, type PickApply, type PickerSpec } from "./Picker";
 import s from "./app.module.css";
 
@@ -343,7 +343,7 @@ function PackBlock({ id, ok, missing, lit, children }: { id: SectionId; ok: bool
   );
 }
 
-function PackInspector({ r, c }: { r: Role; c: Company }) {
+function PackInspector({ r, c, onRole, onCompany }: { r: Role; c: Company; onRole: (p: Partial<Role>) => void; onCompany: (p: Partial<Company>) => void }) {
   const st = sectionStatus(r, c);
   const pct = rolePct(r, c);
   const doneIds = SECTIONS.filter((x) => st[x.id].done).map((x) => x.id as string);
@@ -460,22 +460,7 @@ function PackInspector({ r, c }: { r: Role; c: Company }) {
           )}
         </PackBlock>
         <PackBlock id="ad" ok={st.ad.done} missing={st.ad.missing[0]} lit={lit.includes("ad")}>
-          {g && (
-            <>
-              <div className={s.score}>
-                <Ring value={g.score} cls={s.ring}>
-                  <b>{g.score}</b>
-                </Ring>
-                <div>
-                  <p className={s.lead}>{g.band.label}</p>
-                  <p className={s.note}>Job ad score out of 100</p>
-                </div>
-              </div>
-              <div className={s.ad}>
-                <AdText text={jobAd(r, c)} />
-              </div>
-            </>
-          )}
+          {g && <AdEditor r={r} c={c} onRole={onRole} onCompany={onCompany} compact />}
         </PackBlock>
         {!st.salary.done && guide && st.route.done && (
           <div className={s.block}>
@@ -493,7 +478,7 @@ function PackInspector({ r, c }: { r: Role; c: Company }) {
 
 /* ---------- The workspace ---------- */
 export function PlanWorkspace({ view }: { view: "studio" | string }) {
-  const { ws, ready, save, addRole, reset, setRole } = useWorkspace();
+  const { ws, ready, save, addRole, reset, setRole, setCompany } = useWorkspace();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const started = useRef<string | null>(null);
@@ -582,7 +567,7 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
     <Resizable>
       <Sidebar company={ws.company} roles={ws.roles} active={role ? role.id : "studio"} onNewRole={newRole} onJump={jump} onReset={() => { reset(); window.location.assign("/plan/studio"); }} />
       <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} picker={picker} onRename={role ? (name) => setRole(role.id, { title: name }) : undefined} />
-      {role ? <PackInspector r={role} c={ws.company} /> : <StudioInspector c={ws.company} onNewRole={newRole} />}
+      {role ? <PackInspector r={role} c={ws.company} onRole={(x) => setRole(role.id, x)} onCompany={setCompany} /> : <StudioInspector c={ws.company} onNewRole={newRole} />}
       {role && <ReadyPrompt r={role} c={ws.company} />}
     </Resizable>
   );

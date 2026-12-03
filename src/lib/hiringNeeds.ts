@@ -129,9 +129,11 @@ export function brief(a: Answers): Brief {
   const focus = genreLine(a);
   const title = `${level === "Senior" ? "Senior " : ""}${sk.title}`;
 
+  // The outcome sits mid-sentence: "hired to take…", not "hired to Take…".
+  const goal = a.outcome ? a.outcome.replace(/^to\s+/i, "").replace(/\.$/, "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase()) : "";
   const sentence = permanent
-    ? `A permanent ${title}, focused on ${focus}${a.outcome ? `, hired to ${a.outcome.replace(/^to\s+/i, "").replace(/\.$/, "")}` : ""}.`
-    : `A ${hoursTxt === "full-time" ? "full-time" : hoursTxt} ${sk.title.toLowerCase()} contractor for ${lenTxt}, experienced in ${focus}${a.outcome ? `, to ${a.outcome.replace(/^to\s+/i, "").replace(/\.$/, "")}` : ""}.`;
+    ? `A permanent ${title}, focused on ${focus}${goal ? `, hired to ${goal}` : ""}.`
+    : `A ${hoursTxt === "full-time" ? "full-time" : hoursTxt} ${sk.title.toLowerCase()} contractor for ${lenTxt}, experienced in ${focus}${goal ? `, to ${goal}` : ""}.`;
 
   const why =
     have === "none"

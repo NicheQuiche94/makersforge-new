@@ -8,22 +8,23 @@ import { buildPack, type Pack } from "@/lib/plan/pack";
 import { day, KINDS, type Kind } from "@/lib/compare";
 import { getLead } from "@/lib/lead";
 import { Logo } from "@/components/atoms/Logo";
-import { AdText } from "../../../AdText";
+import { AdEditor } from "../../../AdEditor";
 import f from "./fullplan.module.css";
 
-/* The full hiring plan: read it through, download it, email it. */
-const TOC = [
-  ["glance", "At a glance"],
-  ["timeline", "Your timeline"],
-  ["brief", "The hire"],
-  ["capacity", "Capacity"],
-  ["interviews", "Interview plan"],
+/* The full hiring plan (rebuilt 2026-12-03 on the makersforge-ui skill): one idea
+   per section, centred headers, paper cards, alternating grounds, one heat CTA. */
+const NAV = [
+  ["timeline", "Timeline"],
+  ["hire", "The hire"],
+  ["applicants", "Applicants"],
+  ["interviews", "Interviews"],
   ["salary", "Salary"],
   ["jd", "Job description"],
   ["ad", "Job ad"],
 ] as const;
 
-const LANE_COLOUR: Record<string, string> = { referral: "#ffb347", ads: "#ff7a2b", screen: "#ffd3b0", mf: "#ff3c00", interviews: "#0e0f11" };
+const LANE_COLOUR: Record<string, string> = { referral: "#ffb347", ads: "#ff7a2b", screen: "#ffd3b0", mf: "#ff3c00", interviews: "#3b82f6" };
+const fmt = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 function Timeline({ p }: { p: Pack }) {
   const lanes = p.route.lanes;
@@ -50,13 +51,13 @@ function Timeline({ p }: { p: Pack }) {
         </span>
         {lanes.map((l) => (
           <div key={l.id + l.from} className={f.tlRow}>
-            <span className={f.tlBar} style={{ left: pct(l.from), width: `max(6px, calc(${pct(l.to)} - ${pct(l.from)}))`, background: LANE_COLOUR[l.id], opacity: l.free ? 0.75 : 1 }} title={`${day(new Date(l.from))} to ${day(new Date(l.to))}`} />
+            <span className={f.tlBar} style={{ left: pct(l.from), width: `max(6px, calc(${pct(l.to)} - ${pct(l.from)}))`, background: LANE_COLOUR[l.id], opacity: l.free ? 0.7 : 1 }} title={`${day(new Date(l.from))} to ${day(new Date(l.to))}`} />
           </div>
         ))}
         <div className={f.tlTicks}>
           {ticks.map((t) => (
             <span key={t} style={{ left: pct(t) }}>
-              {day(new Date(t))}
+              {fmt(t)}
             </span>
           ))}
         </div>
@@ -65,16 +66,24 @@ function Timeline({ p }: { p: Pack }) {
   );
 }
 
+function Head({ title, lede }: { title: string; lede?: React.ReactNode }) {
+  return (
+    <header className={f.head}>
+      <h2>{title}</h2>
+      {lede && <p className={f.lede}>{lede}</p>}
+    </header>
+  );
+}
+
 export default function FullPlan() {
   const { id } = useParams<{ id: string }>();
-  const { ws, ready } = useWorkspace();
+  const { ws, ready, setRole, setCompany } = useWorkspace();
   const role = ws.roles.find((r) => r.id === id);
   const [kind, setKind] = useState<Kind>("recommended");
   const p = useMemo(() => (role ? buildPack(role, ws.company, kind) : null), [role, ws.company, kind]);
   const [state, setState] = useState<"" | "sending" | "sent">("");
   const [err, setErr] = useState("");
   const [sentTo, setSentTo] = useState("");
-  const [copied, setCopied] = useState(false);
   if (!ready) return null;
   if (!role || !p)
     return (
@@ -97,6 +106,9 @@ export default function FullPlan() {
     }
   };
 
+  const cap = p.capacity;
+  const busiest = cap.stages.find((x) => x.name === cap.tight);
+
   return (
     <div className={f.page} data-plan-full>
       <header className={f.bar}>
@@ -115,83 +127,77 @@ export default function FullPlan() {
           </button>
         </div>
       </header>
+      {(state === "sent" || err) && <div className={f.emailRow}>{state === "sent" ? <span>Sent to {sentTo}. Check your inbox.</span> : <span className={f.err}>{err}</span>}</div>}
+      <nav className={f.nav} aria-label="Sections">
+        {NAV.map(([k, label]) => (
+          <a key={k} href={`#${k}`}>
+            {label}
+          </a>
+        ))}
+      </nav>
 
-      {(state === "sent" || err) && (
-        <div className={f.emailRow}>
-          {state === "sent" ? <span>Sent to {sentTo}. Check your inbox.</span> : <span className={f.err}>{err}</span>}
-        </div>
-      )}
-
-      <div className={f.layout}>
-        <nav className={f.toc}>
-          {TOC.map(([k, label]) => (
-            <a key={k} href={`#${k}`}>
-              {label}
-            </a>
-          ))}
-        </nav>
-
-        <main className={f.doc}>
-          <section id="glance" className={f.hero}>
-            <p className={f.company}>{p.company} · Hiring plan</p>
+      {/* At a glance */}
+      <section className={`${f.band} ${f.top}`}>
+        <div className={f.inner}>
+          <header className={f.hero}>
             <h1>{p.title}</h1>
-            <p className={f.sentence}>{p.sentence}</p>
-            <div className={f.glance}>
-              <div>
-                <dt>Accepted offer by</dt>
-                <dd>{p.route.hire}</dd>
-              </div>
-              <div>
-                <dt>Applicant cap</dt>
-                <dd>{p.capacity.cap}</dd>
-              </div>
-              <div>
-                <dt>Salary</dt>
-                <dd>{p.salary}</dd>
-              </div>
-              <div>
-                <dt>Job ad score</dt>
-                <dd>{p.adScore}/100</dd>
-              </div>
+            <p className={f.lede}>{p.sentence}</p>
+          </header>
+          <dl className={f.stats}>
+            <div>
+              <dt>Accepted offer by</dt>
+              <dd>{p.route.hire}</dd>
             </div>
-          </section>
+            <div>
+              <dt>Stop the ad at</dt>
+              <dd>{cap.cap} applicants</dd>
+            </div>
+            <div>
+              <dt>Salary</dt>
+              <dd>{p.salary}</dd>
+            </div>
+            <div>
+              <dt>Job ad</dt>
+              <dd>{p.adScore} out of 100</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
 
-          <section id="timeline" className={f.sec}>
-            <h2>Your timeline</h2>
-            <div className={f.kinds} role="tablist">
-              {KINDS.map((x) => (
-                <button key={x.id} role="tab" aria-selected={kind === x.id} className={kind === x.id ? f.kindOn : ""} onClick={() => setKind(x.id)}>
-                  {x.label}
-                </button>
-              ))}
-            </div>
-            <p className={f.lede}>
-              {p.route.onTime ? "On track for your date." : "Tight for your date: start now."} {p.route.trade}.
-            </p>
+      <section id="timeline" className={`${f.band} ${f.deep}`}>
+        <div className={f.inner}>
+          <Head title="Your timeline" lede={`${p.route.onTime ? "On track for your date." : "Tight for your date, so start now."} ${p.route.trade}.`} />
+          <div className={f.kinds} role="tablist" aria-label="Route">
+            {KINDS.map((x) => (
+              <button key={x.id} role="tab" aria-selected={kind === x.id} className={kind === x.id ? f.kindOn : ""} onClick={() => setKind(x.id)}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+          <div className={f.card}>
             <Timeline p={p} />
-            <ol className={f.steps}>
-              {p.route.steps.map((st, i) => (
-                <li key={st.title + i}>
-                  <span className={f.stepNum}>{i + 1}</span>
-                  <div>
-                    <p className={f.when}>{st.when}</p>
-                    <h3>{st.title}</h3>
-                    <ul>
-                      {st.tips.map((t) => (
-                        <li key={t}>{t}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
+          </div>
+          <ol className={f.steps}>
+            {p.route.steps.map((st, i) => (
+              <li key={st.title + i} className={f.card}>
+                <span className={f.stepNum}>{i + 1}</span>
+                <p className={f.when}>{st.when}</p>
+                <h3>{st.title}</h3>
+                <ul>
+                  {st.tips.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-          <section id="brief" className={f.sec}>
-            <h2>The hire</h2>
-            <p className={f.lede}>
-              <b>{p.verdict.title}.</b> {p.verdict.text}
-            </p>
+      <section id="hire" className={f.band}>
+        <div className={f.inner}>
+          <Head title="Who you're hiring" lede={p.verdict.text} />
+          <div className={f.card}>
             <dl className={f.facts}>
               {Object.entries(p.facts).map(([k, v]) => (
                 <div key={k}>
@@ -200,140 +206,131 @@ export default function FullPlan() {
                 </div>
               ))}
             </dl>
-            <p className={f.why}>{p.why}</p>
-            <h3>Must-haves</h3>
+            <p className={f.body}>{p.why}</p>
+            <h3 className={f.h3}>What they must bring</h3>
             <ul className={f.list}>
               {p.musts.map((m) => (
                 <li key={m}>{m}</li>
               ))}
             </ul>
-          </section>
+          </div>
+        </div>
+      </section>
 
-          <section id="capacity" className={f.sec}>
-            <h2>How many you can handle</h2>
-            <p className={f.lede}>
-              Take any ad down at <b>{p.capacity.cap} applicants</b>: that&apos;s what {p.capacity.screenHours} hours a week of screening gets through in two weeks. The tightest stage sets your limit.
-            </p>
-            <table className={f.table}>
-              <thead>
-                <tr>
-                  <th>Stage</th>
-                  <th>Who</th>
-                  <th>Minutes each</th>
-                  <th>Hours a week</th>
-                  <th>Max a week</th>
-                </tr>
-              </thead>
-              <tbody>
-                {p.capacity.stages.map((x) => (
-                  <tr key={x.name} className={x.name === p.capacity.tight ? f.tight : ""}>
-                    <td>{x.name}</td>
-                    <td>{x.who}</td>
-                    <td>{x.minutes}</td>
-                    <td>{x.hoursFree}</td>
-                    <td>
-                      <b>{x.max}</b>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-
-          <section id="interviews" className={f.sec}>
-            <h2>Interview plan</h2>
-            <p className={f.lede}>
-              {p.interviews.stages.length} stages, and a decision within <b>{p.interviews.days} days</b> of the first interview.
-            </p>
-            <ol className={f.stageList}>
-              {p.interviews.stages.map((x, i) => (
-                <li key={i}>
-                  <b>{x.name}</b> · {x.minutes} minutes · {x.who}
-                  {x.tests && <p>Tests: {x.tests}</p>}
-                </li>
-              ))}
-            </ol>
-            {p.interviews.flags.map((x) => (
-              <p key={x} className={f.flag}>
-                {x}
-              </p>
+      <section id="applicants" className={`${f.band} ${f.deep}`}>
+        <div className={f.inner}>
+          <Head
+            title="How many applicants to take"
+            lede={`Close the ad at ${cap.cap}. With ${cap.screenHours} hours a week to read CVs you'll get through about ${cap.cvsPerWeek} a week, so ${cap.cap} is two weeks of reading.`}
+          />
+          <div className={f.rows}>
+            {cap.stages.map((x) => (
+              <div key={x.name} className={`${f.row} ${x.name === cap.tight ? f.pick : ""}`}>
+                <div>
+                  <b>{x.name}</b>
+                  <span>
+                    {x.who}, {x.minutes} minutes each, {x.hoursFree} hours a week
+                  </span>
+                </div>
+                <strong>
+                  {x.max}
+                  <small>a week</small>
+                </strong>
+              </div>
             ))}
-            <h3>KPIs to track</h3>
-            <dl className={f.kpis}>
-              {p.interviews.kpis.map((x) => (
-                <div key={x.k}>
-                  <dt>{x.k}</dt>
-                  <dd>{x.v}</dd>
-                  <p>{x.why}</p>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section id="salary" className={f.sec}>
-            <h2>Salary</h2>
-            <div className={f.salary}>
-              <div>
-                <dt>Your range</dt>
-                <dd>{p.salary}</dd>
-              </div>
-              <div>
-                <dt>Market range</dt>
-                <dd>{p.market}</dd>
-              </div>
-            </div>
-            <p className={f.source}>{p.salaryNote}</p>
-          </section>
-
-          <section id="jd" className={f.sec}>
-            <h2>Job description</h2>
-            <dl className={f.jd}>
-              {p.jd.map((x) => (
-                <div key={x.k}>
-                  <dt>{x.k}</dt>
-                  <dd>{x.v}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section id="ad" className={f.sec}>
-            <div className={f.adHead}>
-              <h2>Job ad</h2>
-              <button
-                className={f.ghost}
-                onClick={() => {
-                  navigator.clipboard?.writeText(p.ad.replace(/\*\*/g, ""));
-                  setCopied(true);
-                }}
-              >
-                {copied ? "Copied" : "Copy the ad"}
-              </button>
-            </div>
-            <p className={f.lede}>
-              Scores <b>{p.adScore}/100</b>: {p.adBand.toLowerCase()}.
+          </div>
+          {busiest && (
+            <p className={f.note}>
+              {busiest.name} has the least room, so it decides your pace: {busiest.max} people a week.
             </p>
-            {p.adFixes.length > 0 && (
-              <div className={f.fixes}>
-                {p.adFixes.map((x) => (
-                  <p key={x.label}>
-                    <b>{x.label}</b> (+{x.lost}): {x.fix}
-                  </p>
-                ))}
-              </div>
-            )}
-            <AdText className={f.ad} text={p.ad} />
-          </section>
+          )}
+        </div>
+      </section>
 
-          <section className={f.next}>
+      <section id="interviews" className={f.band}>
+        <div className={f.inner}>
+          <Head title="Your interview process" lede={`${p.interviews.stages.length} stages, with a decision within ${p.interviews.days} days of the first interview.`} />
+          <ol className={f.stageList}>
+            {p.interviews.stages.map((x, i) => (
+              <li key={i} className={f.card}>
+                <span className={f.stepNum}>{i + 1}</span>
+                <div>
+                  <h3>{x.name}</h3>
+                  <p className={f.meta}>
+                    {x.minutes} minutes with {x.who.charAt(0).toLowerCase() + x.who.slice(1)}
+                  </p>
+                  {x.tests && <p className={f.body}>{x.tests}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {p.interviews.flags.map((x) => (
+            <p key={x} className={f.flag}>
+              {x}
+            </p>
+          ))}
+          <h3 className={`${f.h3} ${f.center}`}>What to track</h3>
+          <dl className={f.kpis}>
+            {p.interviews.kpis.map((x) => (
+              <div key={x.k} className={f.card}>
+                <dt>{x.k}</dt>
+                <dd>{x.v}</dd>
+                <p>{x.why}</p>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section id="salary" className={`${f.band} ${f.deep}`}>
+        <div className={f.inner}>
+          <Head title="Salary" />
+          <dl className={f.salary}>
+            <div className={`${f.card} ${f.pick}`}>
+              <dt>Your range</dt>
+              <dd>{p.salary}</dd>
+            </div>
+            <div className={f.card}>
+              <dt>The market</dt>
+              <dd>{p.market}</dd>
+            </div>
+          </dl>
+          <p className={f.note}>{p.salaryNote}</p>
+        </div>
+      </section>
+
+      <section id="jd" className={f.band}>
+        <div className={f.inner}>
+          <Head title="Job description" />
+          <dl className={`${f.card} ${f.jd}`}>
+            {p.jd.map((x) => (
+              <div key={x.k}>
+                <dt>{x.k}</dt>
+                <dd>{x.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section id="ad" className={`${f.band} ${f.deep}`}>
+        <div className={f.inner}>
+          <Head title="Your job ad" lede="Written from your plan. Fix any gaps below, or edit it yourself." />
+          <AdEditor r={role} c={ws.company} onRole={(x) => setRole(role.id, x)} onCompany={setCompany} />
+        </div>
+      </section>
+
+      <section className={f.band}>
+        <div className={`${f.inner} ${f.closeWrap}`}>
+          <div className={`heat-glow ${f.close}`}>
             <h2>Want help finding them?</h2>
-            <p>Your plan is ready to hand to a MakersForge search: we go direct to the people who aren&apos;t looking, with a shortlist within a week.</p>
-            <Link href="/start" className={f.heat}>
-              Talk to us
+            <p>We take your plan and go direct to the people who aren&apos;t looking, with a shortlist within a week.</p>
+            <Link href="/start" className={f.white}>
+              Talk to us →
             </Link>
-          </section>
-        </main>
-      </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
