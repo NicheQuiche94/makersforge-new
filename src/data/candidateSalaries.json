@@ -4,38 +4,73 @@
   "minGroup": 5,
   "groups": {
     "growth.mid.west": {
-      "n": 5,
-      "current": null,
-      "desired": {
-        "low": 45000,
-        "mid": 50000,
-        "high": 50000
-      }
-    },
-    "growth.mid.europe": {
-      "n": 11,
+      "n": 7,
       "current": {
-        "low": 38000,
+        "low": 41000,
         "mid": 50000,
-        "high": 53000
+        "high": 51000
       },
       "desired": {
-        "low": 47000,
+        "low": 46000,
         "mid": 50000,
         "high": 58000
       }
     },
-    "growth.senior.europe": {
-      "n": 10,
+    "growth.mid.europe": {
+      "n": 16,
       "current": {
-        "low": 41000,
+        "low": 39000,
         "mid": 50000,
-        "high": 57000
+        "high": 51000
       },
       "desired": {
-        "low": 47000,
-        "mid": 58000,
-        "high": 64000
+        "low": 46000,
+        "mid": 53000,
+        "high": 60000
+      }
+    },
+    "growth.senior.west": {
+      "n": 5,
+      "current": {
+        "low": 40000,
+        "mid": 41000,
+        "high": 51000
+      },
+      "desired": {
+        "low": 50000,
+        "mid": 51000,
+        "high": 55000
+      }
+    },
+    "growth.senior.europe": {
+      "n": 21,
+      "current": {
+        "low": 42000,
+        "mid": 52000,
+        "high": 56000
+      },
+      "desired": {
+        "low": 51000,
+        "mid": 59000,
+        "high": 63000
+      }
+    },
+    "growth.lead.uk": {
+      "n": 5,
+      "current": {
+        "low": 51000,
+        "mid": 52000,
+        "high": 60000
+      },
+      "desired": null
+    },
+    "growth.lead.west": {
+      "n": 5,
+      "current": null,
+      "desired": {
+        "low": 68000,
+        "mid": 75000,
+        "high": 100000
       }
     },
     "growth.lead.cee": {
@@ -48,50 +83,94 @@
       "desired": null
     },
     "growth.lead.europe": {
-      "n": 11,
+      "n": 23,
       "current": {
-        "low": 46000,
-        "mid": 59000,
-        "high": 80000
+        "low": 50000,
+        "mid": 56000,
+        "high": 66000
       },
       "desired": {
-        "low": 51000,
-        "mid": 71000,
-        "high": 83000
+        "low": 53000,
+        "mid": 62000,
+        "high": 73000
       }
     },
-    "art.lead.europe": {
-      "n": 8,
+    "art.senior.west": {
+      "n": 6,
+      "current": null,
+      "desired": {
+        "low": 47000,
+        "mid": 50000,
+        "high": 51000
+      }
+    },
+    "art.senior.europe": {
+      "n": 18,
       "current": {
-        "low": 56000,
-        "mid": 60000,
-        "high": 65000
+        "low": 43000,
+        "mid": 51000,
+        "high": 54000
       },
       "desired": {
-        "low": 59000,
-        "mid": 62000,
-        "high": 72000
+        "low": 46000,
+        "mid": 51000,
+        "high": 57000
+      }
+    },
+    "art.lead.uk": {
+      "n": 8,
+      "current": {
+        "low": 54000,
+        "mid": 57000,
+        "high": 62000
+      },
+      "desired": null
+    },
+    "art.lead.europe": {
+      "n": 17,
+      "current": {
+        "low": 55000,
+        "mid": 60000,
+        "high": 62000
+      },
+      "desired": {
+        "low": 52000,
+        "mid": 60000,
+        "high": 64000
+      }
+    },
+    "design.mid.uk": {
+      "n": 11,
+      "current": {
+        "low": 26000,
+        "mid": 26000,
+        "high": 27000
+      },
+      "desired": {
+        "low": 30000,
+        "mid": 31000,
+        "high": 45000
       }
     },
     "design.mid.europe": {
-      "n": 12,
+      "n": 30,
       "current": {
-        "low": 20000,
-        "mid": 26000,
-        "high": 33000
+        "low": 25000,
+        "mid": 27000,
+        "high": 38000
       },
       "desired": {
-        "low": 29000,
-        "mid": 33000,
-        "high": 40000
+        "low": 30000,
+        "mid": 35000,
+        "high": 47000
       }
     },
     "design.senior.uk": {
-      "n": 8,
+      "n": 9,
       "current": {
-        "low": 46000,
-        "mid": 50000,
-        "high": 78000
+        "low": 48000,
+        "mid": 64000,
+        "high": 79000
       },
       "desired": {
         "low": 59000,
@@ -100,16 +179,16 @@
       }
     },
     "design.senior.west": {
-      "n": 11,
+      "n": 12,
       "current": {
         "low": 40000,
         "mid": 48000,
         "high": 65000
       },
       "desired": {
-        "low": 41000,
-        "mid": 48000,
-        "high": 69000
+        "low": 44000,
+        "mid": 58000,
+        "high": 70000
       }
     },
     "design.senior.nordics": {
@@ -122,29 +201,38 @@
       }
     },
     "design.senior.cee": {
-      "n": 10,
+      "n": 11,
       "current": {
         "low": 33000,
         "mid": 34000,
         "high": 38000
       },
       "desired": {
-        "low": 36000,
-        "mid": 45000,
-        "high": 54000
+        "low": 38000,
+        "mid": 48000,
+        "high": 56000
       }
     },
     "design.senior.europe": {
-      "n": 34,
+      "n": 39,
       "current": {
-        "low": 36000,
-        "mid": 44000,
-        "high": 62000
+        "low": 37000,
+        "mid": 47000,
+        "high": 64000
       },
       "desired": {
-        "low": 42000,
-        "mid": 50000,
-        "high": 66000
+        "low": 45000,
+        "mid": 56000,
+        "high": 68000
+      }
+    },
+    "design.lead.europe": {
+      "n": 6,
+      "current": null,
+      "desired": {
+        "low": 70000,
+        "mid": 70000,
+        "high": 72000
       }
     },
     "eng.senior.nordics": {
@@ -161,7 +249,7 @@
       }
     },
     "eng.senior.europe": {
-      "n": 10,
+      "n": 21,
       "current": {
         "low": 50000,
         "mid": 53000,
@@ -169,25 +257,29 @@
       },
       "desired": {
         "low": 51000,
-        "mid": 65000,
-        "high": 69000
+        "mid": 62000,
+        "high": 72000
       }
     },
     "eng.lead.europe": {
-      "n": 5,
-      "current": null,
+      "n": 8,
+      "current": {
+        "low": 48000,
+        "mid": 57000,
+        "high": 68000
+      },
       "desired": {
-        "low": 65000,
-        "mid": 90000,
-        "high": 115000
+        "low": 64000,
+        "mid": 69000,
+        "high": 96000
       }
     },
     "production.lead.uk": {
-      "n": 5,
+      "n": 6,
       "current": {
-        "low": 79000,
-        "mid": 84000,
-        "high": 85000
+        "low": 80000,
+        "mid": 85000,
+        "high": 94000
       },
       "desired": {
         "low": 90000,
@@ -196,11 +288,11 @@
       }
     },
     "production.lead.europe": {
-      "n": 8,
+      "n": 9,
       "current": {
         "low": 80000,
-        "mid": 84000,
-        "high": 91000
+        "mid": 85000,
+        "high": 113000
       },
       "desired": {
         "low": 88000,

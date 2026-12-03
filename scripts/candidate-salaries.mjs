@@ -20,7 +20,9 @@ const DISC = {
   Engineering: "eng",
   "Product/Production": "production", "Creative Technology Production": "production",
 };
-const LEVEL = { Junior: "mid", "Mid-Level": "mid", Senior: "senior", Lead: "lead", "Director/VP/C-Suite": "lead" };
+const LEVEL = { Junior: "mid", "Mid-Level": "mid", Senior: "senior", Lead: "lead", "Head of": "lead", "Director/VP/C-Suite": "lead" };
+// No country on the record: the currency they're paid in says roughly where. Euros only tell us Europe.
+const BY_CURRENCY = { GBP: "uk", SEK: "nordics", NOK: "nordics", DKK: "nordics", PLN: "cee", CZK: "cee", HUF: "cee", RON: "cee", TRY: "cee", UAH: "cee", GEL: "cee", EUR: "eu" };
 const REGION = (c) => {
   const x = (c || "").toLowerCase();
   if (/united kingdom|england|scotland|wales|^uk$/.test(x)) return "uk";
@@ -40,19 +42,31 @@ do {
   if (offset) u.searchParams.set("offset", offset);
   const j = await (await fetch(u, { headers: H })).json();
   if (j.error) throw new Error(JSON.stringify(j.error));
-  rows.push(...j.records.map((r) => r.fields));
+  rows.push(...j.records.map((r) => ({ ...r.fields, _id: r.id })));
   offset = j.offset;
 } while (offset);
 
 // Monthly GBP to annual, dropping blanks and obvious typos.
 const yr = (m) => (m && m >= 800 && m <= 40000 ? Math.round(m * 12) : null);
+const ok = (a) => (a && a >= 12000 && a <= 250000 ? a : null);
+// Pay written in the notes but never put in the fields (scripts/salaries-from-notes.mjs, private cache).
+const NOTES = new URL("../../makersforge-new/talent/.cache/salary-from-notes.json", import.meta.url);
+const notes = fs.existsSync(NOTES) ? JSON.parse(fs.readFileSync(NOTES, "utf8")) : {};
+const fromNotes = (id) => {
+  const n = notes[id];
+  if (!n?.isPay) return {};
+  const want = n.desiredLow && n.desiredHigh ? (n.desiredLow + n.desiredHigh) / 2 : n.desiredLow;
+  return { current: ok(n.current), desired: ok(want) };
+};
+let viaNotes = 0;
 const people = rows
   .map((r) => ({
     discs: [...new Set([].concat(r.Discipline || []).map((d) => DISC[d]).filter(Boolean))],
     level: LEVEL[String(r.Seniority || "").trim()],
-    region: REGION(r.Country),
-    current: yr(r["Current Salary GBP"]),
-    desired: yr(r["Desired Salary GBP"]),
+    region: REGION(r.Country) ?? (notes[r._id]?.isPay ? BY_CURRENCY[String(notes[r._id].currency || "").toUpperCase()] : null) ?? null,
+    current: yr(r["Current Salary GBP"]) ?? fromNotes(r._id).current ?? null,
+    desired: yr(r["Desired Salary GBP"]) ?? fromNotes(r._id).desired ?? null,
+    noted: !yr(r["Current Salary GBP"]) && !yr(r["Desired Salary GBP"]) && !!(fromNotes(r._id).current || fromNotes(r._id).desired),
   }))
   .filter((p) => p.discs.length && p.level && p.region && (p.current || p.desired));
 
@@ -85,5 +99,7 @@ for (const d of ["growth", "art", "design", "eng", "production"])
   }
 
 fs.writeFileSync(new URL("../src/data/candidateSalaries.json", import.meta.url), JSON.stringify(out, null, 2) + "\n");
+viaNotes = people.filter((p) => p.noted).length;
+console.log(`${viaNotes} of them from notes only`);
 console.log(`${people.length} people with usable salaries, ${Object.keys(out.groups).length} groups of ${MIN_N}+`);
 console.log(Object.entries(out.groups).map(([k, v]) => `${k} n=${v.n} desired=${v.desired ? `${v.desired.low}-${v.desired.high}` : "-"}`).join("\n"));
