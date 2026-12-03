@@ -30,7 +30,9 @@
 .tab svg { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .tool strong { font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: 28px; line-height: 1.05; letter-spacing: -0.02em; }
 .tool p { margin: 0; color: var(--dim); line-height: 1.5; }
-.tool em { font-style: normal; font-weight: 800; color: #e14b00; margin-top: 6px; }
+/* CTA as a pill, no arrow (Andre 2026-12-03) */
+.tool em { justify-self: start; margin-top: 8px; padding: 11px 22px; border-radius: 999px; background: var(--tone-heat); color: #fff; font-style: normal; font-weight: 800; font-size: 15px; box-shadow: 0 12px 28px -10px rgba(255, 61, 0, 0.5); transition: box-shadow 0.2s; }
+.tool:hover em { box-shadow: 0 16px 32px -10px rgba(255, 61, 0, 0.6); }
 
 /* Closing line in the spectrum-outlined takeaway box */
 .closing { max-width: 1040px; margin: 96px auto 0; padding: 3px; border-radius: 24px; background: linear-gradient(90deg, #ff5d00, #f5b300, #22c55e, #3b82f6, #8b5cf6, #ec4899); }

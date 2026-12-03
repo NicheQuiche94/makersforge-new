@@ -59,7 +59,7 @@ export default function ResourcesPage() {
                   <span className={r.tab} style={{ background: s?.tone }}>{s?.icon}</span>
                   <strong>{t.title}</strong>
                   <p>{t.blurb}</p>
-                  <em>Try it →</em>
+                  <em>Try it</em>
                 </Link>
               );
             })}
@@ -79,7 +79,7 @@ export default function ResourcesPage() {
                       <Link key={x.slug} href={`/guides/${x.slug}`} className={styles.q}>
                         <strong>{x.q}</strong>
                         <span>{x.magnet ? `${x.teaser} Includes: ${x.magnet.name}.` : x.teaser}</span>
-                        <em>Read →</em>
+                        <em>Read</em>
                       </Link>
                     ))}
                   </div>

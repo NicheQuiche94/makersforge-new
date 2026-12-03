@@ -68,7 +68,7 @@ export function StagesB() {
           {STAGES.map((x) => (
             <li key={x.name} className={`${s.bCard} ${x.core ? s.bCore : ""}`} tabIndex={0}>
               <div className={s.bTop}>
-                <span className={x.core ? `${s.bStamp} ${s.bPremium}` : s.bStamp}>{x.core ? "Premium" : "Free"}</span>
+                <span className={x.core ? `${s.bStamp} ${s.bPremium}` : s.bStamp}>{x.core ? "Premium" : x.soon ? "Free*" : "Free"}</span>
               </div>
               <h3 className={s.bName}>{x.name}</h3>
               <p className={s.stageLine}>{x.stage}</p>
@@ -83,9 +83,15 @@ export function StagesB() {
                 </div>
               </div>
               <div className={s.bCtas}>
-                <StageLink href={x.cta.href} stage={x.name} className={x.core ? s.spectrumBtn : s.heatBtn}>
-                  {x.cta.label} →
-                </StageLink>
+                {x.soon ? (
+                  <span className={`${s.heatBtn} ${s.soonBtn}`} aria-disabled="true">
+                    {x.cta.label}
+                  </span>
+                ) : (
+                  <StageLink href={x.cta.href} stage={x.name} className={x.core ? s.spectrumBtn : s.heatBtn}>
+                    {x.cta.label}
+                  </StageLink>
+                )}
                 {x.alt && (
                   <StageLink href={x.alt.href} stage={x.name} className={s.altLink}>
                     {x.alt.label}
@@ -96,6 +102,7 @@ export function StagesB() {
           ))}
         </ol>
         <p className={s.hint}>Hover a stage to see what&apos;s included.</p>
+        {STAGES.some((x) => x.soon) && <p className={s.footnote}>*Free once it&apos;s live.</p>}
       </div>
     </section>
   );

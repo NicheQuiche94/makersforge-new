@@ -549,10 +549,11 @@ a {
    the text dark; on a white-ish background with dark text the contrast
    barely changed and the button looked nearly identical to the rest
    state. Solid ink + white text is a clear active state. */
+/* No black fills on hover (Andre 2026-12-03): stay white, turn heat orange, lift. */
 .btn-light:hover {
   transform: translateY(-2px);
-  background: var(--ink);
-  color: #fff;
+  color: #e14b00;
+  box-shadow: 0 14px 32px -12px rgba(255, 61, 0, 0.5);
 }
 
 /* Ghost — soft cream quiet secondary */

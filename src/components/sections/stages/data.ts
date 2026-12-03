@@ -12,6 +12,7 @@ export type Stage = {
   cta: { href: string; label: string };
   alt?: { href: string; label: string };
   core?: boolean;
+  soon?: boolean; // not live yet: free once it is, and the button says so (Andre 2026-12-03)
 };
 
 export const STAGES: Stage[] = [
@@ -25,7 +26,8 @@ export const STAGES: Stage[] = [
     what: "Talk the role through and get the whole plan, ready to hand to your team.",
     included: ["Should you hire? A straight answer", "The role brief and job description", "A dated timeline to an accepted offer", "Salary range against the market", "A job ad, scored out of 100"],
     bestFor: "Before any role goes live.",
-    cta: { href: "/compare", label: "Plan a hire free" }, // /plan once the planner is live (PR #13)
+    cta: { href: "/plan", label: "Coming soon" }, // the planner (PR #13): "Plan a hire free" once it is live
+    soon: true,
   },
   {
     n: "02",
@@ -51,6 +53,7 @@ export const STAGES: Stage[] = [
     what: "Everything you need to run a process people want to finish.",
     included: ["Your interview plan and stages", "How many candidates you can handle", "The KPIs to track", "Every guide and report we publish"],
     bestFor: "Turning a shortlist into a hire.",
-    cta: { href: "/resources", label: "Get the free guides" },
+    cta: { href: "/resources", label: "Coming soon" },
+    soon: true,
   },
 ];

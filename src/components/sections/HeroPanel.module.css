@@ -348,13 +348,11 @@
     linear-gradient(#fff, #fff) padding-box,
     conic-gradient(from 0deg, #ff5d00, #f5b300, #22c55e, #3b82f6, #8b5cf6, #ec4899, #ff5d00) border-box !important;
 }
-/* Hover matches the site's light-button invert (ink fill, white text) with
-   the ring kept; the white fill above was blocking it and hid the label. */
+/* Hover (Andre 2026-12-03): no black fills anywhere. The pill stays white,
+   the label turns heat orange, and it lifts with a warm glow. */
 .spectrumBtn:hover {
-  color: #fff !important;
-  background:
-    linear-gradient(var(--ink), var(--ink)) padding-box,
-    conic-gradient(from 0deg, #ff5d00, #f5b300, #22c55e, #3b82f6, #8b5cf6, #ec4899, #ff5d00) border-box !important;
+  color: #e14b00 !important;
+  box-shadow: 0 14px 32px -12px rgba(255, 61, 0, 0.55);
 }
 
 /* Hero options (Andre 2026-11-09): who we hire for, visible on landing. */
