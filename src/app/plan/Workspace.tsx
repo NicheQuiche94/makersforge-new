@@ -11,6 +11,7 @@ import { regionFor, salaryGuide, SALARY_NOTE } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
 import { getLead } from "@/lib/lead";
 import { AdText } from "./AdText";
+import { Picker, PRODUCT_PICKER, SIZE_PICKER, type PickerSpec } from "./Picker";
 import s from "./app.module.css";
 
 const CUR = { GBP: "£", EUR: "€", USD: "$" } as const;
@@ -111,7 +112,7 @@ function Sidebar({ company, roles, active, onNewRole, onJump, onReset }: { compa
 }
 
 /* ---------- Conversation ---------- */
-function Chat({ title, sub, messages, onSend, busy }: { title: string; sub: string; messages: Msg[]; onSend: (t: string) => void; busy: boolean }) {
+function Chat({ title, sub, messages, onSend, busy, picker }: { title: string; sub: string; messages: Msg[]; onSend: (t: string) => void; busy: boolean; picker?: PickerSpec }) {
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -156,7 +157,9 @@ function Chat({ title, sub, messages, onSend, busy }: { title: string; sub: stri
         )}
         <div ref={end} />
       </div>
-      {!busy && last?.role === "assistant" && last.chips?.length ? (
+      {!busy && last?.role === "assistant" && picker ? (
+        <Picker key={messages.length} spec={picker} onSend={send} />
+      ) : !busy && last?.role === "assistant" && last.chips?.length ? (
         <div className={s.chips}>
           {last.chips.map((c) => (
             <button key={c} className={s.chip} onClick={() => send(c)}>
@@ -472,13 +475,16 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
   const send = (t: string) => ask([...messages, { role: "user", text: t }]);
   const newRole = () => router.push(`/plan/role/${addRole()}`);
   const jump = (id: SectionId) => document.getElementById(`blk-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  // Quick dropdowns for the studio questions with too many options for chips.
+  const nextGroup = role ? null : companyMissing(ws.company)[0]?.key;
+  const picker = nextGroup === "product" ? PRODUCT_PICKER : nextGroup === "size" ? SIZE_PICKER : undefined;
   const title = role ? roleTitle(role, ws.company) : "Your studio";
   const sub = role ? "Answer in your own words. Your plan builds on the right." : "About five minutes, once. Every role you plan uses it.";
 
   return (
     <Resizable>
       <Sidebar company={ws.company} roles={ws.roles} active={role ? role.id : "studio"} onNewRole={newRole} onJump={jump} onReset={() => { reset(); window.location.assign("/plan/studio"); }} />
-      <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} />
+      <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} picker={picker} />
       {role ? <PackInspector r={role} c={ws.company} /> : <StudioInspector c={ws.company} />}
       {role && <ReadyPrompt r={role} c={ws.company} />}
     </Resizable>
