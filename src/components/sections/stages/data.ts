@@ -12,6 +12,7 @@ export type Stage = {
   cta: { href: string; label: string };
   alt?: { href: string; label: string };
   core?: boolean;
+  soon?: boolean; // not live yet: free once it is, and the button says so (Andre 2026-12-03)
 };
 
 export const STAGES: Stage[] = [
@@ -51,6 +52,7 @@ export const STAGES: Stage[] = [
     what: "Everything you need to run a process people want to finish.",
     included: ["Your interview plan and stages", "How many candidates you can handle", "The KPIs to track", "Every guide and report we publish"],
     bestFor: "Turning a shortlist into a hire.",
-    cta: { href: "/resources", label: "Get the free guides" },
+    cta: { href: "/resources", label: "Coming soon" },
+    soon: true,
   },
 ];
