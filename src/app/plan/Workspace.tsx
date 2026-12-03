@@ -537,9 +537,10 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
     if (!ready || busy || started.current === view || !getLead()) return;
     if (view !== "studio" && !role) return;
     started.current = view;
-    if (!messages.length) ask([]);
     // Back in a finished studio: offer to add their other games.
-    else if (!role && ws.companyDone && messages.at(-1)?.text !== WELCOME.text) say([...messages, WELCOME]);
+    if (!role && ws.companyDone) {
+      if (messages.at(-1)?.text !== WELCOME.text) say([...messages, WELCOME]);
+    } else if (!messages.length) ask([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, view, role?.id]);
 
