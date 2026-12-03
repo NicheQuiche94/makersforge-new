@@ -115,3 +115,7 @@
 .bCard:hover .bPremium { transform: rotate(3deg) scale(1.08); }
 @keyframes premium { to { background-position: 100% 0; } }
 @media (prefers-reduced-motion: reduce) { .bPremium { animation: none; } }
+
+/* Not live yet (Andre 2026-12-03): a quiet pill that isn't a link */
+.soonBtn { background: rgba(14, 15, 17, 0.07) !important; color: var(--mute) !important; box-shadow: none !important; cursor: default; pointer-events: none; }
+.footnote { margin: 6px 0 0; text-align: center; font-size: 13.5px; color: var(--mute); }
