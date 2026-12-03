@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { GENRES, HAVE, HOURS, LENGTH, MODELS, PROBLEMS, SKILLS } from "@/lib/hiringNeeds";
 import { HISTORY, STAKES } from "@/lib/compare";
 import { companyMissing, type PickerId } from "@/lib/plan/status";
@@ -160,14 +161,48 @@ export function pickerFor(c: Company, r?: Role): PickerSpec | undefined {
   return undefined;
 }
 
+/* ---------- Popovers ----------
+   Lists open in a fixed layer above the button, so the chat column's edges and
+   the inspector never cut them off (Andre 2026-12-03). They stay inside the
+   chat column, wrap long options, and close on scroll or resize. */
+function usePop(open: boolean, close: () => void, anchor: React.RefObject<HTMLElement | null>, want = 300) {
+  const [pos, setPos] = useState<React.CSSProperties>({});
+  useEffect(() => {
+    if (!open || !anchor.current) return;
+    const place = () => {
+      const a = anchor.current!.getBoundingClientRect();
+      const lane = (anchor.current!.closest("[data-chat-lane]") as HTMLElement | null)?.getBoundingClientRect();
+      const laneLeft = (lane?.left ?? 0) + 12;
+      const right = (lane?.right ?? window.innerWidth) - 12;
+      const width = Math.max(a.width, Math.min(want, right - laneLeft));
+      const left = Math.max(laneLeft, Math.min(a.left, right - width));
+      setPos({ position: "fixed", left, bottom: window.innerHeight - a.top + 8, width, zIndex: 1000 });
+    };
+    place();
+    const away = (e: Event) => {
+      if (e.type === "scroll" && (e.target as HTMLElement)?.closest?.("[data-pop]")) return;
+      close();
+    };
+    window.addEventListener("resize", away);
+    window.addEventListener("scroll", away, true);
+    return () => {
+      window.removeEventListener("resize", away);
+      window.removeEventListener("scroll", away, true);
+    };
+  }, [open, anchor, close, want]);
+  return pos;
+}
+
 /* ---------- The on-brand dropdown ---------- */
 function Select({ value, options, onChange, label }: { value: string; options: string[]; onChange: (v: string) => void; label: string }) {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(Math.max(0, options.indexOf(value)));
   const box = useRef<HTMLDivElement>(null);
+  const shut = useCallback(() => setOpen(false), []);
+  const pos = usePop(open, shut, box, 340);
   useEffect(() => {
     if (!open) return;
-    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest?.("[data-pop]") && setOpen(false);
     document.addEventListener("mousedown", away);
     return () => document.removeEventListener("mousedown", away);
   }, [open]);
@@ -198,13 +233,94 @@ function Select({ value, options, onChange, label }: { value: string; options: s
         {value || "Choose…"}
       </button>
       {open && (
-        <ul className={s.selList} role="listbox" aria-label={label}>
+        createPortal(<ul className={s.selList} style={pos} data-pop role="listbox" aria-label={label}>
           {options.map((o, i) => (
             <li key={o} role="option" aria-selected={o === value} className={`${i === hi ? s.selHi : ""} ${o === value ? s.selCur : ""}`} onMouseEnter={() => setHi(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(o)}>
               {o}
             </li>
           ))}
-        </ul>
+        </ul>, document.body)
+      )}
+    </div>
+  );
+}
+
+/* ---------- The on-brand date picker ---------- */
+const DAY_MS = 86400000;
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const nice = (v: string) => new Date(`${v}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+function DatePick({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  const start = value ? new Date(`${value}T12:00:00`) : today;
+  const [month, setMonth] = useState(new Date(start.getFullYear(), start.getMonth(), 1));
+  const box = useRef<HTMLDivElement>(null);
+  const shut = useCallback(() => setOpen(false), []);
+  const pos = usePop(open, shut, box, 320);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest?.("[data-pop]") && setOpen(false);
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  const pick = (d: Date) => {
+    onChange(iso(d));
+    setOpen(false);
+  };
+  // Monday-first grid for the month on show.
+  const first = (month.getDay() + 6) % 7;
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const cells: (Date | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1, 12))];
+  const thisMonth = month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
+  const quick = [4, 6, 8, 12].map((w) => ({ w, d: new Date(today.getTime() + w * 7 * DAY_MS) }));
+  return (
+    <div className={s.sel} ref={box}>
+      <button type="button" className={`${s.selBtn} ${s.dateBtn} ${value ? s.selOn : ""}`} aria-haspopup="dialog" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>
+        {value ? nice(value) : "Pick a date"}
+      </button>
+      {open && (
+        createPortal(<div className={s.cal} style={pos} data-pop role="dialog" aria-label={label}>
+          <div className={s.calQuick}>
+            {quick.map((q) => (
+              <button key={q.w} type="button" onClick={() => pick(q.d)}>
+                In {q.w} weeks
+              </button>
+            ))}
+          </div>
+          <div className={s.calHead}>
+            <button type="button" aria-label="Previous month" disabled={thisMonth} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+              ‹
+            </button>
+            <b>{month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</b>
+            <button type="button" aria-label="Next month" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+              ›
+            </button>
+          </div>
+          <div className={s.calGrid}>
+            {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+              <span key={i} className={s.calDow}>
+                {d}
+              </span>
+            ))}
+            {cells.map((d, i) =>
+              d ? (
+                <button
+                  key={i}
+                  type="button"
+                  disabled={d < today && iso(d) !== iso(today)}
+                  aria-label={nice(iso(d))}
+                  className={`${iso(d) === value ? s.calOn : ""} ${iso(d) === iso(today) ? s.calToday : ""}`}
+                  onClick={() => pick(d)}
+                >
+                  {d.getDate()}
+                </button>
+              ) : (
+                <span key={i} />
+              ),
+            )}
+          </div>
+        </div>, document.body)
       )}
     </div>
   );
@@ -238,7 +354,7 @@ export function Picker({ spec, onSend }: { spec: PickerSpec; onSend: (text: stri
           {f.type === "text" ? (
             <input className={s.pickInput} placeholder={f.placeholder} value={v[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value, true)} />
           ) : f.type === "date" ? (
-            <input className={s.pickInput} type="date" value={v[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} />
+            <DatePick label={f.label} value={v[f.key] ?? ""} onChange={(d) => set(f.key, d)} />
           ) : f.type === "multi" ? (
             <div className={s.multi}>
               {f.options!(v).map((o) => {

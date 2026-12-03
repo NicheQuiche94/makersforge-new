@@ -172,7 +172,7 @@ function Chat({ title, sub, messages, onSend, busy, picker, onRename }: { title:
     setText("");
   };
   return (
-    <section className={s.main}>
+    <section className={s.main} data-chat-lane>
       <header className={s.head}>
         <div>
           {onRename ? <TitleEdit title={title} onRename={onRename} /> : <h1>{title}</h1>}
