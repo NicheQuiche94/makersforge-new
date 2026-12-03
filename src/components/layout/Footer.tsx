@@ -16,6 +16,7 @@ const COMPANY_LINKS = [
 
 const RESOURCE_LINKS = [
   { href: "/resources", label: "Free resources" },
+  { href: "/plan", label: "Plan a hire free" },
   { href: "/compare", label: "Choose your route to the talent market" },
   { href: "/job-ad-grading-tool", label: "Job ad grading tool" },
 ];

@@ -52,7 +52,7 @@ export type Have = "none" | "busy" | "quality" | "yes"; // nobody / at capacity 
 export const HAVE: { id: Have; label: string }[] = [
   { id: "none", label: "Nobody has this" },
   { id: "busy", label: "Someone does, but they're at capacity" },
-  { id: "quality", label: "Someone does, but not at the level we need" },
+  { id: "quality", label: "Someone does, but not the experience we need" },
   { id: "yes", label: "Yes, and they have room for it" },
 ];
 
@@ -102,9 +102,10 @@ export type Brief =
 
 const genreLine = (a: Answers) => {
   const g = a.genres.filter((x) => x !== "An app, not a game").map((x) => (x === "RPG" ? x : x.toLowerCase()));
-  const what = a.genres.includes("An app, not a game") && !g.length ? "apps" : `${g.join(" / ") || "mobile"} games`;
+  const list = g.length > 1 ? `${g.slice(0, -1).join(", ")} and ${g.at(-1)}` : g[0];
+  const what = a.genres.includes("An app, not a game") && !g.length ? "apps" : `${list || "mobile"} games`;
   const model = { "In-app purchases": "IAP", Ads: "ad-monetised", "Hybrid (IAP and ads)": "hybrid-monetised", Subscriptions: "subscription", Premium: "premium" }[a.model] || "";
-  return `${model ? `${model} ` : ""}${what.replace(" / ", " ")}`.trim();
+  return `${model ? `${model} ` : ""}${what}`.trim();
 };
 
 export function brief(a: Answers): Brief {
@@ -128,15 +129,17 @@ export function brief(a: Answers): Brief {
   const focus = genreLine(a);
   const title = `${level === "Senior" ? "Senior " : ""}${sk.title}`;
 
+  // The outcome sits mid-sentence: "hired to take…", not "hired to Take…".
+  const goal = a.outcome ? a.outcome.replace(/^to\s+/i, "").replace(/\.$/, "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase()) : "";
   const sentence = permanent
-    ? `A permanent ${title}, focused on ${focus}${a.outcome ? `, hired to ${a.outcome.replace(/^to\s+/i, "").replace(/\.$/, "")}` : ""}.`
-    : `A ${hoursTxt === "full-time" ? "full-time" : hoursTxt} ${sk.title.toLowerCase()} contractor for ${lenTxt}, experienced in ${focus}${a.outcome ? `, to ${a.outcome.replace(/^to\s+/i, "").replace(/\.$/, "")}` : ""}.`;
+    ? `A permanent ${title}, focused on ${focus}${goal ? `, hired to ${goal}` : ""}.`
+    : `A ${hoursTxt === "full-time" ? "full-time" : hoursTxt} ${sk.title.toLowerCase()} contractor for ${lenTxt}, experienced in ${focus}${goal ? `, to ${goal}` : ""}.`;
 
   const why =
     have === "none"
       ? "Nobody in the team has this skill, so you need someone who can own it from day one, which means senior."
       : have === "quality"
-        ? "You have the skill, but not at the level the outcome needs, so this hire has to raise the bar: senior."
+        ? "You have the skill, but not the experience this outcome needs, so this hire brings it in: senior."
         : "You have the skill but not the capacity, so someone mid-level can pick up the volume with your team's guidance.";
 
   return {

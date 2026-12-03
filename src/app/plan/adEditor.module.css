@@ -1,0 +1,55 @@
+/* Job ad editor. Tokens and scale from the makersforge-ui skill. */
+.wrap { display: grid; gap: 20px; }
+
+.score { display: flex; align-items: center; gap: 18px; }
+.num { display: grid; justify-items: center; place-content: center; width: 92px; height: 92px; flex: none; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 4px #ff8a00; }
+.num b { font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: 36px; line-height: 0.95; letter-spacing: -0.03em; }
+.num span { font-size: 11.5px; font-weight: 700; color: var(--mute); }
+.band { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em; }
+.line { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--dim); }
+
+.gaps { display: grid; gap: 10px; }
+.gaps h3 { margin: 0 0 2px; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: -0.02em; }
+.gap { display: grid; gap: 8px; padding: 16px 18px; border-radius: 14px; background: #fff7ef; border: 1px solid rgba(255, 138, 0, 0.35); }
+.gapHead { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.gapHead b { font-size: 16px; }
+.gapHead span { font-weight: 800; color: #e14b00; font-variant-numeric: tabular-nums; }
+.gap p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--dim); }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.quick button:hover:not(:disabled) { background: #fff1e6; border-color: #ff5d00; color: #c2410c; }
+.fixRow { display: flex; gap: 8px; }
+.fixRow input { flex: 1; min-width: 0; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; font: inherit; font-size: 14.5px; }
+.fixRow input:focus { outline: none; border-color: #ff5d00; box-shadow: 0 0 0 3px rgba(255, 93, 0, 0.12); }
+.fixRow button { padding: 10px 18px; border-radius: 999px; border: 0; background: var(--tone-heat); color: #fff; font: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.fixRow button:disabled, .quick button:disabled, .tools button:disabled { opacity: 0.5; cursor: default; }
+
+.err { margin: 0; color: #b42318; font-weight: 700; font-size: 14.5px; }
+
+.adCard { position: relative; border-radius: 16px; background: #fff; border: 1px solid var(--hair); }
+.tools { display: flex; justify-content: flex-end; gap: 6px; padding: 12px 14px 0; }
+.tools button { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.tools button:hover:not(:disabled) { border-color: #ff5d00; color: #c2410c; }
+.tools .toolMain { background: var(--tone-heat); color: #fff; border-color: transparent; }
+.ad { padding: 12px clamp(18px, 3vw, 32px) 28px; font-size: 16px; line-height: 1.6; color: var(--ink-soft, #2a2a2e); transition: opacity 0.2s; }
+.ad b { font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: 20px; letter-spacing: -0.01em; color: var(--ink); margin-top: 16px !important; }
+.ad > span:first-child { font-family: "Cal Sans", system-ui, sans-serif; font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); margin-bottom: 6px; }
+.dim { opacity: 0.45; }
+.edit { display: block; width: 100%; box-sizing: border-box; padding: 12px clamp(18px, 3vw, 32px) 28px; border: 0; border-radius: 0 0 16px 16px; background: #faf6ef; font: inherit; font-size: 15.5px; line-height: 1.6; resize: vertical; }
+.edit:focus { outline: none; box-shadow: inset 0 0 0 2px #ff8a00; }
+
+.writing { display: flex; align-items: center; gap: 12px; padding: 22px; border-radius: 16px; background: #fff; border: 1px solid var(--hair); font-weight: 700; color: var(--dim); }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: #ff5d00; animation: blink 1.2s infinite both; }
+.dots i:nth-child(2) { animation-delay: 0.15s; }
+.dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+@media (max-width: 560px) {
+  .fixRow { flex-direction: column; }
+  .score { align-items: flex-start; }
+}
+@media print {
+  .gaps, .tools { display: none !important; }
+  .adCard { border: 0; }
+}
