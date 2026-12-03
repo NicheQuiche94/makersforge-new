@@ -10,6 +10,7 @@ import { COMPANY_FIELDS, companyMissing, companyPct, rolePct, sectionStatus } fr
 import { regionFor, salaryGuide, SALARY_NOTE } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
 import { getLead } from "@/lib/lead";
+import { useDictation } from "./useDictation";
 import { AdText } from "./AdText";
 import { Picker, pickerFor, type PickerSpec } from "./Picker";
 import s from "./app.module.css";
@@ -149,7 +150,7 @@ function TitleEdit({ title, onRename }: { title: string; onRename: (t: string) =
     <h1>
       <button className={s.titleBtn} title="Rename this role" onClick={() => { setV(title); setEditing(true); }}>
         {title}
-        <span className={s.pencil} aria-hidden>✎</span>
+        <span className={`${s.pencil} ${s.pencilHint}`} aria-hidden>✎</span>
       </button>
     </h1>
   );
@@ -159,12 +160,14 @@ function TitleEdit({ title, onRename }: { title: string; onRename: (t: string) =
 function Chat({ title, sub, messages, onSend, busy, picker, onRename }: { title: string; sub: string; messages: Msg[]; onSend: (t: string) => void; busy: boolean; picker?: PickerSpec; onRename?: (t: string) => void }) {
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const dictation = useDictation(setText);
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length, busy]);
   const last = messages.at(-1);
   const send = (t: string) => {
     if (!t.trim() || busy) return;
+    if (dictation.listening) dictation.stop();
     onSend(t.trim());
     setText("");
   };
@@ -215,7 +218,7 @@ function Chat({ title, sub, messages, onSend, busy, picker, onRename }: { title:
       <div className={s.composer}>
         <textarea
           rows={1}
-          placeholder="Type your answer…"
+          placeholder={dictation.listening ? "Listening… speak now" : dictation.supported ? "Type or dictate your answer…" : "Type your answer…"}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -225,6 +228,20 @@ function Chat({ title, sub, messages, onSend, busy, picker, onRename }: { title:
             }
           }}
         />
+        {dictation.supported && (
+          <button
+            type="button"
+            className={`${s.mic} ${dictation.listening ? s.micOn : ""}`}
+            onClick={() => (dictation.listening ? dictation.stop() : dictation.start(text))}
+            aria-label={dictation.listening ? "Stop dictating" : "Dictate your answer"}
+            title={dictation.listening ? "Stop dictating" : "Dictate your answer"}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+            </svg>
+          </button>
+        )}
         <button className={s.send} disabled={!text.trim() || busy} onClick={() => send(text)} aria-label="Send">
           ↑
         </button>
