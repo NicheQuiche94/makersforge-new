@@ -23,7 +23,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 export function CompareMock({ fromAd = false }: { fromAd?: boolean }) {
   const router = useRouter();
-  // 2026-11-26 (Andre): the headline A/B test is over; everyone sees "Your hiring plan".
+  // 2026-11-26 (Andre): the headline A/B test is over; everyone sees "Choose your route to the talent market" (renamed 2026-12-03 so it doesn't clash with the hiring planner).
   // ?hook=1..5 still forces an old one for previews. (fromAd is kept for old ad links.)
   void fromAd;
   const [hook, setHook] = useState(PLAN_HOOK);

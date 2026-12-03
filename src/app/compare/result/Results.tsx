@@ -28,7 +28,7 @@ export function Results({ input, special = false, slots = 0 }: { input: CompareI
         <div className="container">
           <h1 className={styles.h1}>This link has expired</h1>
           <p className={styles.lede}>
-            <Link href="/compare">Design a new hiring route →</Link>
+            <Link href="/compare">Choose a new route</Link>
           </p>
         </div>
       </section>

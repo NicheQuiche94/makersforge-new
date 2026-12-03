@@ -87,7 +87,7 @@ export function NotAlways() {
 
         <div className={styles.links}>
           <Link href="/compare" className={styles.primary}>
-            <span>Design your hiring route →</span>
+            <span>Choose your route to the talent market</span>
           </Link>
         </div>
       </div>
@@ -119,7 +119,7 @@ export function GuideFeature() {
               <span>Get the free guide →</span>
             </Link>
             <p className={styles.tools}>
-              More free tools: <Link href="/compare">Design your hiring route</Link> · <Link href="/job-ad-grading-tool">Job ad grading tool</Link>
+              More free tools: <Link href="/compare">Choose your route to the talent market</Link> · <Link href="/job-ad-grading-tool">Job ad grading tool</Link>
             </p>
           </div>
         </div>
