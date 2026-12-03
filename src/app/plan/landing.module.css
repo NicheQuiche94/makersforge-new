@@ -124,3 +124,9 @@
 .paid li::before { background: var(--heat); color: #fff; }
 .stageLink { display: inline-block; margin-top: 18px; font-weight: 800; color: #c2410c; text-decoration: none; }
 @media (max-width: 960px) { .stageRow { grid-template-columns: 1fr; gap: 18px; } .paid { margin-top: 0; } }
+
+/* Closing call to action (2026-12-03): one big "Start free", replacing the price section */
+.cta { position: relative; max-width: 960px; margin: clamp(40px, 6vw, 80px) auto 0; padding: clamp(70px, 10vw, 120px) clamp(20px, 4vw, 48px); text-align: center; }
+.cta h2 { position: relative; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(48px, 7.5vw, 96px); letter-spacing: -0.035em; line-height: 0.98; margin: 0 0 34px; text-wrap: balance; }
+.cta h2 span { background: var(--heat-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.big { padding: 22px 46px; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(22px, 2.4vw, 28px); }

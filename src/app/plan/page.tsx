@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { Logo } from "@/components/atoms/Logo";
+import { StagesB } from "@/components/sections/stages/Variants";
+import { FAQ } from "@/components/sections/FAQ";
+import { PLAN_FAQ } from "./faq";
 import s from "./landing.module.css";
 
 /* Landing for the hiring planner (DRAFT copy for Andre). Shows the product
    instead of describing it: a live mini app in the hero, the plan as a
-   document, then how it works, sources and price. */
+   document, the three stages, questions (incl. where the numbers come from),
+   then one big call to start. */
 const SHEET = [
   { t: "Should you hire?", d: "This is a hire. It's revenue critical, needed now, and nobody has the room." },
   { t: "The role brief", d: "A permanent Senior UA Manager, hired to scale spend to £100k a month at 110% D90 ROAS." },
@@ -12,11 +16,6 @@ const SHEET = [
   { t: "Interview plan", d: "Three stages, a decision within 15 days, and the KPIs to track." },
   { t: "Salary", d: "Your range against the market for the level and location." },
   { t: "Job description and ad", d: "Ready to post, scored out of 100." },
-];
-const SOURCES = [
-  { t: "Salary ranges", d: "2026 games salary surveys (8Bit Gamedev Salary Pulse, Skillsearch Games & Immersive, the Games Industry Employment Survey), blended with salaries from our own placements." },
-  { t: "Candidates per hire", d: "Lever's study of 4 million candidates across about 1,000 employers, and our own record: 232 candidates sent, 26 hired." },
-  { t: "The method", d: "The Assess stage from The Hiring Playbook: triggers to hire, what you're hiring for, capacity and interview planning." },
 ];
 
 function MiniApp() {
@@ -52,7 +51,6 @@ export default function PlanLanding() {
       <header className={s.top}>
         <Link href="/plan" className={s.brand}>
           <Logo size={52} monochrome="#fff" wordmarkColor="#fff" markColor="#fff" />
-          <span className={s.tag}>Hiring plan</span>
         </Link>
         <Link href="/plan/start" className={s.login}>
           Log in
@@ -130,63 +128,16 @@ export default function PlanLanding() {
         </div>
       </section>
 
-      <section className={s.stages}>
-        <h2>Every hire has three stages. Two of them are on us.</h2>
-        <p>Plan the hire and run a good interview process for free. When you want the right people found and brought to you, that&apos;s what we do.</p>
-        <div className={s.stageRow}>
-          <div className={s.stage}>
-            <span className={s.badge}>Free</span>
-            <h3>Assess</h3>
-            <p>Work out exactly who you need, and plan the hire before you go to market.</p>
-            <ul>
-              <li>Your hiring planner</li>
-              <li>Brief, JD and a scored job ad</li>
-              <li>Dated timeline and salary range</li>
-            </ul>
-          </div>
-          <div className={`${s.stage} ${s.paid}`}>
-            <span className={s.badge}>MakersForge</span>
-            <h3>Search and engage</h3>
-            <p>We go direct to the people who aren&apos;t looking, and bring the right ones into your process ready to talk.</p>
-            <ul>
-              <li>A shortlist of about five within a week</li>
-              <li>Each one already interviewed by us</li>
-              <li>1 in 9 of the people we send get hired</li>
-            </ul>
-            <Link href="/pricing" className={s.stageLink}>
-              How it works →
-            </Link>
-          </div>
-          <div className={s.stage}>
-            <span className={s.badge}>Free</span>
-            <h3>Qualify</h3>
-            <p>Run a fast, fair process that the best candidates say yes to.</p>
-            <ul>
-              <li>Your interview plan and KPIs</li>
-              <li>How many candidates you can handle</li>
-              <li>Every guide and report we publish</li>
-            </ul>
-          </div>
-        </div>
-      </section>
+      <StagesB />
 
-      <section className={s.sources}>
-        <h2>Where the numbers come from</h2>
-        <ol>
-          {SOURCES.map((x) => (
-            <li key={x.t}>
-              <b>{x.t}</b>
-              <p>{x.d}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <FAQ compact items={PLAN_FAQ} />
 
-      <section className={s.price}>
+      <section className={s.cta}>
         <div className={s.glow} aria-hidden />
-        <h2>Free.</h2>
-        <p>Just your work email. It unlocks the planner for every role you hire, and every guide and report we publish.</p>
-        <Link href="/plan/start" className={s.primary}>
+        <h2>
+          Plan your next hire <span>free.</span>
+        </h2>
+        <Link href="/plan/start" className={`${s.primary} ${s.big}`}>
           Start free
         </Link>
       </section>
