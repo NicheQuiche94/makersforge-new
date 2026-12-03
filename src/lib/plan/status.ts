@@ -7,17 +7,47 @@
 import { briefFor, SECTIONS, type SectionId } from "./logic";
 import type { Company, Role } from "./model";
 
-export const COMPANY_FIELDS: { key: keyof Company; ask: string; ok: (c: Company) => boolean }[] = [
-  { key: "name", ask: "studio name (or their website, which pre-fills it)", ok: (c) => !!c.name },
-  { key: "hq", ask: "where they're based", ok: (c) => !!c.hq },
-  { key: "size", ask: "team size band", ok: (c) => !!c.size },
-  { key: "stage", ask: "funding stage", ok: (c) => !!c.stage },
-  { key: "genres", ask: "genres they make (or that they're an app)", ok: (c) => c.genres.length > 0 },
-  { key: "model", ask: "how they make money", ok: (c) => !!c.model },
-  { key: "team", ask: "rough team makeup by area (growth, art, product, engineering)", ok: (c) => Object.values(c.team).some((n) => n > 0) },
-  { key: "runner", ask: "who runs hiring day to day, whether they have a recruiter/HR/TA, and who usually interviews", ok: (c) => !!c.runner && !!c.interviewers },
-  { key: "remote", ask: "remote, hybrid or on-site, and which countries or time zones they hire in", ok: (c) => !!c.remote && !!c.locations },
-  { key: "showSalary", ask: "whether they show salary in ads, visa sponsorship, and benefits", ok: (c) => !!c.benefits },
+/* The studio profile in five groups (Andre 2026-12-03): each is ONE question the
+   user can answer in a single free-text reply. Only what the plan actually uses. */
+export type CompanyGroup = { key: string; label: string; ask: string; ok: (c: Company) => boolean; show: (c: Company) => string };
+const WORK = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site", "": "" } as const;
+export const COMPANY_FIELDS: CompanyGroup[] = [
+  {
+    key: "studio",
+    label: "Studio",
+    ask: "their website, which pre-fills the name (or just the studio name)",
+    ok: (c) => !!c.name,
+    show: (c) => [c.name, c.about].filter(Boolean).join(" · "),
+  },
+  {
+    key: "location",
+    label: "Where and how you work",
+    ask: "where they're based, whether people work on-site, hybrid or remote, which countries or time zones they hire in, and whether they sponsor visas (ask all of this as one question)",
+    ok: (c) => !!c.hq && !!c.remote && !!c.locations && c.visa !== null,
+    show: (c) => [c.hq, WORK[c.remote], c.locations && `hires in ${c.locations}`, c.visa === null ? "" : c.visa ? "sponsors visas" : "no visa sponsorship"].filter(Boolean).join(" · "),
+  },
+  {
+    key: "product",
+    label: "What you make",
+    ask: "the genres or category they make and how it makes money, as one question. Infer the monetisation from the genre where it's usual and propose it for a yes (e.g. hybrid-casual usually means a mix of in-app purchases and ads). Do NOT ask for game titles: they are optional",
+    ok: (c) => c.genres.length > 0 && !!c.model,
+    show: (c) => [c.genres.join(", "), c.model, c.games].filter(Boolean).join(" · "),
+  },
+  {
+    key: "size",
+    label: "Size and stage",
+    ask: "roughly how many people they are and their funding stage, as one question",
+    ok: (c) => !!c.size && !!c.stage,
+    show: (c) => [c.size && `${c.size} people`, c.stage].filter(Boolean).join(" · "),
+  },
+  {
+    key: "hiring",
+    label: "Who hires",
+    ask: "who runs hiring (a recruiter, HR or TA team, a COO, a founder, the hiring manager) and who usually interviews; then whether they show salary in job ads and what their main benefits are",
+    ok: (c) => !!c.taSetup && !!c.interviewers && c.showSalary !== null && !!c.benefits,
+    show: (c) =>
+      [c.taSetup, c.interviewers && `Interviews: ${c.interviewers}`, c.showSalary === null ? "" : c.showSalary ? "Salary shown in ads" : "Salary not shown", c.benefits].filter(Boolean).join(" · "),
+  },
 ];
 export const companyMissing = (c: Company) => COMPANY_FIELDS.filter((f) => !f.ok(c));
 export const companyPct = (c: Company) => Math.round(((COMPANY_FIELDS.length - companyMissing(c).length) / COMPANY_FIELDS.length) * 100);

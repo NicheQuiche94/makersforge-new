@@ -179,21 +179,8 @@ function Chat({ title, sub, messages, onSend, busy }: { title: string; sub: stri
 /* ---------- Inspector: studio ---------- */
 function StudioInspector({ c }: { c: Company }) {
   const pct = companyPct(c);
-  const done = COMPANY_FIELDS.filter((f) => f.ok(c)).map((f) => f.key as string);
+  const done = COMPANY_FIELDS.filter((f) => f.ok(c)).map((f) => f.key);
   const lit = useJustDone(done);
-  const val: Record<string, string> = {
-    name: [c.name, c.about].filter(Boolean).join(" · "),
-    hq: c.hq,
-    size: c.size ? `${c.size} people` : "",
-    stage: c.stage,
-    genres: c.genres.join(", "),
-    model: c.model,
-    team: Object.values(c.team).some(Boolean) ? `Growth ${c.team.growth} · Art ${c.team.art} · Product ${c.team.product} · Engineering ${c.team.eng}` : "",
-    runner: c.interviewers ? `${{ founder: "A founder", manager: "The hiring manager", ta: "Recruiter or TA" }[c.runner]} runs hiring${c.hasTA ? ", with a recruiter" : ""}. Interviewers: ${c.interviewers}` : "",
-    remote: c.locations ? `${{ remote: "Remote", hybrid: "Hybrid", onsite: "On-site" }[c.remote]} · ${c.locations}` : "",
-    showSalary: c.benefits ? `${c.showSalary ? "Salary shown in ads" : "Salary not shown"}${c.visa ? " · visa sponsorship" : ""} · ${c.benefits}` : "",
-  };
-  const LABEL: Record<string, string> = { name: "Studio", hq: "Based", size: "Size", stage: "Stage", genres: "Genres", model: "Monetisation", team: "Team", runner: "Who hires", remote: "Where people work", showSalary: "Policies" };
   return (
     <aside className={s.insp}>
       <div className={s.inspHead}>
@@ -209,13 +196,15 @@ function StudioInspector({ c }: { c: Company }) {
         {COMPANY_FIELDS.map((f) => {
           const ok = f.ok(c);
           return (
-            <div key={f.key} className={`${s.block} ${ok ? "" : s.pending} ${lit.includes(f.key as string) ? s.justDone : ""}`}>
-              {lit.includes(f.key as string) && <Confetti />}
+            <div key={f.key} className={`${s.block} ${ok ? "" : s.pending} ${lit.includes(f.key) ? s.justDone : ""}`}>
+              {lit.includes(f.key) && <Confetti />}
               <h3>
                 <span className={`${s.tick} ${ok ? s.tickOn : ""}`}>{ok ? "✓" : ""}</span>
-                {LABEL[f.key]}
+                {f.label}
               </h3>
-              {ok ? <p className={s.lead}>{val[f.key]}</p> : <div className={s.skel} style={{ width: "60%" }} />}
+              {/* Fills in live as the parts arrive, ticks when the group is complete */}
+              {f.show(c) ? <p className={s.lead}>{f.show(c)}</p> : null}
+              {!ok && <div className={s.skel} style={{ width: f.show(c) ? "35%" : "60%" }} />}
             </div>
           );
         })}
@@ -427,6 +416,10 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
   const messages = role ? role.chat : ws.companyChat;
 
   const ask = async (msgs: Msg[]) => {
+    // Show their message straight away, with the typing dots under it (Andre 2026-12-03).
+    if (msgs.length) {
+      save((w) => (!role ? { ...w, companyChat: msgs } : { ...w, roles: w.roles.map((r) => (r.id === role.id ? { ...r, chat: msgs } : r)) }));
+    }
     setBusy(true);
     const res = await fetch("/api/plan/chat", { method: "POST", headers: { "Content-Type": "application/json", "x-mf-lead": getLead()?.token ?? "" }, body: JSON.stringify({ company: ws.company, role, messages: msgs }) })
       .then((x) => x.json())

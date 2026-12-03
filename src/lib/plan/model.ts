@@ -23,24 +23,25 @@ export type Company = {
   games: string; // the games they make, comma separated
   genres: string[];
   model: string;
-  // Team & who hires
-  team: Record<"growth" | "art" | "product" | "eng", number>;
+  // Who hires
+  team: Record<"growth" | "art" | "product" | "eng", number>; // no longer asked (2026-12-03): kept so older saves still load
   hasTA: boolean;
   runner: Runner;
+  taSetup: string; // in their words: "the COO runs it, no HR", "a TA team of four"
   interviewers: string; // who usually interviews
-  // Hiring policies
-  remote: Remote;
+  // Hiring policies. null = not asked yet, so a default never counts as an answer.
+  remote: Remote | "";
   locations: string; // where they hire
-  showSalary: boolean;
+  showSalary: boolean | null;
   benefits: string;
-  visa: boolean;
+  visa: boolean | null;
   currency: "GBP" | "EUR" | "USD";
 };
 
 export const EMPTY_COMPANY: Company = {
   domain: "", name: "", about: "", hq: "", size: "", stage: "", games: "", genres: [], model: "",
-  team: { growth: 0, art: 0, product: 0, eng: 0 }, hasTA: false, runner: "founder", interviewers: "",
-  remote: "hybrid", locations: "", showSalary: true, benefits: "", visa: false, currency: "GBP",
+  team: { growth: 0, art: 0, product: 0, eng: 0 }, hasTA: false, runner: "founder", taSetup: "", interviewers: "",
+  remote: "", locations: "", showSalary: null, benefits: "", visa: null, currency: "GBP",
 };
 
 export type Stage = { name: string; who: string; minutes: number; hoursFree: number };

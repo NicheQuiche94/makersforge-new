@@ -87,7 +87,9 @@ export const routeFor = (r: Role, c: Company, kind: Kind = "recommended") => pla
 /* ---------- 7. JD and job ad (structured templates, no AI prose) ---------- */
 const money = (n: number, cur: Company["currency"]) => `${{ GBP: "£", EUR: "€", USD: "$" }[cur]}${Math.round(n / 1000)}k`;
 const remoteLine = (c: Company) =>
-  ({ remote: `Remote${c.locations ? ` (${c.locations})` : ""}`, hybrid: `Hybrid, ${c.hq || "[office location]"}`, onsite: `On-site, ${c.hq || "[office location]"}` })[c.remote];
+  ({ remote: `Remote${c.locations ? ` (${c.locations})` : ""}`, hybrid: `Hybrid, ${c.hq || "[office location]"}`, onsite: `On-site, ${c.hq || "[office location]"}`, "": c.hq || "[location]" })[c.remote];
+/** Team size for the ad, from the size band (the per-discipline split is no longer asked). */
+const TEAM_FROM_SIZE: Record<string, string> = { "1-10": "a team of under 10", "11-50": "a team of 11 to 50", "51-200": "a team of 51 to 200", "201-500": "a team of 201 to 500", "500+": "a team of over 500" };
 
 const STAGE_LINE: Record<string, string> = {
   Bootstrapped: "We're self-funded.",
@@ -105,7 +107,7 @@ export function jobAd(r: Role, c: Company) {
   return [
     b.title,
     `${remoteLine(c)}${c.visa ? " · Visa sponsorship available" : ""}`,
-    c.showSalary && salary ? `Salary: ${salary}` : "",
+    c.showSalary !== false && salary ? `Salary: ${salary}` : "",
     b.type === "Permanent" ? "Permanent, full-time" : `Contract, ${b.hours}, ${b.length.toLowerCase()}`,
     "",
     "**Why we're hiring**",
@@ -115,7 +117,7 @@ export function jobAd(r: Role, c: Company) {
     `${c.name || "We"}${c.about ? `: ${c.about.replace(/\.$/, "")}` : ""}. You'd work on ${b.focus}${c.games ? `, including ${c.games}` : ""}.${STAGE_LINE[c.stage] ? ` ${STAGE_LINE[c.stage]}` : ""}`,
     "",
     "**The team**",
-    `${teamSize ? `You'll join a team of ${teamSize}${c.team.growth ? `, with ${c.team.growth} in growth` : ""}${c.team.art ? `, ${c.team.art} in art` : ""}${c.team.product ? `, ${c.team.product} in product` : ""}${c.team.eng ? ` and ${c.team.eng} in engineering` : ""}. ` : ""}You'll report to ${c.runner === "founder" ? "a founder" : "the hiring manager"}.`,
+    `${teamSize ? `You'll join a team of ${teamSize}. ` : TEAM_FROM_SIZE[c.size] ? `You'll join ${TEAM_FROM_SIZE[c.size]}. ` : ""}You'll report to ${c.runner === "founder" ? "a founder" : "the hiring manager"}.`,
     "",
     "**What you'll need**",
     ...b.musts.map((m) => `- ${m}`),

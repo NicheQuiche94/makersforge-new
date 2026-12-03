@@ -3,7 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { GENRES, HAVE, LENGTH, MODELS, PROBLEMS, SKILLS } from "@/lib/hiringNeeds";
 import { briefFor, routeFor, SECTIONS, verdict } from "@/lib/plan/logic";
-import { companyMissing, rolePct, sectionStatus } from "@/lib/plan/status";
+import { COMPANY_FIELDS, companyMissing, rolePct, sectionStatus } from "@/lib/plan/status";
 import { findDomain, prefillFromDomain } from "@/lib/plan/prefill";
 import { regionFor, salaryGuide } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
@@ -26,8 +26,7 @@ const STAGES = ["Bootstrapped", "Seed funded", "Series A or later", "Profitable"
 const CompanyUp = z.object({
   name: z.string(), about: z.string(), hq: z.string(), size: e(SIZES), stage: e(STAGES), games: z.string(),
   genres: z.array(e(GENRES)), model: e(MODELS),
-  team: z.object({ growth: z.number(), art: z.number(), product: z.number(), eng: z.number() }),
-  hasTA: z.boolean(), runner: e(["ta", "manager", "founder"] as const), interviewers: z.string(),
+  hasTA: z.boolean(), runner: e(["ta", "manager", "founder"] as const), taSetup: z.string(), interviewers: z.string(),
   remote: e(["remote", "hybrid", "onsite"] as const), locations: z.string(), showSalary: z.boolean(), benefits: z.string(), visa: z.boolean(),
   currency: e(["GBP", "EUR", "USD"] as const),
 }).partial();
@@ -55,7 +54,7 @@ const Out = z.object({
     .array(z.object({ field: z.enum(FIELD_IDS), value: z.string().describe("The value as JSON, e.g. \"Kwalee\", 40, true, [\"Casual\",\"Puzzle\"], {\"growth\":6,\"art\":20,\"product\":10,\"eng\":25}, [{\"skill\":\"ua\",\"have\":\"none\"}]") }))
     .describe("Every field you learned or corrected from the user's latest message. Empty if nothing new."),
 });
-const FIELD_GUIDE = `Field formats. company: name, about, hq, games, interviewers, locations, benefits (strings); size one of ${SIZES.join("|")}; stage one of ${STAGES.join("|")}; genres array of ${GENRES.join("|")}; model one of ${MODELS.join("|")}; team {growth,art,product,eng} numbers; hasTA, showSalary, visa booleans; runner ta|manager|founder; remote remote|hybrid|onsite; currency GBP|EUR|USD.
+const FIELD_GUIDE = `Field formats. company: name, about, hq, games, interviewers, locations, benefits (strings); taSetup (string, who runs hiring in their words, e.g. "the COO runs it, no HR" or "a TA team of four"); size one of ${SIZES.join("|")}; stage one of ${STAGES.join("|")}; genres array of ${GENRES.join("|")}; model one of ${MODELS.join("|")}; hasTA, showSalary, visa booleans; runner ta|manager|founder (ta if they have a recruiter, HR or TA person who runs it); remote remote|hybrid|onsite; currency GBP|EUR|USD.
 role: task, outcome (strings); revenue, now yes|no; problem one of the problem ids; skills array of skill ids; have array of {skill, have: none|busy|quality|yes} (busy = has the skill but at capacity, quality = not at the level needed); hours 10|20|40; length a length id; screenHours number; stages full array of {name, who, minutes, hoursFree}; daysTarget number; needBy yyyy-mm-dd; stakes critical|important|nice; history easy|hard|first; salaryMin, salaryMax annual numbers in the studio's currency.`;
 
 function applyUpdates(updates: { field: string; value: string }[]) {
@@ -77,6 +76,7 @@ function applyUpdates(updates: { field: string; value: string }[]) {
 const RULES = `You are MakersForge's hiring planner: a calm, sharp senior recruiter for mobile game studios and mobile app companies. You run a conversation that builds a hiring pack. The pack itself is on screen beside the chat, filling in as you go.
 
 How you talk:
+- Never mention groups, sections, fields or checklists. Just acknowledge what they said in a few natural words.
 - One question at a time. Short. Plain UK English. Full sentences, no jargon, no exclamation marks, no emojis, no em dashes.
 - Never repeat a number or result that's already on screen in the pack (applicant cap, dates, salary ranges, scores). Point to it instead ("that's in your pack on the right").
 - Honest first: if the answers say they don't need to hire, say so plainly.
@@ -93,9 +93,11 @@ How you talk:
 const STATE = (c: Company, r?: Role) => {
   if (!r) {
     const miss = companyMissing(c);
-    return `MODE: studio profile (filled once, used for every role).
+    return `MODE: studio profile (filled once, used for every role). It has ${COMPANY_FIELDS.length} groups, each asked as ONE natural question the user can answer in a single reply.
 Current profile: ${JSON.stringify(c)}
-Still missing, in order: ${miss.map((m) => m.ask).join("; ") || "nothing: the profile is complete. Tell them it's saved and they can plan their first role (button in the sidebar)."}`;
+${miss.length ? `Ask the FIRST missing group now, every part of it in one question: ${miss[0].ask}.
+After that: ${miss.slice(1).map((m) => m.label).join(", ") || "nothing"}. Don't ask about those yet, but record anything they volunteer.` : "Nothing is missing: the profile is complete. Tell them it's saved and they can plan their first role."}
+If they only answer part of a group, ask just for the missing part, briefly. Never chase optional details (game titles, a description) and never say they skipped something.`;
   }
   const st = sectionStatus(r, c);
   const b = briefFor(r, c);
