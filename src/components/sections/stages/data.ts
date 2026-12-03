@@ -26,7 +26,8 @@ export const STAGES: Stage[] = [
     what: "Talk the role through and get the whole plan, ready to hand to your team.",
     included: ["Should you hire? A straight answer", "The role brief and job description", "A dated timeline to an accepted offer", "Salary range against the market", "A job ad, scored out of 100"],
     bestFor: "Before any role goes live.",
-    cta: { href: "/compare", label: "Plan a hire free" }, // /plan once the planner is live (PR #13)
+    cta: { href: "/plan", label: "Coming soon" }, // the planner (PR #13): "Plan a hire free" once it is live
+    soon: true,
   },
   {
     n: "02",
