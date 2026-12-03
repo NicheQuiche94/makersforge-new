@@ -3,7 +3,7 @@ import { CompareMock } from "./CompareMock";
 
 export const metadata: Metadata = {
   title: "Compare hiring routes · MakersForge",
-  description: "A free, dated hiring plan for your mobile games or apps role: referrals, a job ad, agencies or MakersForge, in the right order, with when the hire lands. Free.",
+  description: "A free, dated hiring plan for your mobile games or apps role. Referrals, a job ad, agencies or MakersForge, in the right order, with when the hire lands.",
   alternates: { canonical: "/compare" },
 };
 

@@ -35,7 +35,7 @@
 @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .avatar { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 1px solid var(--hair-strong); display: grid; place-items: center; flex: none; }
 .bubble { padding: 12px 16px; border-radius: 18px 18px 18px 6px; background: #fff; border: 1px solid var(--hair); line-height: 1.5; font-size: 15.5px; white-space: pre-wrap; }
-.rowUser .bubble { border-radius: 18px 18px 6px 18px; background: #0e0f11; color: #fff; border-color: #0e0f11; }
+.rowUser .bubble { border-radius: 18px 18px 6px 18px; background: #fff1e6; color: var(--ink); border-color: rgba(255, 93, 0, 0.3); }
 .typing { display: inline-flex; gap: 4px; padding: 14px 16px; }
 .typing i { width: 7px; height: 7px; border-radius: 50%; background: #c9bfb2; animation: blink 1.2s infinite; }
 .typing i:nth-child(2) { animation-delay: 0.15s; }

@@ -8,7 +8,7 @@ import styles from "./lineup.module.css";
 export const metadata: Metadata = {
   title: "Talent directory · MakersForge",
   description:
-    "Mobile games and app specialists we've personally interviewed: growth and UA, art, product and more. Profiles anonymised; we make the intro after a brief.",
+    "Mobile games and app specialists we've personally interviewed, in growth and UA, art, product and more. Profiles are anonymised, and we make the intro after a brief.",
 };
 
 /* 2026-10-27: the lineup became the MakersForge Talent Directory — the bench

@@ -52,7 +52,7 @@ export async function POST(req: Request) {
 ${btn(plan, "Open your hiring planner →")}
 <p style="margin:0 0 14px">You've also got every guide and report we publish:</p>
 ${btn(resources, "Open the resources →")}
-<p style="margin:0 0 14px">Any questions, just reply: it comes straight to me.</p>
+<p style="margin:0 0 14px">Any questions, just reply. It comes straight to me.</p>
 <p style="margin:0 0 14px">Andre<br><span style="color:#5b5f69;font-size:14px">Founder, MakersForge</span></p>`,
     "Your hiring planner",
   );

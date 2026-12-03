@@ -111,7 +111,7 @@ export default async function GuidePage({ params }: Props) {
           {g.magnet && <GuideMagnet slug={g.slug} magnet={g.magnet} />}
 
           <div className={styles.cta}>
-            <p>Hiring for a mobile games or apps role? See how every route compares for yours: cost, weeks to hire and your team&apos;s hours.</p>
+            <p>Hiring for a mobile games or apps role? See how every route compares for yours, from cost and weeks to hire to your team&apos;s hours.</p>
             <Link href="/compare" className={styles.go}>Compare hiring routes</Link>
           </div>
 

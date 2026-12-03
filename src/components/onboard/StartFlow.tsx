@@ -343,11 +343,11 @@ export function StartFlow() {
               <>
                 <h1 className={styles.h1}>Book your search week</h1>
                 <p className={styles.sub}>
-                  Your search week is time set aside just for your role: we headhunt and call all week, and your 5 candidates land the Monday after.
+                  Your search week is time set aside just for your role. We headhunt and call all week, and your 5 candidates land the Monday after.
                   Then we book the interviews and run the process with you until you hire. We run 2 searches a week, so hiring later? Book ahead.
                 </p>
                 {preset === "batch" && (
-                  <p className={styles.attached}>Booking a batch? Each role gets its own search slot. This is the week your first one starts; the rest follow in the next open slots.</p>
+                  <p className={styles.attached}>Booking a batch? Each role gets its own search slot. This is the week your first one starts, and the rest follow in the next open slots.</p>
                 )}
                 {person && (
                   <p className={styles.attached}>
@@ -411,7 +411,7 @@ export function StartFlow() {
                     rows={3}
                     value={spec}
                     onChange={(e) => setSpec(e.target.value)}
-                    placeholder="The whole spec, or just: Senior UA Manager, remote, scaled Meta past $100k a day…"
+                    placeholder="The whole spec, or a line like Senior UA Manager, remote, scaled Meta past $100k a day…"
                   />
                 </label>
                 <Button variant="ghost" size="sm" className={styles.fill} disabled={filling.busy || !(spec.trim() || file)} onClick={fillFromSpec}>

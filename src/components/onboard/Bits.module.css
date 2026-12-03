@@ -65,9 +65,9 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 0;
-  background: var(--ink);
-  color: #fff;
+  border: 1px solid var(--hair-strong);
+  background: var(--paper);
+  color: var(--ink);
   font-size: 20px;
   cursor: pointer;
 }

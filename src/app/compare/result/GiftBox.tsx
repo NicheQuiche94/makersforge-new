@@ -177,7 +177,7 @@ export function GiftBox({ lid, special, slots, cur = "GBP", fee = 9000, role }: 
                         ? "This code has expired."
                         : `Until ${new Date(prize.expiresAt).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}. Applied automatically when you book.`}
                   </p>
-                  {!expired && !prize.used && <Link href={`/start?code=${prize.code}`} className={styles.claim}>Lock it in: book a search week →</Link>}
+                  {!expired && !prize.used && <Link href={`/start?code=${prize.code}`} className={styles.claim}>Lock it in and book a search week</Link>}
                 </div>
               )
             )}

@@ -93,7 +93,7 @@ export const CRITERIA: Criterion[] = [
   },
   {
     id: "where", group: "basics", label: "Location and remote policy, specific", weight: 8,
-    fix: "Spell out the real working pattern in the ad itself, as many job boards only let you pick on-site or remote. If it's hybrid, say how many days in the office (and which); if remote, which countries and time zones; if on-site, where.",
+    fix: "Spell out the real working pattern in the ad itself, as many job boards only let you pick on-site or remote. If it's hybrid, say how many days in the office and which ones. If remote, say which countries and time zones. If on-site, say where.",
     check: (ad) => {
       const place = /\b(location|based in|london|paris|berlin|helsinki|barcelona|amsterdam|dublin|istanbul|stockholm|uk|europe|emea|usa|remote|anywhere)\b/i.test(ad.text);
       const policy = /\b(remote|hybrid|on-?site|in[- ]office|office-based|work from home|wfh)\b/i.test(ad.text);
@@ -124,7 +124,7 @@ export const CRITERIA: Criterion[] = [
   },
   {
     id: "team", group: "basics", label: "Team composition", weight: 8,
-    fix: "Say who they'll work with: who they report to, the size of the team, and the people around them.",
+    fix: "Say who they'll work with, including who they report to, the size of the team and the people around them.",
     check: (ad) => {
       const n = count(ad.text, [/\b(you('ll| will)? report|reporting (in)?to|(role|position) reports|reports? directly)\b/i, /team of \d+|\d+[- ]person team|\d+ (people|engineers|artists|designers|marketers)/i, /work(ing)? (closely )?(with|alongside)/i, /\b(squad|pod|studio of)\b/i]);
       return n >= 2 ? { status: "yes", note: quote(ad, /you('ll| will)? report|reporting (in)?to|team of \d+/i) || "Reporting line and team described." }
@@ -133,8 +133,8 @@ export const CRITERIA: Criterion[] = [
     },
   },
   {
-    id: "outcome", group: "why", label: "The outcome: what this hire must achieve", weight: 15,
-    fix: "Say what success looks like in the first 6–12 months: the problem this hire exists to solve. Responsibilities aren't outcomes.",
+    id: "outcome", group: "why", label: "The outcome this hire must achieve", weight: 15,
+    fix: "Say what success looks like in the first 6 to 12 months, meaning the problem this hire exists to solve. Responsibilities aren't outcomes.",
     check: (ad) => {
       const strong = /(first|within (the )?(first )?)\s*(30|60|90|\d+)\s*(days|months)|in your first (year|\d+)|success (looks like|in this role|means)|by the end of (your first|the year)|we('re| are) hiring (you )?to\b|this (role|hire) (exists|will)\b/i;
       if (strong.test(ad.text)) return { status: "yes", note: quote(ad, strong) };
@@ -145,7 +145,7 @@ export const CRITERIA: Criterion[] = [
   },
   {
     id: "state", group: "why", label: "Where the company and game are now", weight: 8,
-    fix: "Give the current state: live, soft launch or in development; stage or funding; scale (players, downloads) if you can share it.",
+    fix: "Give the current state. Say whether it's live, in soft launch or in development, the stage or funding, and the scale (players, downloads) if you can share it.",
     check: (ad) => {
       const n = count(ad.text, [/soft[- ]launch|global launch|pre-?production|in development|live (game|ops)|liveops|launched/i, /series [abc]|seed|funded|raised|profitable|bootstrapped/i, /\d[\d.,]*\s?(m|million|bn|billion|k)?\s*(players|downloads|dau|mau|users|installs)/i, /founded in \d{4}|\d+ (employees|people)/i]);
       return n >= 2 ? { status: "yes", note: quote(ad, /soft[- ]launch|live|launched|series [abc]|\d[\d.,]*\s?(m|million)?\s*(players|downloads|users)/i) }
@@ -184,7 +184,7 @@ export const CRITERIA: Criterion[] = [
   },
   {
     id: "sane", group: "discipline", label: "No inflated or contradictory asks", weight: 5,
-    fix: "Match the experience you ask for to the level and pay: no '10+ years' for a manager role, no lead duties in a mid-level title.",
+    fix: "Match the experience you ask for to the level and pay. No '10+ years' for a manager role, and no lead duties in a mid-level title.",
     check: (ad) => {
       const years = [...ad.text.matchAll(/(\d{1,2})\+?\s*(?:-|to)?\s*(?:\d{1,2})?\s*years/gi)].map((m) => Number(m[1]));
       const max = years.length ? Math.max(...years) : 0;
@@ -196,7 +196,7 @@ export const CRITERIA: Criterion[] = [
   },
   {
     id: "process", group: "experience", label: "The hiring process, stated", weight: 5,
-    fix: "Say what happens after they apply: the stages, who they'll meet, and how long it takes.",
+    fix: "Say what happens after they apply, with the stages, who they'll meet and how long it takes.",
     check: (ad) => {
       const detail = /\b(\d|two|three|four)\s*(stages?|steps?|rounds?)|first call|intro(ductory)? call|final (interview|stage)|take[- ]home|test task|case study|we('ll| will) (reply|get back|respond) within/i;
       if (detail.test(ad.text)) return { status: "yes", note: quote(ad, detail) };

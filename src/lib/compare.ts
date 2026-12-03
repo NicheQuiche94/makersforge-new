@@ -49,7 +49,7 @@ export const HOURLY = 60; // team time, £ an hour
  * Change MF_PER_HIRE and the note together.
  */
 export const MF_PER_HIRE = 9;
-export const MF_PER_HIRE_NOTE = "From our record across seven clients: 232 candidates sent, 26 hired";
+export const MF_PER_HIRE_NOTE = "From our record across seven clients, with 232 candidates sent and 26 hired";
 export const LEVER_NOTE = "Lever's study of 4 million candidates across about 1,000 employers";
 /** Screening a CV properly, cover letter included (the guide's figure). */
 export const CV_MINUTES = 5;
@@ -165,7 +165,7 @@ export const ROUTES: Route[] = [
     // One paid games-board post (Games Jobs Direct, about £250 + VAT); Hitmarker and LinkedIn Jobs can be free.
     // No tracking software: most studios already pay for one, so it is not a new cost (Andre 2026-11-25).
     fee: () => 250,
-    feeNote: "One games-board post; Hitmarker and LinkedIn are free",
+    feeNote: "One games-board post, and Hitmarker and LinkedIn are free",
     shortlist: "3–6 weeks",
     hireWeeks: [6, 12],
     get: "100–250 applications",
@@ -181,7 +181,7 @@ export const ROUTES: Route[] = [
     ],
     reach: { passive: false, label: "Active only", detail: "Only people actively looking for a job will see it. The many strong people who are happy where they are never will" },
     tips: [
-      "Cap the applicants at what you can properly read. Past about 150, screening outgrows a small team: 900 CVs at 5 minutes each is 75 hours.",
+      "Cap the applicants at what you can properly read. Past about 150, screening outgrows a small team. 900 CVs at 5 minutes each is 75 hours.",
       "Post on Games Jobs Direct, Hitmarker and LinkedIn Jobs.", "Add 2–3 screening questions to cut the pile down fast.", "Block out screening time every day, or the good applicants go elsewhere."],
   },
   {
@@ -205,7 +205,7 @@ export const ROUTES: Route[] = [
       { label: "Coordination", h: 4 },
     ],
     reach: { passive: true, label: "Active + passive", detail: "You can message anyone, including people who aren't looking, but finding and persuading them takes time" },
-    tips: ["Send 50–100 personal messages for each role; reply rates are low.", "Lead with the role and the pay, not the company story."],
+    tips: ["Send 50 to 100 personal messages for each role, because reply rates are low.", "Lead with the role and the pay, not the company story."],
   },
   {
     id: "referral",
@@ -216,7 +216,7 @@ export const ROUTES: Route[] = [
     // small studio doesn't read referrals as needing a £2,000 budget.
     fee: () => 2000,
     feeFrom: 0,
-    feeNote: "Most are free; some studios pay a bonus",
+    feeNote: "Most are free, though some studios pay a bonus",
     shortlist: "Depends who has a name",
     hireWeeks: [3, 8],
     get: "As many names as your network has",
@@ -231,7 +231,7 @@ export const ROUTES: Route[] = [
       { label: "Coordination", h: 2 },
     ],
     reach: { passive: true, label: "Who your network knows", detail: "Only people someone in your team already knows, but they come vouched for" },
-    tips: ["Ask first, alongside any other route: it costs little.", "Ask for a specific person for a specific role, not 'anyone good'."],
+    tips: ["Ask first, alongside any other route. It costs little.", "Ask for a specific person for a specific role, not 'anyone good'."],
   },
 ];
 
@@ -285,7 +285,7 @@ export const RUNNERS: { id: Runner; label: string }[] = [
   { id: "founder", label: "A founder" },
 ];
 export const STAKES: { id: Stakes; label: string }[] = [
-  { id: "critical", label: "Mission critical: we're stuck without them" },
+  { id: "critical", label: "Mission critical, we're stuck without them" },
   { id: "important", label: "Important, but we can wait for the right person" },
   { id: "nice", label: "Nice to have" },
 ];
@@ -480,7 +480,7 @@ export function planFor(input: CompareInput, now = Date.now(), kind: Kind = "rec
       link: "fallback",
       line: "Message people who aren't looking",
       when: `If nobody's right by ${d(screenTo)}`,
-      tips: ["Search LinkedIn for people who aren't looking", "Expect to message a lot of people: 1 in 72 sourced candidates get hired"],
+      tips: ["Search LinkedIn for people who aren't looking", "Expect to message a lot of people. 1 in 72 sourced candidates get hired"],
     });
 
   // The earliest the hire can land on this route.
@@ -512,14 +512,14 @@ export function planFor(input: CompareInput, now = Date.now(), kind: Kind = "rec
   })();
   const trade =
     kind === "cheapest"
-      ? "Time and effort for cost: about 12 hours of screening, and no backup if the ad doesn't land"
+      ? "Time and effort for cost. About 12 hours of screening, and no backup if the ad doesn't land"
       : kind === "quickest"
-        ? "Cost for speed: our fee buys the earliest hire"
+        ? "Cost for speed. Our fee buys the earliest hire"
         : kind === "safest"
-          ? "Cost and effort for certainty: the ad up front, three things running at once, and our fee if you hire ours"
+          ? "Cost and effort for certainty. The ad up front, three things running at once, and our fee if you hire ours"
           : main === "ads"
-            ? "Speed for cost: if the ad doesn't land, you start us later, nearer your date"
-            : "Cost for certainty: our fee buys direct reach to the right people";
+            ? "Speed for cost. If the ad doesn't land, you start us later, nearer your date"
+            : "Cost for certainty. Our fee buys direct reach to the right people";
   return { kind, steps, lanes, hire, deadline, onTime: fits(hire), main, trade, squeeze, process: P, mfFree: mfNow || mfBackup, usesAd: useAd, usesMf: mfNow || mfBackup, adUpfront: useAd && (kind === "safest" || !!input.asked) };
 }
 

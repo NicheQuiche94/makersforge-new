@@ -72,7 +72,7 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--ink);
+  background: var(--tone-heat);
   font-size: 12px;
   display: grid;
   place-items: center;
@@ -170,8 +170,8 @@
 }
 .me {
   align-self: flex-end;
-  background: var(--ink);
-  color: #fff;
+  background: #fff1e6;
+  color: var(--ink);
   border-bottom-right-radius: 4px;
 }
 .form {

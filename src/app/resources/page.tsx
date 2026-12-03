@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TOOLS, GUIDES_LINK, DOWNLOADS } from "@/lib/resources";
+import { TOOLS, GUIDES_LINK, DOWNLOADS, PLANNER, PLANNER_DELIVERABLES } from "@/lib/resources";
 import { GROUPS, liveGuides } from "@/lib/guides";
 import { GuideDownload } from "./GuideDownload";
 import styles from "../guides/guides.module.css";
@@ -8,12 +8,18 @@ import r from "./resources.module.css";
 
 export const metadata: Metadata = {
   title: "Free hiring resources for mobile games studios · MakersForge",
-  description: "Free guides, reports and tools for hiring in mobile games and apps: the 4 ways to find talent, grade your job ad, and compare every way to hire.",
+  description: "Free hiring resources for mobile games and app studios. A hiring planner, live salary data, the 4 ways to find talent, a job ad grader and a way to compare every hiring route.",
   alternates: { canonical: "/resources" },
 };
 
 /* Tool colours follow the guide's method palette (resource style v2). */
 const TOOL_STYLE: Record<string, { tone: string; icon: React.ReactNode }> = {
+  "/salaries": {
+    tone: "linear-gradient(135deg, #f5b300, #c27c00)",
+    icon: (
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40h32M12 40V26M20 40V16M28 40V22M36 40V10" /></svg>
+    ),
+  },
   "/job-ad-grading-tool": {
     tone: "linear-gradient(135deg, #22c55e, #15803d)",
     icon: (
@@ -23,7 +29,8 @@ const TOOL_STYLE: Record<string, { tone: string; icon: React.ReactNode }> = {
   "/compare": {
     tone: "linear-gradient(135deg, #3b82f6, #1d4ed8)",
     icon: (
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8v32M10 14h28M10 14l-5 12h10zM38 14l-5 12h10zM16 40h16" /></svg>
+      /* Three routes branching from one start (2026-12-03: the old scales icon looked unfinished). */
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42V27M24 27L12 15M24 27V13M24 27l12-12" /><circle cx="12" cy="11" r="4" /><circle cx="24" cy="9" r="4" /><circle cx="36" cy="11" r="4" /></svg>
     ),
   },
 };
@@ -44,22 +51,38 @@ export default function ResourcesPage() {
         </header>
 
         <>
-          {DOWNLOADS.map((d) => (
-            <GuideDownload key={d.file} d={d} />
-          ))}
+          {/* The two headline pieces share the top (Andre 2026-12-03): the planner and the guide. */}
+          <div className={r.heroPair}>
+            <Link href={PLANNER.href} className={`heat-glow ${r.heroCard} ${r.plannerCard}`}>
+              <h2>{PLANNER.title}</h2>
+              <p className={r.blurb}>{PLANNER.blurb}</p>
+              <p className={r.lead}>You&apos;ll get the following deliverables:</p>
+              <ul className={r.inside}>
+                {PLANNER_DELIVERABLES.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+              <span className={r.whitePill}>Plan your hire now</span>
+            </Link>
+            {DOWNLOADS.map((d) => (
+              <GuideDownload key={d.file} d={d} card />
+            ))}
+          </div>
 
           <h2 className={r.section}>
-            Free <span className="gr">tools</span>
+            More free <span className="gr">tools and data</span>
           </h2>
-          <div className={r.tools}>
+          <div className={r.rows}>
             {TOOLS.map((t) => {
               const s = TOOL_STYLE[t.href];
               return (
-                <Link key={t.href} href={t.href} className={r.tool}>
+                <Link key={t.href} href={t.href} className={r.row}>
                   <span className={r.tab} style={{ background: s?.tone }}>{s?.icon}</span>
-                  <strong>{t.title}</strong>
-                  <p>{t.blurb}</p>
-                  <em>Try it</em>
+                  <span className={r.rowBody}>
+                    <strong>{t.title}</strong>
+                    <span>{t.blurb}</span>
+                  </span>
+                  <em>Use now</em>
                 </Link>
               );
             })}

@@ -85,9 +85,9 @@
   cursor: pointer;
 }
 .chipOn {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
+  background: #fff1e6;
+  border-color: #ff5d00;
+  color: #c2410c;
 }
 .attached {
   padding: 10px 14px;
@@ -810,8 +810,9 @@
   cursor: pointer;
 }
 .toggle .toggleOn {
-  background: var(--ink);
-  color: #fff;
+  background: #fff1e6;
+  color: #c2410c;
+  box-shadow: inset 0 0 0 1px #ff5d00;
 }
 .annualCall {
   display: flex;
@@ -872,7 +873,7 @@
   color: var(--mute);
 }
 .roleTabOn {
-  border-color: var(--ink);
+  border-color: #ff5d00;
 }
 .roleTabOn button:first-child {
   color: var(--ink);

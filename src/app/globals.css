@@ -135,7 +135,7 @@ a {
   position: absolute;
   left: -9999px;
   top: 8px;
-  background: var(--ink);
+  background: var(--tone-heat);
   color: #fff;
   padding: 10px 16px;
   border-radius: 8px;

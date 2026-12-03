@@ -312,8 +312,8 @@ function Confetti() {
 
 /* What each section's block will hold, shown before it's built (so they know what's coming). */
 const PREVIEW: Record<SectionId, string> = {
-  trigger: "A straight answer: hire, give it to the team, or plan it for later.",
-  brief: "What you're really hiring for: level, hours, contract or permanent, must-haves.",
+  trigger: "A straight answer. Hire, give it to the team, or plan it for later.",
+  brief: "What you're really hiring for, with the level, hours, contract or permanent, and must-haves.",
   capacity: "How many applicants your team can handle, so the ad comes down in time.",
   interviews: "Your stages, who runs them and what each one covers.",
   route: "A dated timeline from today to an accepted offer.",
