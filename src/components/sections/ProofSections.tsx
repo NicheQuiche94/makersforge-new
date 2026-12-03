@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountUp } from "@/components/atoms/CountUp";
 import styles from "./ProofSections.module.css";
 import { CornerGlow } from "./CornerGlow";
 
@@ -55,15 +56,15 @@ export function CaseStudy({ lead }: { lead?: string } = {}) {
           <div className={`reveal d1 ${styles.caseSide}`}>
             <div className={styles.stats}>
               <div className={`card-shadow ${styles.stat} ${styles.statHeat}`}>
-                <div className={styles.statValue}>22</div>
+                <div className={styles.statValue}><CountUp to={22} /></div>
                 <div className={styles.statLabel}>hires for Lessmore</div>
               </div>
               <div className={`card-shadow ${styles.stat} ${styles.statViolet}`}>
-                <div className={styles.statValue}>5</div>
+                <div className={styles.statValue}><CountUp to={5} /></div>
                 <div className={styles.statLabel}>working days, brief to shortlist</div>
               </div>
               <div className={`card-shadow ${styles.stat} ${styles.statGreen}`}>
-                <div className={styles.statValue}>16</div>
+                <div className={styles.statValue}><CountUp to={16} /></div>
                 <div className={styles.statLabel}>of them still there after a year</div>
               </div>
             </div>

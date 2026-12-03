@@ -104,3 +104,8 @@
 /* v6: the close on the darker shade, so case study, close and FAQ don't run together */
 .close { overflow: hidden; }
 .pt em { white-space: normal; max-width: 200px; line-height: 1.35; }
+
+/* Motion pass (2026-12-02): the four ways land on the chart one by one, MakersForge last */
+.matrix .pt { opacity: 0; translate: 0 14px; scale: 0.7; transition: opacity 0.45s, translate 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), scale 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); transition-delay: calc(0.2s + var(--i, 0) * 0.32s); }
+.matrix:global(.in) .pt { opacity: 1; translate: 0 0; scale: 1; }
+@media (prefers-reduced-motion: reduce) { .matrix .pt { opacity: 1; translate: none; scale: none; transition: none; } }
