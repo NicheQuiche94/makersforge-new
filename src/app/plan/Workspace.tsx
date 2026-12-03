@@ -513,7 +513,7 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
       .then((x) => x.json())
       .catch(() => null);
     setBusy(false);
-    const reply: Msg = { role: "assistant", text: res?.say || "Sorry, I lost that. Could you say it again?", chips: res?.chips || [] };
+    const reply: Msg = { role: "assistant", text: res?.say || "Sorry, I lost that. Could you say it again?", chips: res?.chips || [], picker: res?.asking };
     save((w) => {
       const company = { ...w.company, ...(res?.company || {}) };
       const companyDone = companyMissing(company).length === 0;
@@ -571,7 +571,9 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
   const newRole = () => router.push(`/plan/role/${addRole()}`);
   const jump = (id: SectionId) => document.getElementById(`blk-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   // Quick dropdowns for the studio questions with too many options for chips.
-  const picker = addingGames ? (messages.at(-1)?.picker === "game" ? GAME_PICKER : undefined) : pickerFor(ws.company, role);
+  // Shown only when the question just asked is the one the dropdown answers.
+  const due = addingGames ? GAME_PICKER : pickerFor(ws.company, role);
+  const picker = due && messages.at(-1)?.picker === due.id ? due : undefined;
   const title = role ? roleTitle(role, ws.company) : "Your studio";
   const sub = role ? "Answer in your own words. Your plan builds on the right." : "About five minutes, once. Every role you plan uses it.";
 

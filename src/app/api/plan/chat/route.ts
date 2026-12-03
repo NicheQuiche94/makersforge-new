@@ -3,11 +3,13 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { GENRES, HAVE, LENGTH, MODELS, PROBLEMS, SKILLS } from "@/lib/hiringNeeds";
 import { briefFor, routeFor, SECTIONS, verdict } from "@/lib/plan/logic";
-import { COMPANY_FIELDS, companyMissing, rolePct, sectionStatus } from "@/lib/plan/status";
+import { COMPANY_FIELDS, companyMissing, PICKER_IDS, rolePct, sectionStatus, type PickerId } from "@/lib/plan/status";
 import { findDomain, prefillFromDomain } from "@/lib/plan/prefill";
 import { regionFor, salaryGuide } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
-import type { Company, Msg, Role } from "@/lib/plan/model";
+import type { Company, Game, Msg, Role } from "@/lib/plan/model";
+// Not imported from model.ts: that file is client-only.
+const newGameId = () => Math.random().toString(36).slice(2, 9);
 import { allow, verifyLead } from "@/lib/plan/guard";
 
 /**
@@ -42,6 +44,10 @@ const RoleUp = z.object({
   daysTarget: z.number(), needBy: z.string().describe("yyyy-mm-dd"),
   stakes: e(["critical", "important", "nice"] as const), history: e(["easy", "hard", "first"] as const),
   salaryMin: z.number(), salaryMax: z.number(),
+  gameIds: z.array(z.string()).describe("ids of the studio's games (company.titles) this role works on"),
+  newGames: z
+    .array(z.object({ name: z.string(), genre: z.string().describe("The most specific that fits what they said: Casual, Hybrid-casual, Hyper-casual, Puzzle, Match-3, Merge, Idle, Word, Mid-core, RPG, Strategy, Action, Casino-style, Sports, Simulation, or an app category"), model: z.string(), stage: e(["Live", "Soft launch", "In development", ""] as const) }))
+    .describe("Games this role works on that aren't in the studio's list yet: they're added to the studio and linked to the role"),
 }).partial();
 
 /* The schemas above validate each update on the server. Claude sends updates as
@@ -49,13 +55,14 @@ const RoleUp = z.object({
 const FIELD_IDS = [...Object.keys(CompanyUp.shape).map((k) => `company.${k}`), ...Object.keys(RoleUp.shape).map((k) => `role.${k}`)] as [string, ...string[]];
 const Out = z.object({
   say: z.string().describe("Your next message: short, warm, plain. At most 3 short sentences, ending with ONE question (unless everything is done)."),
-  chips: z.array(z.string()).describe("0 to 5 quick replies the user can tap, each under 40 characters. Empty when the answer needs free text."),
+  chips: z.array(z.string()).describe("0 to 5 quick replies the user can tap, each under 40 characters. Empty when the answer needs free text or a dropdown."),
+  asking: z.enum([...(Object.keys(PICKER_IDS) as PickerId[]), "none"]).describe("Which quick dropdown your question is for, or none. Only name one when your question asks exactly what it covers."),
   updates: z
     .array(z.object({ field: z.enum(FIELD_IDS), value: z.string().describe("The value as JSON, e.g. \"Kwalee\", 40, true, [\"Casual\",\"Puzzle\"], {\"growth\":6,\"art\":20,\"product\":10,\"eng\":25}, [{\"skill\":\"ua\",\"have\":\"none\"}]") }))
     .describe("Every field you can fill from ANYTHING they've said in this conversation (earlier answers too) that isn't recorded yet, plus anything they corrected. Empty if nothing new."),
 });
 const FIELD_GUIDE = `Field formats. company: name, about, hq, games, interviewers, locations, benefits (strings); taSetup (string, who runs hiring in their words, e.g. "the COO runs it, no HR" or "a TA team of four"); size one of ${SIZES.join("|")}; stage one of ${STAGES.join("|")}; genres array of ${GENRES.join("|")}; model one of ${MODELS.join("|")}; hasTA, showSalary, visa booleans; runner ta|manager|founder (ta if they have a recruiter, HR or TA person who runs it); remote remote|hybrid|onsite; currency GBP|EUR|USD.
-role: task, outcome (strings); revenue, now yes|no; problem one of the problem ids; skills array of skill ids; have array of {skill, have: none|busy|quality|yes} (busy = has the skill but at capacity, quality = not at the level needed); hours 10|20|40; length a length id; screenHours number; stages full array of {name, who, minutes, hoursFree}; daysTarget number; needBy yyyy-mm-dd; stakes critical|important|nice; history easy|hard|first; salaryMin, salaryMax annual numbers in the studio's currency.`;
+role: task, outcome (strings); revenue, now yes|no; problem one of the problem ids; skills array of skill ids; have array of {skill, have: none|busy|quality|yes} (busy = has the skill but at capacity, quality = has the skill, but not the experience or level this needs); hours 10|20|40; length a length id; screenHours number; stages full array of {name, who, minutes, hoursFree}; daysTarget number; needBy yyyy-mm-dd; stakes critical|important|nice; history easy|hard|first; salaryMin, salaryMax annual numbers in the studio's currency.`;
 
 function applyUpdates(updates: { field: string; value: string }[]) {
   const company: Record<string, unknown> = {};
@@ -78,15 +85,16 @@ const RULES = `You are MakersForge's hiring planner: a calm, sharp senior recrui
 How you talk:
 - Never restate or summarise what they just told you: the plan on the right already shows it. No "Understood, no visa sponsorship". If you acknowledge at all, use two or three words ("Got it."), then move on.
 - Put your question on its own line, after a blank line, so a change of subject is obvious.
-- Quick dropdowns appear under your message for questions with set answers (where and how they work, what they make, size and stage, revenue critical and when, the problem, the core skill, whether the team has it, hours and length, days to decision, the offer date with importance and history). For those keep the question short, don't list the options, and return no chips.
+- Quick dropdowns can appear under your message. Set "asking" to the dropdown your question is for, only when the question asks exactly what it covers: ${Object.entries(PICKER_IDS).map(([k, v]) => `${k} = ${v}`).join("; ")}. Then keep the question short, don't list the options, and return no chips. If you're asking anything else, including a yes/no to confirm something you've inferred, set "asking" to none and give chips if they help.
 - Never mention groups, sections, fields or checklists.
 - One question at a time. Short. Plain UK English. Full sentences, no jargon, no exclamation marks, no emojis, no em dashes.
 - Never repeat a number or result that's already on screen in the pack (applicant cap, dates, salary ranges, scores). Point to it instead ("that's in your pack on the right").
 - Honest first: if the answers say they don't need to hire, say so plainly.
 - If an answer is vague, ask one sharp follow-up (e.g. "Is that spend per month?"). Accept "not sure" and suggest a sensible default they can confirm.
-- EXTRACT FIRST, every turn. Before asking anything, reread the whole conversation and record every field it already answers, stated or clearly implied, even for sections you haven't reached. One rich answer should fill several things at once. For example, "we normally do match games, we've not done merge before, so we're looking for a senior UA manager with merge experience to take the game through soft launch and into scale" gives: problem = launch (or grow), core skill = ua, have for ua = quality (they have UA but not at the level this needs), outcome = take the new merge game through soft launch and into scale. Record all of that, then ask only what's still genuinely missing.
-- When something is implied but not certain, record it anyway and mention it in a few words so they can correct it ("I've taken the core skill as paid UA."), rather than asking an open question.
+- EXTRACT FIRST, every turn. Before asking anything, reread the whole conversation and record every field it already answers, stated or clearly implied, even for sections you haven't reached. One rich answer should fill several things at once. For example, "we normally do match games, we've not done merge before, so we're looking for a senior UA manager with merge experience to take the game through soft launch and into scale" gives: problem = launch (or grow), core skill = ua, have for ua = quality (they have UA, but not the merge experience this needs), outcome = take the new merge game through soft launch and into scale. Record all of that, then ask only what's still genuinely missing.
+- When something is implied but not certain, record it anyway and mention it in a few words so they can correct it ("I've taken the core skill as paid UA."), rather than asking an open question. Describe it in their terms, never as a judgement of their team: if the gap is specific experience (a genre, a platform, a stage like soft launch), say that ("Your UA team knows match-3, not merge."), never "not at the level needed".
 - Never ask a question whose answer is already in the conversation.
+- Games: link the role to the studio's games (company.titles) it's for with role.gameIds. If they talk about a game that isn't in that list (a new launch, say), add it with role.newGames (name if given, otherwise a short description like "New merge game"; genre; how it makes money, your best guess from the genre; stage) and mention it in a few words ("I've added the new merge game to your studio."). Don't ask which game when they've already said.
 - Infer what you reasonably can from the studio profile too, and confirm it instead of asking cold.
 - Structure is everything. Work strictly through the CURRENT SECTION only, in the order its items are listed. Never ask about a later section until the current one is done, and never go back to a finished one unless they ask to change it.
 - When they volunteer something for a later section, record it in the updates (so that question is skipped later) but don't follow it up yet.
@@ -190,9 +198,23 @@ export async function POST(req: Request) {
     const have = up.role.have as { skill: string; have: Role["have"][string] }[] | undefined;
     if (have?.length && role) roleUp.have = { ...role.have, ...Object.fromEntries(have.map((h) => [h.skill, h.have])) };
     else delete roleUp.have;
+    // A game the role works on that the studio hasn't listed yet: add it to the studio and link it.
+    const fresh = (up.role.newGames as Omit<Game, "id">[] | undefined) || [];
+    delete (roleUp as { newGames?: unknown }).newGames;
+    const known = new Set((company.titles || []).map((g) => g.id));
+    if (roleUp.gameIds) roleUp.gameIds = roleUp.gameIds.filter((id) => known.has(id));
+    if (role && fresh.length) {
+      const named = new Set((company.titles || []).map((g) => g.name.toLowerCase()).filter(Boolean));
+      const added: Game[] = fresh.filter((g) => !named.has(g.name.toLowerCase())).map((g) => ({ ...g, id: newGameId() }));
+      if (added.length) {
+        up.company.titles = [...(company.titles || []), ...added];
+        roleUp.gameIds = [...new Set([...(roleUp.gameIds || role.gameIds || []), ...added.map((g) => g.id)])];
+      }
+    }
     // If this turn finished the plan (or the studio profile), close it cleanly: no stray question.
     let say = out.say;
     let chips = out.chips?.slice(0, 5) ?? [];
+    let asking: string = out.asking;
     const nextCompany = { ...company, ...up.company } as Company;
     if (role) {
       const before = rolePct(role, company);
@@ -200,12 +222,14 @@ export async function POST(req: Request) {
       if (before < 100 && after === 100) {
         say = "That's everything. Your hiring plan is ready: open it full screen to read it through, then download it or have it emailed.";
         chips = [];
+        asking = "none";
       }
     } else if (companyMissing(company).length && !companyMissing(nextCompany).length) {
       say = "That's your studio profile done. Plan your first role whenever you're ready.";
       chips = [];
+      asking = "none";
     }
-    return Response.json({ say, chips, company: { ...prefilled, ...up.company }, role: role ? roleUp : {} });
+    return Response.json({ say, chips, asking, company: { ...prefilled, ...up.company }, role: role ? roleUp : {} });
   } catch (err) {
     if (err instanceof Anthropic.APIError) console.error("plan-chat", err.status, err.message);
     else console.error("plan-chat", err);

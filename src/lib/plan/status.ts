@@ -106,3 +106,21 @@ export const currentSection = (r: Role, c: Company) => {
   const st = sectionStatus(r, c);
   return SECTIONS.find((s) => !st[s.id].done)?.id ?? null;
 };
+
+/** The quick dropdowns, by id. Claude names the one its question is for, and
+    it only shows when that matches what's actually missing (Andre 2026-12-03:
+    a dropdown must never answer a different question from the one asked). */
+export const PICKER_IDS = {
+  location: "where they're based, how they work, where they hire, visas",
+  game: "one game: name, genre, how it makes money, stage",
+  size: "team size and funding stage",
+  trigger: "is it revenue critical, and is it needed now",
+  games: "which of their games the role works on",
+  problem: "the problem behind the hire",
+  skill: "the core skill",
+  have: "whether someone in the team already has that skill",
+  amount: "hours a week and how long the work lasts",
+  days: "days from first interview to offer",
+  route: "offer date, how important it is, whether they've hired it before",
+} as const;
+export type PickerId = keyof typeof PICKER_IDS;

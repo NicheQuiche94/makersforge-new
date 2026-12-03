@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { GENRES, HAVE, HOURS, LENGTH, MODELS, PROBLEMS, SKILLS } from "@/lib/hiringNeeds";
 import { HISTORY, STAKES } from "@/lib/compare";
-import { companyMissing } from "@/lib/plan/status";
+import { companyMissing, type PickerId } from "@/lib/plan/status";
 import { newGameId, type Company, type Game, type Role } from "@/lib/plan/model";
 import s from "./app.module.css";
 
@@ -17,7 +17,7 @@ type Vals = Record<string, string>;
 type Field = { key: string; label: string; type?: "select" | "text" | "date" | "multi"; placeholder?: string; optional?: boolean; options?: (v: Vals) => string[]; guess?: (v: Vals) => string };
 /** What a picker saves directly (exact, no re-reading the sentence). */
 export type PickApply = { company?: (c: Company) => Partial<Company>; role?: (r: Role, c: Company) => Partial<Role> };
-export type PickerSpec = { fields: Field[]; compose: (v: Vals) => string; apply?: (v: Vals) => PickApply };
+export type PickerSpec = { id: PickerId; fields: Field[]; compose: (v: Vals) => string; apply?: (v: Vals) => PickApply };
 
 /* ---------- Studio ---------- */
 const APP_CATEGORIES = ["Health and fitness", "Education", "Finance", "Social and dating", "Productivity", "Photo and video", "Entertainment", "Lifestyle", "Utilities", "Something else"];
@@ -26,6 +26,7 @@ const USUAL: Record<string, string> = { "Hybrid-casual": "Hybrid (IAP and ads)",
 const MONEY: Record<string, string> = { "In-app purchases": "in-app purchases", Ads: "ads", "Hybrid (IAP and ads)": "a mix of in-app purchases and ads", Subscriptions: "subscriptions", Premium: "premium sales" };
 
 const LOCATION_PICKER: PickerSpec = {
+  id: "location",
   fields: [
     { key: "hq", label: "Based in", type: "text", placeholder: "City, country" },
     { key: "work", label: "People work", options: () => ["On-site", "Hybrid", "Remote"] },
@@ -38,6 +39,7 @@ const LOCATION_PICKER: PickerSpec = {
 const GENRE_LIST = ["Casual", "Hybrid-casual", "Hyper-casual", "Puzzle", "Match-3", "Merge", "Idle", "Word", "Mid-core", "RPG", "Strategy", "Action", "Casino-style", "Sports", "Simulation"];
 const MORE_USUAL: Record<string, string> = { "Match-3": "Hybrid (IAP and ads)", Merge: "Hybrid (IAP and ads)", Idle: "Hybrid (IAP and ads)", Word: "Hybrid (IAP and ads)", "Hyper-casual": "Ads", Action: "In-app purchases" };
 export const GAME_PICKER: PickerSpec = {
+  id: "game",
   fields: [
     { key: "category", label: "It's", options: () => ["A mobile game", "A mobile app"] },
     { key: "name", label: "Name", type: "text", placeholder: "Game or app name", optional: true },
@@ -59,6 +61,7 @@ export const GAME_PICKER: PickerSpec = {
 };
 void GAME_GENRES;
 export const SIZE_PICKER: PickerSpec = {
+  id: "size",
   fields: [
     { key: "size", label: "Team size", options: () => ["1 to 10 people", "11 to 50 people", "51 to 200 people", "201 to 500 people", "Over 500 people"] },
     { key: "stage", label: "Stage", options: () => ["Bootstrapped", "Seed funded", "Series A or later", "Profitable", "Part of a larger group"] },
@@ -68,6 +71,7 @@ export const SIZE_PICKER: PickerSpec = {
 
 /* ---------- Role ---------- */
 const TRIGGER_PICKER: PickerSpec = {
+  id: "trigger",
   fields: [
     { key: "rev", label: "Revenue critical?", options: () => ["Yes, revenue critical", "Not really"] },
     { key: "now", label: "When", options: (v) => (v.rev === "Not really" ? [] : ["Needed now", "It can wait"]) },
@@ -75,18 +79,22 @@ const TRIGGER_PICKER: PickerSpec = {
   compose: (v) => (v.rev === "Not really" ? "It isn't really revenue critical." : `It's revenue critical, and ${v.now === "Needed now" ? "we need it now" : "it can wait a while"}.`),
 };
 const PROBLEM_PICKER: PickerSpec = {
+  id: "problem",
   fields: [{ key: "p", label: "The problem", options: () => PROBLEMS.filter((p) => p.id !== "other").map((p) => p.label).concat("Something else") }],
   compose: (v) => (v.p === "Something else" ? "It's something else." : `${v.p}.`),
 };
 const SKILL_PICKER: PickerSpec = {
+  id: "skill",
   fields: [{ key: "sk", label: "Core skill", options: () => SKILLS.map((x) => x.label) }],
   compose: (v) => `The core skill is ${v.sk.toLowerCase()}.`,
 };
 const havePicker = (skill: string): PickerSpec => ({
+  id: "have",
   fields: [{ key: "h", label: skill, options: () => HAVE.map((h) => h.label) }],
   compose: (v) => `For ${skill.toLowerCase()}: ${v.h.toLowerCase()}.`,
 });
 const AMOUNT_PICKER: PickerSpec = {
+  id: "amount",
   fields: [
     { key: "hrs", label: "Hours a week", options: () => HOURS.map((h) => h.label) },
     { key: "len", label: "How long", options: () => LENGTH.map((l) => l.label) },
@@ -94,10 +102,12 @@ const AMOUNT_PICKER: PickerSpec = {
   compose: (v) => `${v.hrs}, ${v.len.toLowerCase()}.`,
 };
 const DAYS_PICKER: PickerSpec = {
+  id: "days",
   fields: [{ key: "d", label: "Decision within", options: () => ["7 days", "10 days", "14 days", "20 days", "30 days"] }],
   compose: (v) => `We'll decide within ${v.d} of the first interview.`,
 };
 const ROUTE_PICKER: PickerSpec = {
+  id: "route",
   fields: [
     { key: "by", label: "Offer accepted by", type: "date" },
     { key: "st", label: "How important", options: () => STAKES.map((x) => x.label) },
@@ -109,6 +119,7 @@ const ROUTE_PICKER: PickerSpec = {
 /** Which of the studio's games a role works on: tap one or more. */
 const gameLabel = (g: Game) => g.name || `${g.genre} game`;
 const gamesPicker = (c: Company): PickerSpec => ({
+  id: "games",
   fields: [{ key: "g", label: "Works on", type: "multi", options: () => c.titles.map(gameLabel) }],
   compose: (v) => `They'll work on ${v.g.split("|").join(" and ")}.`,
   apply: (v) => ({ role: () => ({ gameIds: c.titles.filter((g) => v.g.split("|").includes(gameLabel(g))).map((g) => g.id) }) }),

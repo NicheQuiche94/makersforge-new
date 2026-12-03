@@ -50,7 +50,7 @@ export const EMPTY_COMPANY: Company = {
 };
 
 export type Stage = { name: string; who: string; minutes: number; hoursFree: number };
-export type Msg = { role: "assistant" | "user"; text: string; chips?: string[]; picker?: "game" };
+export type Msg = { role: "assistant" | "user"; text: string; chips?: string[]; picker?: string }; // picker: the dropdown this question is for (a PickerId)
 
 export type Role = {
   id: string;

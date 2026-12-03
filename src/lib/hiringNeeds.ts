@@ -52,7 +52,7 @@ export type Have = "none" | "busy" | "quality" | "yes"; // nobody / at capacity 
 export const HAVE: { id: Have; label: string }[] = [
   { id: "none", label: "Nobody has this" },
   { id: "busy", label: "Someone does, but they're at capacity" },
-  { id: "quality", label: "Someone does, but not at the level we need" },
+  { id: "quality", label: "Someone does, but not the experience we need" },
   { id: "yes", label: "Yes, and they have room for it" },
 ];
 
@@ -137,7 +137,7 @@ export function brief(a: Answers): Brief {
     have === "none"
       ? "Nobody in the team has this skill, so you need someone who can own it from day one, which means senior."
       : have === "quality"
-        ? "You have the skill, but not at the level the outcome needs, so this hire has to raise the bar: senior."
+        ? "You have the skill, but not the experience this outcome needs, so this hire brings it in: senior."
         : "You have the skill but not the capacity, so someone mid-level can pick up the volume with your team's guidance.";
 
   return {
