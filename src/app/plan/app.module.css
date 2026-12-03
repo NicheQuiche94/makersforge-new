@@ -120,7 +120,19 @@
 /* Quick dropdowns in succession (2026-12-03) */
 .picker { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 0 clamp(16px, 4vw, 48px) 10px 88px; animation: msgIn 0.3s both; }
 .pickField { display: grid; gap: 4px; animation: msgIn 0.3s both; }
-.pickField span { font-size: 12px; font-weight: 800; color: var(--mute); padding-left: 4px; }
-.pickField select { appearance: none; min-width: 170px; padding: 10px 36px 10px 14px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23c2410c' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center; font: inherit; font-size: 14.5px; font-weight: 700; color: inherit; cursor: pointer; }
-.pickField select:focus { outline: none; border-color: #ff5d00; box-shadow: 0 0 0 3px rgba(255, 93, 0, 0.12); }
+.pickField > span { font-size: 12px; font-weight: 800; color: var(--mute); padding-left: 4px; }
+/* On-brand dropdown: pill button, rounded paper list, heat highlight */
+.sel { position: relative; }
+.selBtn { min-width: 170px; padding: 10px 38px 10px 16px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; font: inherit; font-size: 14.5px; font-weight: 700; color: var(--mute); text-align: left; cursor: pointer; position: relative; transition: border-color 0.15s, box-shadow 0.15s; }
+.selBtn::after { content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; margin-top: -5px; border-right: 2px solid #c2410c; border-bottom: 2px solid #c2410c; transform: rotate(45deg); transition: transform 0.2s; }
+.selBtn[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: -1px; }
+.selBtn:hover, .selBtn[aria-expanded="true"] { border-color: #ff5d00; box-shadow: 0 0 0 3px rgba(255, 93, 0, 0.12); }
+.selOn { color: inherit; border-color: rgba(255, 93, 0, 0.55); background: #fff7f0; }
+.selList { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 30; min-width: 100%; max-height: 300px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; border-radius: 18px; background: #fff; border: 1px solid var(--hair); box-shadow: 0 24px 50px -20px rgba(80, 40, 0, 0.35), 0 2px 6px rgba(14, 15, 17, 0.06); animation: msgIn 0.18s both; }
+.selList li { padding: 10px 14px; border-radius: 12px; font-size: 14.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.selList li.selHi { background: #fff1e6; color: #c2410c; }
+.selList li.selCur { font-weight: 800; }
+.selList li.selCur::after { content: " ✓"; color: #ff5d00; }
+.pickInput { min-width: 170px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; font: inherit; font-size: 14.5px; font-weight: 600; color: inherit; }
+.pickInput:focus { outline: none; border-color: #ff5d00; box-shadow: 0 0 0 3px rgba(255, 93, 0, 0.12); }
 .pickSend { padding: 10px 18px; border-radius: 999px; border: 0; background: var(--heat-h); color: #fff; font: inherit; font-weight: 800; font-size: 14.5px; cursor: pointer; animation: msgIn 0.3s both; }

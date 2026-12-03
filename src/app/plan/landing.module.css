@@ -136,3 +136,9 @@
 .bandDeep > .get { padding-top: clamp(70px, 9vw, 120px); }
 .bandDeep:has(> section:not(.get)) { padding-bottom: 0; }
 .bandDeep .sheet::before, .bandDeep .sheet::after { background: #fbf9f5; }
+
+/* Holding state while /plan/start routes you (2026-12-03) */
+.opening { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: 14px; background: var(--bg); color: var(--dim); font-weight: 700; }
+.opening p { margin: 0; }
+.openingRing { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255, 93, 0, 0.2); border-top-color: #ff5d00; animation: openSpin 0.8s linear infinite; }
+@keyframes openSpin { to { transform: rotate(360deg); } }

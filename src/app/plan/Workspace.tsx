@@ -11,7 +11,7 @@ import { regionFor, salaryGuide, SALARY_NOTE } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
 import { getLead } from "@/lib/lead";
 import { AdText } from "./AdText";
-import { Picker, PRODUCT_PICKER, SIZE_PICKER, type PickerSpec } from "./Picker";
+import { Picker, pickerFor, type PickerSpec } from "./Picker";
 import s from "./app.module.css";
 
 const CUR = { GBP: "£", EUR: "€", USD: "$" } as const;
@@ -190,7 +190,7 @@ function Chat({ title, sub, messages, onSend, busy, picker }: { title: string; s
 }
 
 /* ---------- Inspector: studio ---------- */
-function StudioInspector({ c }: { c: Company }) {
+function StudioInspector({ c, onNewRole }: { c: Company; onNewRole: () => void }) {
   const pct = companyPct(c);
   const done = COMPANY_FIELDS.filter((f) => f.ok(c)).map((f) => f.key);
   const lit = useJustDone(done);
@@ -223,9 +223,10 @@ function StudioInspector({ c }: { c: Company }) {
         })}
       </div>
       {pct === 100 && (
-        <Link className={s.cta} href="/plan/start?new=1">
+        // Creates the role and opens it directly (no redirect page in between).
+        <button className={s.cta} onClick={onNewRole} style={{ border: 0, font: "inherit", cursor: "pointer", width: "calc(100% - 40px)" }}>
           Plan your first role
-        </Link>
+        </button>
       )}
     </aside>
   );
@@ -476,8 +477,7 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
   const newRole = () => router.push(`/plan/role/${addRole()}`);
   const jump = (id: SectionId) => document.getElementById(`blk-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   // Quick dropdowns for the studio questions with too many options for chips.
-  const nextGroup = role ? null : companyMissing(ws.company)[0]?.key;
-  const picker = nextGroup === "product" ? PRODUCT_PICKER : nextGroup === "size" ? SIZE_PICKER : undefined;
+  const picker = pickerFor(ws.company, role);
   const title = role ? roleTitle(role, ws.company) : "Your studio";
   const sub = role ? "Answer in your own words. Your plan builds on the right." : "About five minutes, once. Every role you plan uses it.";
 
@@ -485,7 +485,7 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
     <Resizable>
       <Sidebar company={ws.company} roles={ws.roles} active={role ? role.id : "studio"} onNewRole={newRole} onJump={jump} onReset={() => { reset(); window.location.assign("/plan/studio"); }} />
       <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} picker={picker} />
-      {role ? <PackInspector r={role} c={ws.company} /> : <StudioInspector c={ws.company} />}
+      {role ? <PackInspector r={role} c={ws.company} /> : <StudioInspector c={ws.company} onNewRole={newRole} />}
       {role && <ReadyPrompt r={role} c={ws.company} />}
     </Resizable>
   );

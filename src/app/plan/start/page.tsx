@@ -49,7 +49,14 @@ function Go() {
     setKnown(true);
   };
 
-  if (known !== false) return null;
+  // While we work out where to send them: a full-screen holding state, never a bare footer.
+  if (known !== false)
+    return (
+      <div className={s.opening} data-plan-full>
+        <span className={s.openingRing} aria-hidden />
+        <p>Opening your planner…</p>
+      </div>
+    );
   return (
     <div className={s.page}>
       <header className={s.top}>
