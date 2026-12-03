@@ -74,8 +74,8 @@ export function NotAlways() {
         <div className={`reveal ${styles.matrix}`}>
           <span className={styles.axY}>Higher risk ↑</span>
           <span className={styles.axX}>Higher cost →</span>
-          {WAYS.map((w) => (
-            <div key={w.name} className={`${styles.pt} ${w.us ? styles.ptUs : ""}`} style={{ left: x(w.cost), bottom: y(w.risk) }}>
+          {WAYS.map((w, i) => (
+            <div key={w.name} className={`${styles.pt} ${w.us ? styles.ptUs : ""}`} style={{ left: x(w.cost), bottom: y(w.risk), ["--i" as string]: w.us ? WAYS.length : i }}>
               <span className={`${styles.pill} ${w.us ? "heat-glow" : ""}`} style={w.us ? undefined : { background: w.tone }}>
                 <span>{w.name}</span>
               </span>
