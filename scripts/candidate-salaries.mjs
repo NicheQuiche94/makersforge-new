@@ -58,11 +58,15 @@ const fromNotes = (id) => {
   const want = n.desiredLow && n.desiredHigh ? (n.desiredLow + n.desiredHigh) / 2 : n.desiredLow;
   return { current: ok(n.current), desired: ok(want) };
 };
+// Seniority read from the notes (years of experience, titles) where the field is blank. Never written to Airtable.
+const PROFILE = new URL("../../makersforge-new/talent/.cache/profile-from-notes.json", import.meta.url);
+const profile = fs.existsSync(PROFILE) ? JSON.parse(fs.readFileSync(PROFILE, "utf8")) : {};
+const INFERRED = { junior: "mid", mid: "mid", senior: "senior", lead: "lead" };
 let viaNotes = 0;
 const people = rows
   .map((r) => ({
     discs: [...new Set([].concat(r.Discipline || []).map((d) => DISC[d]).filter(Boolean))],
-    level: LEVEL[String(r.Seniority || "").trim()],
+    level: LEVEL[String(r.Seniority || "").trim()] ?? INFERRED[profile[r._id]?.level],
     region: REGION(r.Country) ?? (notes[r._id]?.isPay ? BY_CURRENCY[String(notes[r._id].currency || "").toUpperCase()] : null) ?? null,
     current: yr(r["Current Salary GBP"]) ?? fromNotes(r._id).current ?? null,
     desired: yr(r["Desired Salary GBP"]) ?? fromNotes(r._id).desired ?? null,
