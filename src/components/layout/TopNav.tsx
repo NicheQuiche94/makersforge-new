@@ -131,7 +131,7 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
                           </Link>
                         ))}
                         <Link href="/resources" className={styles.menuAll} onClick={() => setMenu(false)}>
-                          All free resources
+                          See all
                         </Link>
                       </div>
                     )}

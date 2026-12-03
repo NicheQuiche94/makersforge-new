@@ -317,8 +317,9 @@
 .menuLink:hover { background: #fff4ea; }
 .menuLink strong { color: var(--ink); font-size: 14px; font-weight: 700; }
 .menuLink span { color: var(--mute); font-size: 12px; font-weight: 600; }
-.links .menuAll { color: #e14b00; font-weight: 700; font-size: 13px; margin-bottom: 6px; border-top: 1px solid rgba(14, 15, 17, 0.08); border-radius: 0 0 12px 12px; }
-.modeLight .links .menuAll, .modeGradient .links .menuAll { color: #e14b00; }
+/* "See all" (Andre 2026-12-03): a pill at the foot of the menu, no divider line. */
+.links .menuAll, .modeLight .links .menuAll, .modeGradient .links .menuAll { display: flex; justify-content: center; margin: 8px 12px 6px; padding: 10px 16px; border-radius: 999px; background: #fff1e6; color: #c2410c; font-weight: 800; font-size: 13.5px; }
+.links .menuAll:hover { background: #ffe4cf; }
 
 /* Keep every nav label on one
    line and tighten the spacing on small laptops / tablets. */
