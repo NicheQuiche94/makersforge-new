@@ -41,7 +41,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const company = email.split("@")[1] || "—";
+    // The studio they typed (interview requests ask for it since 2026-12-03), else the email domain.
+    const studio = (form.get("studio") as string | null)?.trim().slice(0, 120) || "";
+    const company = studio || email.split("@")[1] || "—";
     const attachments = spec
       ? [{ filename: spec.name, content: Buffer.from(await spec.arrayBuffer()) }]
       : undefined;
