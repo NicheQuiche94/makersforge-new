@@ -39,3 +39,6 @@
 .done strong { color: var(--ink); }
 @media (max-width: 600px) { .band { padding: 22px 20px; } .row { grid-template-columns: 1fr; } }
 @media print { .band { display: none; } }
+
+/* Link for job seekers who land here by mistake (2026-12-03) */
+.joinLink { color: #e14b00; font-weight: 700; }
