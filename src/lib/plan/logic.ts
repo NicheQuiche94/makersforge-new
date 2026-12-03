@@ -97,7 +97,7 @@ export function interviewPlan(r: Role) {
   const flags: string[] = [];
   if (r.stages.length > 4) flags.push("More than 4 stages loses good people. Three is usually enough.");
   if (long.length) flags.push(`Keep interviews under an hour: ${long.map((s) => s.name).join(", ")} ${long.length > 1 ? "run" : "runs"} over.`);
-  if (r.daysTarget > 20) flags.push("Aim for 10 to 20 days from first interview to offer. Never more than a month.");
+  if (r.daysTarget > 30) flags.push("More than a month from first interview to offer loses good people. Aim for three weeks where you can.");
   const kpis = [
     { k: "Found to interviewed", v: "80% or more", why: "If most people you find aren't worth interviewing, the search is aimed wrong." },
     { k: "Time to hire", v: `${Math.min(r.daysTarget, 20)} days or fewer`, why: "From first interview to accepted offer." },
@@ -117,7 +117,7 @@ export function compareInputFor(r: Role, c: Company): CompareInput {
     role: b.kind === "hire" ? b.title : "this role",
     salary, start: r.needBy || undefined, p: "balanced", hook: 0, lid: r.id,
     level: b.kind === "hire" ? LEVEL[b.level] ?? "mid" : "mid",
-    history: r.history, runner: c.hasTA ? "ta" : c.runner, stakes: r.stakes, asked: false, process, cap: capacity(r).cap,
+    history: r.history, runner: c.hasTA ? "ta" : c.runner, stakes: r.stakes, asked: false, process, cap: capacity(r).cap, cur: c.currency,
   };
 }
 export const routeFor = (r: Role, c: Company, kind: Kind = "recommended") => planFor(compareInputFor(r, c), Date.now(), kind);

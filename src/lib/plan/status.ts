@@ -124,5 +124,6 @@ export const PICKER_IDS = {
   amount: "hours a week and how long the work lasts",
   days: "days from first interview to offer",
   route: "offer date, how important it is, whether they've hired it before",
+  salary: "their salary range: the survey range, our candidates' range, or their own",
 } as const;
 export type PickerId = keyof typeof PICKER_IDS;

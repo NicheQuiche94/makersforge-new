@@ -7,7 +7,7 @@ import { Logo } from "@/components/atoms/Logo";
 import { useWorkspace, type Company, type Msg, type Role } from "@/lib/plan/model";
 import { adGrade, briefFor, capacity, interviewPlan, jobAd, ROLE_COLOURS, roleInitials, roleTitle, routeFor, SECTIONS, verdict, type SectionId } from "@/lib/plan/logic";
 import { COMPANY_FIELDS, companyMissing, companyPct, rolePct, sectionStatus } from "@/lib/plan/status";
-import { regionFor, salaryGuide, SALARY_NOTE } from "@/lib/plan/salary";
+import { candidateGuide, regionFor, salaryGuide, SALARY_NOTE } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
 import { getLead } from "@/lib/lead";
 import { useDictation } from "./useDictation";
@@ -314,7 +314,7 @@ const PREVIEW: Record<SectionId, string> = {
   trigger: "A straight answer: hire, give it to the team, or plan it for later.",
   brief: "What you're really hiring for: level, hours, contract or permanent, must-haves.",
   capacity: "How many applicants your team can handle, so the ad comes down in time.",
-  interviews: "Your stages, who runs them, a process score and the KPIs to track.",
+  interviews: "Your stages, who runs them and what each one covers.",
   route: "A dated timeline from today to an accepted offer.",
   salary: "Your range against the market, from 2026 games salary surveys and our placements.",
   ad: "Your job description and a job ad, scored out of 100.",
@@ -356,6 +356,7 @@ function PackInspector({ r, c, onRole, onCompany }: { r: Role; c: Company; onRol
   const iv = interviewPlan(r);
   const route = st.route.done && hire ? routeFor(r, c) : null;
   const guide = hire ? salaryGuide(r.skills.find((x) => (r.have[x] ?? "none") !== "yes"), hire.level, regionFor(`${c.hq} ${c.locations}`)) : null;
+  const ours = hire ? candidateGuide(r.skills.find((x) => (r.have[x] ?? "none") !== "yes"), hire.level, regionFor(`${c.hq} ${c.locations}`)) : null;
   const g = st.ad.done ? adGrade(r, c) : null;
 
   return (
@@ -408,7 +409,7 @@ function PackInspector({ r, c, onRole, onCompany }: { r: Role; c: Company; onRol
           <p className={s.note} style={{ marginTop: 0 }}>Applicant cap</p>
           <div className={s.big}>{cap.cap}</div>
           <p className={s.note}>
-            {cap.cvsPerWeek} CVs a week. Tightest stage: {cap.tight.name.toLowerCase()}, {cap.interviewsPerWeek} a week.
+            Take the ad down once you have 10 you&apos;d interview, or at {cap.cap} applicants. Your {cap.tight.name.toLowerCase()} sets the pace: {cap.interviewsPerWeek} a week.
           </p>
         </PackBlock>
         <PackBlock id="interviews" ok={st.interviews.done} missing={st.interviews.missing[0]} lit={lit.includes("interviews")}>
@@ -455,7 +456,7 @@ function PackInspector({ r, c, onRole, onCompany }: { r: Role; c: Company; onRol
           </div>
           {guide && (
             <p className={s.note}>
-              Market: {CUR[guide.cur]}{k(guide.min)} to {CUR[guide.cur]}{k(guide.max)}. {SALARY_NOTE}
+              Surveys: {CUR[guide.cur]}{k(guide.min)} to {CUR[guide.cur]}{k(guide.max)}.{ours && ` Our candidates: ${CUR[ours.cur]}${k(ours.min)} to ${CUR[ours.cur]}${k(ours.max)}.`}
             </p>
           )}
         </PackBlock>
@@ -464,11 +465,23 @@ function PackInspector({ r, c, onRole, onCompany }: { r: Role; c: Company; onRol
         </PackBlock>
         {!st.salary.done && guide && st.route.done && (
           <div className={s.block}>
-            <h3>Market range for this role</h3>
+            <h3>Salary for this role</h3>
+            <p className={s.note} style={{ marginTop: 0 }}>The surveys</p>
             <div className={s.big}>
               {CUR[guide.cur]}{k(guide.min)} to {CUR[guide.cur]}{k(guide.max)}
             </div>
             <p className={s.note}>{SALARY_NOTE}</p>
+            {ours && (
+              <>
+                <p className={s.note}>Our candidates</p>
+                <div className={s.big}>
+                  {CUR[ours.cur]}{k(ours.min)} to {CUR[ours.cur]}{k(ours.max)}
+                </div>
+                <p className={s.note}>
+                  What {ours.n} candidates in {ours.where} we&apos;ve spoken to are asking for{ours.now ? `. They earn about ${CUR[ours.cur]}${k(ours.now)} now` : ""}.
+                </p>
+              </>
+            )}
           </div>
         )}
       </div>

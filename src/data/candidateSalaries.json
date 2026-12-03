@@ -1,0 +1,212 @@
+{
+  "updated": "2026-12-03",
+  "currency": "GBP",
+  "minGroup": 5,
+  "groups": {
+    "growth.mid.west": {
+      "n": 5,
+      "current": null,
+      "desired": {
+        "low": 45000,
+        "mid": 50000,
+        "high": 50000
+      }
+    },
+    "growth.mid.europe": {
+      "n": 11,
+      "current": {
+        "low": 38000,
+        "mid": 50000,
+        "high": 53000
+      },
+      "desired": {
+        "low": 47000,
+        "mid": 50000,
+        "high": 58000
+      }
+    },
+    "growth.senior.europe": {
+      "n": 10,
+      "current": {
+        "low": 41000,
+        "mid": 50000,
+        "high": 57000
+      },
+      "desired": {
+        "low": 47000,
+        "mid": 58000,
+        "high": 64000
+      }
+    },
+    "growth.lead.cee": {
+      "n": 5,
+      "current": {
+        "low": 38000,
+        "mid": 45000,
+        "high": 50000
+      },
+      "desired": null
+    },
+    "growth.lead.europe": {
+      "n": 11,
+      "current": {
+        "low": 46000,
+        "mid": 59000,
+        "high": 80000
+      },
+      "desired": {
+        "low": 51000,
+        "mid": 71000,
+        "high": 83000
+      }
+    },
+    "art.lead.europe": {
+      "n": 8,
+      "current": {
+        "low": 56000,
+        "mid": 60000,
+        "high": 65000
+      },
+      "desired": {
+        "low": 59000,
+        "mid": 62000,
+        "high": 72000
+      }
+    },
+    "design.mid.europe": {
+      "n": 12,
+      "current": {
+        "low": 20000,
+        "mid": 26000,
+        "high": 33000
+      },
+      "desired": {
+        "low": 29000,
+        "mid": 33000,
+        "high": 40000
+      }
+    },
+    "design.senior.uk": {
+      "n": 8,
+      "current": {
+        "low": 46000,
+        "mid": 50000,
+        "high": 78000
+      },
+      "desired": {
+        "low": 59000,
+        "mid": 63000,
+        "high": 84000
+      }
+    },
+    "design.senior.west": {
+      "n": 11,
+      "current": {
+        "low": 40000,
+        "mid": 48000,
+        "high": 65000
+      },
+      "desired": {
+        "low": 41000,
+        "mid": 48000,
+        "high": 69000
+      }
+    },
+    "design.senior.nordics": {
+      "n": 5,
+      "current": null,
+      "desired": {
+        "low": 50000,
+        "mid": 50000,
+        "high": 68000
+      }
+    },
+    "design.senior.cee": {
+      "n": 10,
+      "current": {
+        "low": 33000,
+        "mid": 34000,
+        "high": 38000
+      },
+      "desired": {
+        "low": 36000,
+        "mid": 45000,
+        "high": 54000
+      }
+    },
+    "design.senior.europe": {
+      "n": 34,
+      "current": {
+        "low": 36000,
+        "mid": 44000,
+        "high": 62000
+      },
+      "desired": {
+        "low": 42000,
+        "mid": 50000,
+        "high": 66000
+      }
+    },
+    "eng.senior.nordics": {
+      "n": 9,
+      "current": {
+        "low": 51000,
+        "mid": 56000,
+        "high": 61000
+      },
+      "desired": {
+        "low": 53000,
+        "mid": 65000,
+        "high": 70000
+      }
+    },
+    "eng.senior.europe": {
+      "n": 10,
+      "current": {
+        "low": 50000,
+        "mid": 53000,
+        "high": 60000
+      },
+      "desired": {
+        "low": 51000,
+        "mid": 65000,
+        "high": 69000
+      }
+    },
+    "eng.lead.europe": {
+      "n": 5,
+      "current": null,
+      "desired": {
+        "low": 65000,
+        "mid": 90000,
+        "high": 115000
+      }
+    },
+    "production.lead.uk": {
+      "n": 5,
+      "current": {
+        "low": 79000,
+        "mid": 84000,
+        "high": 85000
+      },
+      "desired": {
+        "low": 90000,
+        "mid": 90000,
+        "high": 90000
+      }
+    },
+    "production.lead.europe": {
+      "n": 8,
+      "current": {
+        "low": 80000,
+        "mid": 84000,
+        "high": 91000
+      },
+      "desired": {
+        "low": 88000,
+        "mid": 90000,
+        "high": 105000
+      }
+    }
+  }
+}

@@ -414,7 +414,7 @@ export function planFor(input: CompareInput, now = Date.now(), kind: Kind = "rec
       tips: [
         `Ask for a specific person, not "anyone good": "Who's the best ${role} you've worked with?"`,
         "Post the role on LinkedIn and ask your team to share it",
-        "Offer a referral bonus for a hire: €1,500 to 3,000 is typical",
+        `Offer a referral bonus for a hire: ${money(1250, input.cur)} to ${money(2500, input.cur)} is typical`,
         `If someone fits, interview them and hire them: nothing is cheaper or lower risk`,
       ],
     });
@@ -446,9 +446,9 @@ export function planFor(input: CompareInput, now = Date.now(), kind: Kind = "rec
       when: `From ${d(adFrom)}`,
       tips: [
         "Post on Hitmarker, Games Jobs Direct and LinkedIn Jobs",
-        `Take it down the moment you reach ${cap} applicants, usually within two weeks`,
-        `Screen as they arrive: ${cap} CVs at 5 minutes each is about ${Math.round((cap * CV_MINUTES) / 60)} hours for ${who}`,
-        `Shortlist 3 to 4 people by ${d(screenTo)}`,
+        "Set time aside every day to go through new applicants",
+        "Once you have 10 you'd be happy to interview, take the ad down",
+        `If you reach ${cap} applicants first, take it down anyway. At 5 minutes a CV that's about ${Math.round((cap * CV_MINUTES) / 60)} hours for ${who}`,
         "Reply to everyone you don't take forward",
       ],
     });

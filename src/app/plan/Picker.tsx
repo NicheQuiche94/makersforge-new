@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { GENRES, HAVE, HOURS, LENGTH, MODELS, PROBLEMS, SKILLS } from "@/lib/hiringNeeds";
 import { HISTORY, STAKES } from "@/lib/compare";
 import { companyMissing, type PickerId } from "@/lib/plan/status";
+import { briefFor } from "@/lib/plan/logic";
+import { candidateGuide, regionFor, salaryGuide } from "@/lib/plan/salary";
 import { newGameId, type Company, type Game, type Role } from "@/lib/plan/model";
 import s from "./app.module.css";
 
@@ -129,6 +131,27 @@ const DESIGN_PICKER: PickerSpec = {
   apply: (v) => ({ role: () => ({ stageWish: v.st.split("|"), criteria: v.cr.trim() }) }),
 };
 
+/** Salary (Andre 2026-12-03): the surveys and our own candidates side by side, or their own range. */
+const SYM = { GBP: "£", EUR: "€", USD: "$" } as const;
+const kk = (cur: keyof typeof SYM, a: number, b: number) => `${SYM[cur]}${Math.round(a / 1000)}k to ${SYM[cur]}${Math.round(b / 1000)}k`;
+const salaryPicker = (c: Company, r: Role): PickerSpec => {
+  const b = briefFor(r, c);
+  const level = b.kind === "hire" ? b.level : "Senior";
+  const skill = r.skills.find((x) => (r.have[x] ?? "none") !== "yes");
+  const region = regionFor(`${c.hq} ${c.locations}`);
+  const s = salaryGuide(skill, level, region);
+  const o = candidateGuide(skill, level, region);
+  const opts: Record<string, [number, number] | null> = { [`The surveys, ${kk(s.cur, s.min, s.max)}`]: [s.min, s.max] };
+  if (o) opts[`Our candidates, ${kk(o.cur, o.min, o.max)}`] = [o.min, o.max];
+  opts["Our own range"] = null;
+  return {
+    id: "salary",
+    fields: [{ key: "pick", label: "Salary range", options: () => Object.keys(opts) }],
+    compose: (v) => (opts[v.pick] ? `We'll go with ${v.pick.split(", ")[1]}.` : "We have our own range."),
+    apply: (v) => (opts[v.pick] ? { role: () => ({ salaryMin: opts[v.pick]![0], salaryMax: opts[v.pick]![1] }) } : {}),
+  };
+};
+
 /** Which of the studio's games a role works on: tap one or more. */
 const gameLabel = (g: Game) => g.name || `${g.genre} game`;
 const gamesPicker = (c: Company): PickerSpec => ({
@@ -158,6 +181,7 @@ export function pickerFor(c: Company, r?: Role): PickerSpec | undefined {
   if (!r.stages.length || r.stages.some((x) => !x.who || !x.hoursFree) || !r.screenHours) return undefined;
   if (!r.daysTarget) return DAYS_PICKER;
   if (!r.needBy || !r.stakes || !r.history) return ROUTE_PICKER;
+  if (!r.salaryMax) return salaryPicker(c, r);
   return undefined;
 }
 

@@ -5,7 +5,7 @@ import { GENRES, HAVE, LENGTH, MODELS, PROBLEMS, SKILLS } from "@/lib/hiringNeed
 import { briefFor, routeFor, SECTIONS, verdict } from "@/lib/plan/logic";
 import { COMPANY_FIELDS, companyMissing, PICKER_IDS, rolePct, sectionStatus, type PickerId } from "@/lib/plan/status";
 import { findDomain, prefillFromDomain } from "@/lib/plan/prefill";
-import { regionFor, salaryGuide } from "@/lib/plan/salary";
+import { candidateGuide, regionFor, salaryGuide } from "@/lib/plan/salary";
 import { day } from "@/lib/compare";
 import type { Company, Game, Msg, Role } from "@/lib/plan/model";
 // Not imported from model.ts: that file is client-only.
@@ -138,7 +138,10 @@ When the group is "What you make" or "Size and stage", the user gets quick dropd
   if (st.route.done && b.kind === "hire") results.push(`Route computed, hire by ${day(new Date(routeFor(r, c).hire))} (on screen).`);
   if (b.kind === "hire") {
     const g = salaryGuide(r.skills.find((x) => (r.have[x] ?? "none") !== "yes"), b.level, regionFor(`${c.hq} ${c.locations}`));
-    results.push(`Market salary range is on screen (${g.cur} ${g.min}-${g.max}); suggest it if they're unsure.`);
+    const o = candidateGuide(r.skills.find((x) => (r.have[x] ?? "none") !== "yes"), b.level, regionFor(`${c.hq} ${c.locations}`));
+    results.push(
+      `Two salary references are on screen: the surveys (${g.cur} ${g.min}-${g.max})${o ? ` and what MakersForge's own candidates in ${o.where} ask for (${o.cur} ${o.min}-${o.max}, ${o.n} people)` : ""}. When you ask about salary, say in one line that they can pick ${o ? "either one" : "the survey range"} or give their own (asking: salary). Don't repeat the numbers.`,
+    );
   }
   const idx = next ? SECTIONS.findIndex((s) => s.id === next.id) : SECTIONS.length;
   return `MODE: planning one role.

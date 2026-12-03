@@ -6,6 +6,7 @@
  * are reworked or republished. Sources: makersforge-new/research_notes/salary-sources.
  * Ranges are the midpoint ±15%.
  */
+import ours from "@/data/candidateSalaries.json";
 export type Region = "uk" | "west" | "nordics" | "cee" | "na";
 export type Discipline = "growth" | "art" | "design" | "eng" | "production";
 export const REGIONS: { id: Region; label: string; cur: "GBP" | "EUR" | "USD" }[] = [
@@ -56,4 +57,25 @@ export function salaryGuide(skill: string | undefined, level: string, region: Re
   const round = (n: number) => Math.round(n / 1000) * 1000;
   return { min: round(m * 0.85), max: round(m * 1.15), mid: round(m), cur: REGIONS.find((r) => r.id === region)!.cur, discipline: d };
 }
-export const SALARY_NOTE = "Draft guide from 2026 games salary surveys (8Bit, Skillsearch, BGIES). Our own placement data goes in next.";
+export const SALARY_NOTE = "From 2026 games salary surveys (8Bit, Skillsearch, BGIES).";
+
+/* ---------- Our own data: what MakersForge candidates earn and ask for ----------
+   Aggregates from Airtable (scripts/candidate-salaries.mjs), groups of 5 or more
+   only. Shown next to the surveys so studios can choose (Andre 2026-12-03). */
+type Band = { low: number; mid: number; high: number };
+type Group = { n: number; current: Band | null; desired: Band | null };
+const GBP_TO = { GBP: 1, EUR: 1.17, USD: 1.27 } as const;
+const REGION_NAME: Record<Region | "europe", string> = { uk: "the UK", west: "Western Europe", nordics: "the Nordics", cee: "Central and Eastern Europe", na: "North America", europe: "Europe" };
+
+export function candidateGuide(skill: string | undefined, level: string, region: Region) {
+  const d = DISC[skill ?? ""] ?? "design";
+  const l = /lead|head|director|principal|vp|chief/i.test(level) ? "lead" : level === "Senior" ? "senior" : "mid";
+  const groups = (ours as { groups: Record<string, Group> }).groups;
+  const key = [`${d}.${l}.${region}`, ...(region === "na" ? [] : [`${d}.${l}.europe`])].find((k) => groups[k]?.desired);
+  if (!key) return null;
+  const g = groups[key];
+  const cur = REGIONS.find((r) => r.id === region)!.cur;
+  const fx = (n: number) => Math.round((n * GBP_TO[cur]) / 1000) * 1000;
+  const where = key.split(".")[2] as Region | "europe";
+  return { min: fx(g.desired!.low), max: fx(g.desired!.high), mid: fx(g.desired!.mid), now: g.current ? fx(g.current.mid) : null, n: g.n, where: REGION_NAME[where], cur };
+}

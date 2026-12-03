@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { useWorkspace } from "@/lib/plan/model";
 import { buildPack, type Pack } from "@/lib/plan/pack";
 import { day, KINDS, type Kind } from "@/lib/compare";
 import { getLead } from "@/lib/lead";
-import { Logo } from "@/components/atoms/Logo";
 import { AdEditor } from "../../../AdEditor";
 import f from "./fullplan.module.css";
 
@@ -84,6 +83,12 @@ export default function FullPlan() {
   const [state, setState] = useState<"" | "sending" | "sent">("");
   const [err, setErr] = useState("");
   const [sentTo, setSentTo] = useState("");
+  // The PDF shows every timeline step opened up.
+  useEffect(() => {
+    const open = () => document.querySelectorAll("details").forEach((d) => (d.open = true));
+    window.addEventListener("beforeprint", open);
+    return () => window.removeEventListener("beforeprint", open);
+  }, []);
   if (!ready) return null;
   if (!role || !p)
     return (
@@ -115,9 +120,6 @@ export default function FullPlan() {
         <Link href={`/plan/role/${role.id}`} className={f.back}>
           ← Back to the chat
         </Link>
-        <span className={f.barTitle}>
-          <Logo size={20} variant="mark" /> {p.title}
-        </span>
         <div className={f.actions}>
           <button className={f.ghost} onClick={() => window.print()}>
             Download PDF
@@ -177,17 +179,23 @@ export default function FullPlan() {
           <div className={f.card}>
             <Timeline p={p} />
           </div>
+          {/* Steps as a list: number, what, when, and a chevron to read the how (Andre 2026-12-03) */}
           <ol className={f.steps}>
             {p.route.steps.map((st, i) => (
-              <li key={st.title + i} className={f.card}>
-                <span className={f.stepNum}>{i + 1}</span>
-                <p className={f.when}>{st.when}</p>
-                <h3>{st.title}</h3>
-                <ul>
-                  {st.tips.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
+              <li key={st.title + i}>
+                <details className={f.step} open={i === 0}>
+                  <summary>
+                    <span className={f.stepNum}>{i + 1}</span>
+                    <b>{st.title}</b>
+                    <span className={f.when}>{st.when}</span>
+                    <span className={f.chev} aria-hidden />
+                  </summary>
+                  <ul>
+                    {st.tips.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                </details>
               </li>
             ))}
           </ol>
@@ -221,7 +229,7 @@ export default function FullPlan() {
         <div className={f.inner}>
           <Head
             title="How many applicants to take"
-            lede={`Close the ad at ${cap.cap}. With ${cap.screenHours} hours a week to read CVs you'll get through about ${cap.cvsPerWeek} a week, so ${cap.cap} is two weeks of reading.`}
+            lede={`Go through new applicants every day, and take the ad down once you have 10 you'd be happy to interview. If you reach ${cap.cap} applicants first, take it down anyway: that's about two weeks of reading at ${cap.screenHours} hours a week.`}
           />
           <div className={f.rows}>
             {cap.stages.map((x) => (
@@ -269,16 +277,6 @@ export default function FullPlan() {
               {x}
             </p>
           ))}
-          <h3 className={`${f.h3} ${f.center}`}>What to track</h3>
-          <dl className={f.kpis}>
-            {p.interviews.kpis.map((x) => (
-              <div key={x.k} className={f.card}>
-                <dt>{x.k}</dt>
-                <dd>{x.v}</dd>
-                <p>{x.why}</p>
-              </div>
-            ))}
-          </dl>
         </div>
       </section>
 
@@ -291,11 +289,18 @@ export default function FullPlan() {
               <dd>{p.salary}</dd>
             </div>
             <div className={f.card}>
-              <dt>The market</dt>
+              <dt>The surveys</dt>
               <dd>{p.market}</dd>
+              <p>{p.salaryNote}</p>
             </div>
+            {p.ours && (
+              <div className={f.card}>
+                <dt>Our candidates</dt>
+                <dd>{p.ours.range}</dd>
+                <p>{p.ours.note}</p>
+              </div>
+            )}
           </dl>
-          <p className={f.note}>{p.salaryNote}</p>
         </div>
       </section>
 
