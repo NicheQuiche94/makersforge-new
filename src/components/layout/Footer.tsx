@@ -23,6 +23,7 @@ const RESOURCE_LINKS = [
 
 const ROSTER_LINKS = [
   { href: "/line-up", label: "Browse the directory" },
+  { href: "/join", label: "Join the directory" },
   { href: "/#proof", label: "Case study" },
 ];
 

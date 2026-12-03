@@ -28,11 +28,11 @@ const nextConfig: NextConfig = {
         destination: "/account",
         permanent: false,
       },
-      /* The old UA-only talent application (Andre 2026-11-06): closed until it is
-         reworked. Links to it now email Andre instead. */
+      /* The old UA-only talent application (closed 2026-11-06) is replaced by /join
+         (Andre 2026-12-03), for every discipline. */
       {
         source: "/apply",
-        destination: "/",
+        destination: "/join",
         permanent: false,
       },
       /* Retired 2026-11-25 (Andre): nothing that isn't part of the current site
