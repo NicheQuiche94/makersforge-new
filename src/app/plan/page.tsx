@@ -62,7 +62,7 @@ export default function PlanLanding() {
           <h1>
             Plan every hire <span>before</span> you go to market.
           </h1>
-          <p>Talk it through with your hiring planner. Fifteen minutes later you have the whole plan: who to hire, when to start, what to pay, and the ad itself. Free.</p>
+          <p>Talk it through with your hiring planner. Fifteen minutes later you have the whole plan, covering who to hire, when to start, what to pay and the ad itself. Free.</p>
           <div className={s.ctas}>
             <Link href="/plan/start" className={s.primary}>
               Start free
@@ -89,14 +89,15 @@ export default function PlanLanding() {
         ))}
       </section>
 
+      <div className={s.bandDeep}>
       <section id="get" className={s.get}>
         <div className={s.getCopy}>
           <h2>One plan for every role. Every decision made before you post.</h2>
-          <p>It&apos;s yours to keep: download it, email it, hand it to your team. Nothing to keep up to date here.</p>
+          <p>It&apos;s yours to keep, so download it, email it or hand it to your team. Nothing to keep up to date here.</p>
         </div>
         <div className={s.sheet}>
           <div className={s.sheetHead}>
-            <span>Sample · Hiring plan</span>
+            <span>Sample hiring plan</span>
             <b>Senior User Acquisition Manager</b>
           </div>
           <div className={s.sheetTl}>
@@ -114,7 +115,7 @@ export default function PlanLanding() {
                 </div>
               </div>
             ))}
-            <div className={s.offer}>Accepted offer · 23 Feb</div>
+            <div className={s.offer}>Accepted offer by 23 Feb</div>
           </div>
           {SHEET.map((x) => (
             <div key={x.t} className={s.sheetRow}>
@@ -127,10 +128,13 @@ export default function PlanLanding() {
           ))}
         </div>
       </section>
+      </div>
 
       <StagesB />
 
-      <FAQ compact items={PLAN_FAQ} />
+      <div className={s.bandDeep}>
+        <FAQ compact items={PLAN_FAQ} />
+      </div>
 
       <section className={s.cta}>
         <div className={s.glow} aria-hidden />
