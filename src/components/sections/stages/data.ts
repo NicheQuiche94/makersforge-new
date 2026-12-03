@@ -52,7 +52,7 @@ export const STAGES: Stage[] = [
     what: "Everything you need to run a process people want to finish.",
     included: ["Your interview plan and stages", "How many candidates you can handle", "The KPIs to track", "Every guide and report we publish"],
     bestFor: "Turning a shortlist into a hire.",
-    cta: { href: "/resources", label: "Coming soon" },
-    soon: true,
+    // Live with the planner (#13): interview planning is part of the hiring plan. DRAFT label for Andre.
+    cta: { href: "/plan", label: "Plan your interviews free" },
   },
 ];
