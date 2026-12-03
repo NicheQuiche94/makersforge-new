@@ -260,7 +260,7 @@ export function TalentDirectoryApp() {
         </div>
 
         {/* Directory v2 (Andre 2026-12-03): the juniors mock-up's card layout, anonymised.
-            Banner in the discipline colour, the background line as its caption, initials, current title. */}
+            Banner in the discipline colour (no text on it, Andre: the bio is for the profile), initials, current title on the white. */}
         <ul className={styles.cards}>
           {results.map((p) => {
             const d = DISCIPLINES[p.discipline as Disc] || { label: p.discipline, tone: "ink" };
@@ -269,7 +269,6 @@ export function TalentDirectoryApp() {
               <li key={p.id}>
                 <Link href={`/line-up/${p.id}`} className={styles.card}>
                   <span className={`${styles.banner} ${styles[`tone_${d.tone}`]}`}>
-                    <span className={styles.caption}>{p.background}</span>
                     {p.video ? (
                       <span
                         role="button"
