@@ -28,7 +28,7 @@ export function Results({ input, special = false, slots = 0 }: { input: CompareI
         <div className="container">
           <h1 className={styles.h1}>This link has expired</h1>
           <p className={styles.lede}>
-            <Link href="/compare">Design a new hiring route →</Link>
+            <Link href="/compare">Choose a new route</Link>
           </p>
         </div>
       </section>
@@ -237,6 +237,17 @@ export function Results({ input, special = false, slots = 0 }: { input: CompareI
             <em>Get the free guide →</em>
           </span>
         </Link>
+        </div>
+
+        {/* One step of the bigger plan (Andre 2026-12-03): the route is one part, the planner does the rest. DRAFT copy. */}
+        <div className={styles.fullPlan}>
+          <div>
+            <strong>This is one step of a full hiring plan.</strong>
+            <span>The brief, interview plan, salary range and a job ad that sells the role, all in one place.</span>
+          </div>
+          <Link href="/plan" className={styles.fullPlanBtn}>
+            Plan the whole hire free
+          </Link>
         </div>
 
         <details className={styles.how}>
