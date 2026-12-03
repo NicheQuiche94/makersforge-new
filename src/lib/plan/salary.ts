@@ -63,7 +63,7 @@ export const SALARY_NOTE = "From 2026 games salary surveys (8Bit, Skillsearch, B
    Aggregates from Airtable (scripts/candidate-salaries.mjs), groups of 5 or more
    only. Shown next to the surveys so studios can choose (Andre 2026-12-03). */
 type Band = { low: number; mid: number; high: number };
-type Group = { n: number; current: Band | null; desired: Band | null };
+type Group = { current: Band | null; desired: Band | null }; // no head counts: the repo is public (Andre 2026-12-03)
 const GBP_TO = { GBP: 1, EUR: 1.17, USD: 1.27 } as const;
 const REGION_NAME: Record<Region | "europe", string> = { uk: "the UK", west: "Western Europe", nordics: "the Nordics", cee: "Central and Eastern Europe", na: "North America", europe: "Europe" };
 
@@ -77,5 +77,5 @@ export function candidateGuide(skill: string | undefined, level: string, region:
   const cur = REGIONS.find((r) => r.id === region)!.cur;
   const fx = (n: number) => Math.round((n * GBP_TO[cur]) / 1000) * 1000;
   const where = key.split(".")[2] as Region | "europe";
-  return { min: fx(g.desired!.low), max: fx(g.desired!.high), mid: fx(g.desired!.mid), now: g.current ? fx(g.current.mid) : null, n: g.n, where: REGION_NAME[where], cur };
+  return { min: fx(g.desired!.low), max: fx(g.desired!.high), mid: fx(g.desired!.mid), now: g.current ? fx(g.current.mid) : null, where: REGION_NAME[where], cur };
 }

@@ -83,7 +83,6 @@ const stats = (ps) => {
   const cur = ps.map((p) => p.current).filter(Boolean);
   const des = ps.map((p) => p.desired).filter(Boolean);
   return {
-    n: ps.length,
     current: cur.length >= MIN_N ? { low: q(cur, 0.25), mid: q(cur, 0.5), high: q(cur, 0.75) } : null,
     desired: des.length >= MIN_N ? { low: q(des, 0.25), mid: q(des, 0.5), high: q(des, 0.75) } : null,
   };
