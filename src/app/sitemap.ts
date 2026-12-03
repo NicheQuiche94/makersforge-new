@@ -24,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   // Every talent profile (anonymised, consented) and the hiring guides once published.
-  const profiles: MetadataRoute.Sitemap = ROSTER.map((p) => ({ url: `${SITE_URL}/line-up/${p.id}/spec`, changeFrequency: "weekly", priority: 0.7 }));
+  const profiles: MetadataRoute.Sitemap = ROSTER.map((p) => ({ url: `${SITE_URL}/line-up/${p.id}`, changeFrequency: "weekly", priority: 0.7 }));
   const live = liveGuides();
   const guides: MetadataRoute.Sitemap = live.length
     ? [
