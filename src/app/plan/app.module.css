@@ -114,3 +114,5 @@
 .modal .confetti { top: 6px; }
 .btnHeat { display: inline-flex; padding: 13px 22px; border-radius: 999px; background: var(--heat-h); color: #fff; font-weight: 800; text-decoration: none; border: 0; }
 .btnGhost { display: inline-flex; padding: 13px 22px; border-radius: 999px; background: #fff; border: 1px solid var(--hair-strong); color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+.reset { display: block; margin-top: 10px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--mute); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.reset:hover { color: #c2410c; }

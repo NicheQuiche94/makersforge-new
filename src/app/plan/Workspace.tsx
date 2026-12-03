@@ -52,7 +52,7 @@ function useJustDone(doneIds: string[]) {
 }
 
 /* ---------- Sidebar ---------- */
-function Sidebar({ company, roles, active, onNewRole, onJump }: { company: Company; roles: Role[]; active: string; onNewRole: () => void; onJump: (id: SectionId) => void }) {
+function Sidebar({ company, roles, active, onNewRole, onJump, onReset }: { company: Company; roles: Role[]; active: string; onNewRole: () => void; onJump: (id: SectionId) => void; onReset: () => void }) {
   const cp = companyPct(company);
   return (
     <aside className={s.side}>
@@ -95,7 +95,17 @@ function Sidebar({ company, roles, active, onNewRole, onJump }: { company: Compa
       <button className={s.add} onClick={onNewRole} disabled={companyMissing(company).length > 0} title={companyMissing(company).length ? "Finish your studio profile first" : ""}>
         + Plan a new role
       </button>
-      <p className={s.sideFoot}>Each role ends in a hiring pack, emailed to you. Nothing to keep up to date here.</p>
+      <p className={s.sideFoot}>
+        Each role ends in a hiring pack, emailed to you. Nothing to keep up to date here.
+        <button
+          className={s.reset}
+          onClick={() => {
+            if (window.confirm("Start over? This clears your studio and every role in this browser.")) onReset();
+          }}
+        >
+          Start over
+        </button>
+      </p>
     </aside>
   );
 }
@@ -408,7 +418,7 @@ function PackInspector({ r, c }: { r: Role; c: Company }) {
 
 /* ---------- The workspace ---------- */
 export function PlanWorkspace({ view }: { view: "studio" | string }) {
-  const { ws, ready, save, addRole } = useWorkspace();
+  const { ws, ready, save, addRole, reset } = useWorkspace();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const started = useRef<string | null>(null);
@@ -467,7 +477,7 @@ export function PlanWorkspace({ view }: { view: "studio" | string }) {
 
   return (
     <Resizable>
-      <Sidebar company={ws.company} roles={ws.roles} active={role ? role.id : "studio"} onNewRole={newRole} onJump={jump} />
+      <Sidebar company={ws.company} roles={ws.roles} active={role ? role.id : "studio"} onNewRole={newRole} onJump={jump} onReset={() => { reset(); window.location.assign("/plan/studio"); }} />
       <Chat title={title} sub={sub} messages={messages} onSend={send} busy={busy} />
       {role ? <PackInspector r={role} c={ws.company} /> : <StudioInspector c={ws.company} />}
       {role && <ReadyPrompt r={role} c={ws.company} />}

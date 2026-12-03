@@ -99,7 +99,7 @@ export const newRole = (): Role => ({
 });
 
 export type Workspace = { company: Company; companyDone: boolean; companyChat: Msg[]; roles: Role[] };
-const KEY = "mf-plan-v3";
+const KEY = "mf-plan-v4"; // v4 (2026-12-03): grouped studio questions; a fresh start for everyone testing
 const EMPTY: Workspace = { company: EMPTY_COMPANY, companyDone: false, companyChat: [], roles: [] };
 
 function read(): Workspace {
@@ -144,5 +144,12 @@ export function useWorkspace() {
     return r.id;
   };
   const removeRole = (id: string) => save((w) => ({ ...w, roles: w.roles.filter((r) => r.id !== id) }));
-  return { ws, ready, save, setCompany, setRole, addRole, removeRole };
+  /** Wipes the studio and every role in this browser (the email unlock is kept). */
+  const reset = () => {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {}
+    setWs(EMPTY);
+  };
+  return { ws, ready, save, setCompany, setRole, addRole, removeRole, reset };
 }
