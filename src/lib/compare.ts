@@ -16,7 +16,7 @@ export const HOOKS = [
   { pre: "Hiring, but don't know ", accent: "where to start", post: "?", g: "We'll design your hiring route." },
   // 2026-11-26 (Andre): the A/B test is over. One short headline for everyone, so people
   // from the round 3 ads ("Get your hiring plan") know they've landed on the right tool.
-  { pre: "Choose your route to ", accent: "the talent market", post: "", g: "With options to optimise for cost, speed or risk." },
+  { pre: "Compare ", accent: "hiring routes", post: "", g: "With options to optimise for cost, speed or risk." },
 ];
 /** Headlines in the random A/B rotation (the ones after these are ad-only). Retired 2026-11-26. */
 export const ROTATING_HOOKS = 3;

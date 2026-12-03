@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 
+/* The landing page (/plan) is public and indexed. The app screens under it
+   (studio, roles, the email gate) set noindex in their own layouts. */
 export const metadata: Metadata = {
-  title: "Hiring plan | MakersForge",
-  description: "Plan every hire before you go to market.",
-  robots: { index: false, follow: false },
+  title: "Free hiring planner for mobile games and app studios | MakersForge",
+  description: "Plan a hire before you go to market: the brief, a dated timeline, an interview plan, a salary range and a job ad that sells the role. Free.",
+  alternates: { canonical: "/plan" },
 };
 
 /* The planner has its own toolbar, so the site nav is hidden everywhere under /plan.

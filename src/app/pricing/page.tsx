@@ -58,9 +58,9 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
               <h2>
                 Not sure we&apos;re the <span className="gr">right fit?</span>
               </h2>
-              <p>Choose your route to the talent market lays out every way to hire for your role, in order and dated, so you can see where we fit and where we don&apos;t.</p>
+              <p>Compare hiring routes lays out every way to hire for your role, in order and dated, so you can see where we fit and where we don&apos;t.</p>
               <Link href="/compare" className={styles.unsurePrimary}>
-                <span>Choose your route to the talent market</span>
+                <span>Compare hiring routes</span>
               </Link>
             </div>
             <div className={styles.unsureHalf}>

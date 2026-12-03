@@ -19,6 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/compare`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/job-ad-grading-tool`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/resources`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${SITE_URL}/salaries`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/plan`, changeFrequency: "monthly", priority: 0.9 },
   ];
 
   // Every talent profile (anonymised, consented) and the hiring guides once published.
