@@ -61,3 +61,16 @@
 .done .queue { font-family: "Cal Sans", system-ui, sans-serif; font-size: 26px; letter-spacing: -0.02em; color: var(--ink); }
 .ghost { margin-top: 8px; padding: 13px 24px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; color: var(--ink); font-weight: 800; text-decoration: none; }
 .ghost:hover { border-color: #ff5d00; color: #c2410c; }
+
+/* Dictation (Andre 2026-12-03): a mic in the corner of every free-text box */
+.talk { position: relative; display: block; }
+.talk textarea { padding-right: 58px !important; }
+.mic { position: absolute; right: 18px; bottom: 14px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--hair-strong); background: #fff; color: var(--dim); cursor: pointer; display: grid; place-items: center; transition: color 0.15s, border-color 0.15s; }
+.mic:hover { color: #c2410c; border-color: #ff5d00; }
+.micOn { color: #fff; background: #e5484d; border-color: #e5484d; animation: micLive 1.4s ease-out infinite; }
+.micOn:hover { color: #fff; border-color: #e5484d; }
+@keyframes micLive { 0% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.45); } 100% { box-shadow: 0 0 0 12px rgba(229, 72, 77, 0); } }
+/* First sight: a light, slow orange glow, three times, then still */
+.micHello { animation: micHello 2.4s ease-in-out 0.3s 3; }
+@keyframes micHello { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 93, 0, 0); border-color: var(--hair-strong); color: var(--dim); } 50% { box-shadow: 0 0 0 7px rgba(255, 93, 0, 0.14); border-color: #ff8a00; color: #c2410c; } }
+@media (prefers-reduced-motion: reduce) { .micOn, .micHello { animation: none; } }

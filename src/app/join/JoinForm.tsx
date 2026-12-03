@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
+import { useDictation } from "@/app/plan/useDictation";
 import { AVAILABILITY, DISCIPLINES, MAX_CV_BYTES, OPEN_TO, PAY_CURRENCIES, PAY_PERIOD, SENIORITY, WORKING } from "@/lib/talentApply";
 import s from "./join.module.css";
 
@@ -38,6 +39,46 @@ function Chips({ name, options, value, onChange, multi = false }: { name: string
         );
       })}
     </div>
+  );
+}
+
+/** A free-text box with a dictate button (Andre 2026-12-03). The mic glows softly a few
+    times the first time the box scrolls into view, so people notice they can talk instead. */
+function Talk({ value, onChange, rows, required }: { value: string; onChange: (v: string) => void; rows: number; required?: boolean }) {
+  const d = useDictation(onChange);
+  const btn = useRef<HTMLButtonElement>(null);
+  const [hello, setHello] = useState(false);
+  useEffect(() => {
+    const el = btn.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        setHello(true);
+        io.disconnect();
+      }
+    }, { threshold: 1 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [d.supported]);
+  return (
+    <span className={s.talk}>
+      <textarea required={required} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} placeholder={d.listening ? "Listening… speak now" : undefined} />
+      {d.supported && (
+        <button
+          ref={btn}
+          type="button"
+          className={`${s.mic} ${d.listening ? s.micOn : hello ? s.micHello : ""}`}
+          onClick={() => (d.listening ? d.stop() : d.start(value))}
+          aria-label={d.listening ? "Stop dictating" : "Dictate your answer"}
+          title={d.listening ? "Stop dictating" : "Dictate your answer"}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+        </button>
+      )}
+    </span>
   );
 }
 
@@ -149,7 +190,7 @@ export function JoinForm() {
           </p>
           <p>I&apos;m still a one man band, so this won&apos;t be a fast process. I&apos;d like to speak to everyone before they go live.</p>
           <p>
-            I know filling out application forms and rewriting your experience is a pain in the arse. But I need it to be able to represent you accurately. I&apos;ll take notes
+            I know filling out application forms and rewriting your experience is a pain in the ass. But I need it to be able to represent you accurately. I&apos;ll take notes
             when we have a call, but for now please be as detailed as you can.
           </p>
           <p>
@@ -211,27 +252,27 @@ export function JoinForm() {
               </Q>
             </div>
             <Q label="Mobile games or apps you've worked on" optional hint="Say if any are unannounced and I'll keep them private">
-              <textarea rows={3} {...field("shipped")} />
+              <Talk rows={3} value={v.shipped ?? ""} onChange={set("shipped")} />
             </Q>
           </fieldset>
 
           <fieldset className={s.card}>
             <legend>Your experience</legend>
             <Q label="Walk me through your last two or three roles" hint="What you owned, what changed because of you, and the numbers if you have them. The more detail, the better.">
-              <textarea required rows={10} {...field("experience")} />
+              <Talk required rows={10} value={v.experience ?? ""} onChange={set("experience")} />
             </Q>
             <Q label="What are you proudest of?" optional>
-              <textarea rows={4} {...field("proudest")} />
+              <Talk rows={4} value={v.proudest ?? ""} onChange={set("proudest")} />
             </Q>
           </fieldset>
 
           <fieldset className={s.card}>
             <legend>What you want next</legend>
             <Q label="Why mobile?" hint="What draws you to mobile games and apps">
-              <textarea required rows={4} {...field("whyMobile")} />
+              <Talk required rows={4} value={v.whyMobile ?? ""} onChange={set("whyMobile")} />
             </Q>
             <Q label="What would your next role look like?" optional>
-              <textarea rows={4} {...field("next")} />
+              <Talk rows={4} value={v.next ?? ""} onChange={set("next")} />
             </Q>
             <Q label="Open to" group>
               <Chips name="Open to" options={OPEN_TO} value={v.openTo ?? ""} onChange={set("openTo")} />
