@@ -15,7 +15,8 @@ const LOCAL_CHROME =
       ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
       : "/usr/bin/google-chrome");
 
-export async function htmlToPdf(html: string): Promise<Buffer> {
+/** footer: plain text for the bottom of every page, with the page number after it. */
+export async function htmlToPdf(html: string, opts: { footer?: string } = {}): Promise<Buffer> {
   const onVercel = !!process.env.VERCEL;
   const browser = await puppeteer.launch({
     args: onVercel ? chromium.args : ["--no-sandbox"],
@@ -25,7 +26,17 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
   try {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "load" });
-    const pdf = await page.pdf({ format: "A4", printBackground: true, margin: { top: "18mm", bottom: "18mm", left: "16mm", right: "16mm" } });
+    // Web fonts (Cal Sans, Figtree) finish after "load": wait so the PDF never falls back.
+    await page.evaluate(() => document.fonts.ready.then(() => true)).catch(() => {});
+    const footer = opts.footer
+      ? `<div style="width:100%;padding:0 16mm;font-family:Helvetica,Arial,sans-serif;font-size:8px;color:#8a8a8a;display:flex;justify-content:space-between"><span>${opts.footer.replace(/</g, "&lt;")}</span><span><span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`
+      : "";
+    const pdf = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      margin: { top: "18mm", bottom: footer ? "20mm" : "18mm", left: "16mm", right: "16mm" },
+      ...(footer ? { displayHeaderFooter: true, headerTemplate: "<span></span>", footerTemplate: footer } : {}),
+    });
     return Buffer.from(pdf);
   } finally {
     await browser.close();
