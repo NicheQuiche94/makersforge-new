@@ -170,3 +170,5 @@
 .notifyNote a { color: #fff; }
 .sentNote { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #f0fdf4; }
 .sentNote p { margin: 0; font-size: 15px; font-weight: 700; color: #15803d; }
+
+.countdown > .pill { justify-self: center; color: #6d28d9; }

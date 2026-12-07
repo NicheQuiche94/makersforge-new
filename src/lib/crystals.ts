@@ -161,3 +161,24 @@ export async function ownCrystal(db: SupabaseClient, req: Request, t?: string | 
   if (error) throw error;
   return data as CrystalRow;
 }
+
+/**
+ * Can this email take a gifting crystal? Work email, another studio than the
+ * sender's, not a past client, not unsubscribed, and that studio hasn't
+ * claimed or been sent one already. Null when it can; else the reason.
+ */
+export async function giftTargetError(db: SupabaseClient, email: string, senderDomain: string | null): Promise<string | null> {
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || /@(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|aol|proton|protonmail|gmx|mail)\./i.test(email))
+    return `${email}: please use their work email, so it goes to the right studio.`;
+  const domain = domainOf(email);
+  if (senderDomain && domain === senderDomain) return `${email} is at your studio. Gifts are for other studios.`;
+  const { data: theirs } = await db.from("crystals").select("id").eq("event", eventId()).eq("domain", domain).limit(1);
+  if (theirs?.length) return `${email}: that studio has claimed its crystal already.`;
+  const { data: sent } = await db.from("crystal_gifts").select("id").eq("to_domain", domain).limit(1);
+  if (sent?.length) return `${email}: someone has already sent that studio a crystal.`;
+  const { data: blocked } = await db.from("email_suppressions").select("email").eq("email", email).maybeSingle();
+  if (blocked) return `We can't email ${email}. Try someone else at their studio.`;
+  const { data: client } = await db.from("client_users").select("id").ilike("email", `%@${domain}`).limit(1);
+  if (client?.length) return `${email}: that studio has hired with us before, so it can't take a crystal.`;
+  return null;
+}

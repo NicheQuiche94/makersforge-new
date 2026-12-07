@@ -269,6 +269,8 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
   // Before launch: a countdown and a "tell me" box in place of the buttons. ?countdown on a preview shows it.
   const [before] = useState(() => beforeProp || (preview && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("countdown")));
   const live = liveProp && !before;
+  // Before launch: who signed up (for pre-gifting), set by the countdown's email box.
+  const [signup, setSignup] = useState("");
   const [st, setSt] = useState<State | null>(initial);
   const [phase, setPhase] = useState<"idle" | "charging" | "landing" | "revealed">(initial?.opened ? "revealed" : "idle");
   const [err, setErr] = useState("");
@@ -370,7 +372,18 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
                 )}
               </div>
             </div>
-            {view === "choose" && before && <Countdown startsAt={startsAt} preview={preview} />}
+            {view === "choose" && before && (
+              <Countdown
+                startsAt={startsAt}
+                preview={preview}
+                signup={signup}
+                onSignup={setSignup}
+                onPreGift={() => {
+                  stage.current?.focusGift();
+                  setView("gift");
+                }}
+              />
+            )}
             {view === "choose" && !before && (
               <div className={s.choose}>
                 <div className={s.pick}>
@@ -387,7 +400,27 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
                 </div>
               </div>
             )}
-            {view === "gift" && (
+            {view === "gift" && before && (
+              <div className={s.giftPanel}>
+                <PreGiftForm
+                  st={st}
+                  signup={signup}
+                  startsAt={startsAt}
+                  opensOn={opensOn}
+                  onDone={(token, giftsLeft) => {
+                    setSt((x) => ({ ...(x ?? ({} as State)), token, giftsLeft }));
+                    try {
+                      localStorage.setItem(KEY, token);
+                    } catch {}
+                  }}
+                  onBack={() => {
+                    stage.current?.choose();
+                    setView("choose");
+                  }}
+                />
+              </div>
+            )}
+            {view === "gift" && !before && (
               <div className={s.giftPanel}>
                 <GiftForm
                   st={st}
@@ -479,6 +512,9 @@ function PatchNotes() {
           <b>The 12 Days of Crystals.</b> Live 11 to 23 December.
         </li>
         <li>Every mobile game studio gets a holiday crystal. Open it to see how much comes off your next hire.</li>
+        <li>
+          <b>Pre-gifting is open now.</b> Line up studios before launch and they get their crystals the moment it opens.
+        </li>
       </ul>
 
       <h3>New items</h3>
@@ -739,7 +775,7 @@ function CurrencyPick({ cur, setCur }: { cur: Currency; setCur: (c: Currency) =>
  * Before launch (Andre 2026-12-07): a countdown to 9am UK on Friday 11 Dec and
  * a box to get the launch email. At zero the page reloads into the event.
  */
-function Countdown({ startsAt, preview }: { startsAt: string; preview: boolean }) {
+function Countdown({ startsAt, preview, signup, onSignup, onPreGift }: { startsAt: string; preview: boolean; signup: string; onSignup: (email: string) => void; onPreGift: () => void }) {
   const target = Date.parse(startsAt);
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -760,9 +796,9 @@ function Countdown({ startsAt, preview }: { startsAt: string; preview: boolean }
     [Math.floor(left / 1000) % 60, "secs"],
   ];
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(signup);
   const [trap, setTrap] = useState("");
-  const [state, setState] = useState<"" | "busy" | "done">("");
+  const [state, setState] = useState<"" | "busy" | "done">(signup ? "done" : "");
   const [err, setErr] = useState("");
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -775,6 +811,7 @@ function Countdown({ startsAt, preview }: { startsAt: string; preview: boolean }
       return setErr(d.error || "That didn't go through. Please try again.");
     }
     setState("done");
+    onSignup(email.trim().toLowerCase());
   };
 
   return (
@@ -788,7 +825,12 @@ function Countdown({ startsAt, preview }: { startsAt: string; preview: boolean }
         ))}
       </div>
       {state === "done" ? (
-        <p className={s.notifyDone}>You&apos;re on the list. We&apos;ll email you the moment your crystals are ready.</p>
+        <>
+          <p className={s.notifyDone}>You&apos;re on the list. We&apos;ll email you the moment your crystals are ready.</p>
+          <button type="button" className={s.pill} onClick={onPreGift}>
+            Pre-gift your crystals
+          </button>
+        </>
       ) : (
         <form className={s.notify} onSubmit={submit}>
           <label className={s.sr} htmlFor="notify-email">
@@ -803,6 +845,115 @@ function Countdown({ startsAt, preview }: { startsAt: string; preview: boolean }
       )}
       {err && <p className={s.notifyErr}>{err}</p>}
       <EmailNotice kind="alerts" deliver="once, when the crystals go live" className={s.notifyNote} />
+    </div>
+  );
+}
+
+/** "3 days, 21 hours" until launch, for inside the pre-gift card. */
+function useUntil(startsAt: string) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock starts in the browser
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  if (now === null) return "";
+  const left = Math.max(0, Date.parse(startsAt) - now);
+  const d = Math.floor(left / 86_400_000);
+  const h = Math.floor(left / 3_600_000) % 24;
+  const m = Math.floor(left / 60_000) % 60;
+  return d ? `${d} ${d === 1 ? "day" : "days"}, ${h} ${h === 1 ? "hour" : "hours"}` : `${h} ${h === 1 ? "hour" : "hours"}, ${m} ${m === 1 ? "min" : "mins"}`;
+}
+
+/**
+ * Pre-gifting before launch (Andre 2026-12-07): up to three studios they have
+ * in mind. Nothing is sent now. At 9am on launch day each one is emailed their
+ * crystal, and every claim adds to the sender's reward.
+ */
+function PreGiftForm({
+  st,
+  signup,
+  startsAt,
+  opensOn,
+  onDone,
+  onBack,
+}: {
+  st: State | null;
+  signup: string;
+  startsAt: string;
+  opensOn: string;
+  onDone: (token: string, giftsLeft: number) => void;
+  onBack: () => void;
+}) {
+  const until = useUntil(startsAt);
+  const { fmt } = useMoney();
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState(["", "", ""]);
+  const [shown, setShown] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [lined, setLined] = useState<string[] | null>(null);
+  const left = st?.giftsLeft ?? EVENT.giftsEach;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const gifts = to.map((x) => x.trim()).filter(Boolean);
+    if (!gifts.length) return setErr("Add at least one email.");
+    setBusy(true);
+    setErr("");
+    const r = await fetch("/api/crystals/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: signup, from, gifts, t: st?.token }) });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) return setErr(d.error || "That didn't go through. Please try again.");
+    onDone(d.token, d.giftsLeft);
+    setLined(gifts);
+  };
+  return (
+    <div className={s.giftForm}>
+      {lined ? (
+        <>
+          <h2 className={s.h2}>Lined up.</h2>
+          <p className={s.p}>
+            {lined.join(", ")} will get {lined.length === 1 ? "their crystal" : "their crystals"} at 9am on {opensOn}, when the event opens. Every one they claim adds {fmt(EVENT.powerUp)} to yours.
+          </p>
+          <button type="button" className={s.ghost} onClick={onBack}>
+            Back to the countdown
+          </button>
+        </>
+      ) : !signup ? (
+        <>
+          <h2 className={s.h2}>Pre-gift your crystals.</h2>
+          <p className={s.p}>Add your email to the countdown first, so we know who they&apos;re from.</p>
+        </>
+      ) : (
+        <>
+          <h2 className={s.h2}>Pre-gift your crystals.</h2>
+          <p className={s.p}>
+            Know a mobile game studio that&apos;s hiring? They get a crystal from you when it opens{until ? ` in ${until}` : ""}. Every one they claim adds {fmt(EVENT.powerUp)} to yours.
+          </p>
+          <form className={s.form} onSubmit={submit}>
+            <label className={s.q}>
+              <span className={s.sr}>From</span>
+              <input required value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Your name or studio" autoComplete="organization" />
+            </label>
+            {to.slice(0, Math.min(shown, left)).map((v, i) => (
+              <label key={i} className={s.q}>
+                <span className={s.sr}>Studio {i + 1} work email</span>
+                <input type="email" required={i === 0} value={v} onChange={(e) => setTo(to.map((x, j) => (j === i ? e.target.value : x)))} placeholder={i === 0 ? "Their work email" : "Another studio's work email"} />
+              </label>
+            ))}
+            {shown < left && (
+              <button type="button" className={s.back} onClick={() => setShown(shown + 1)}>
+                Add another studio ({left - shown} more)
+              </button>
+            )}
+            <button className={s.submit} disabled={busy}>
+              {busy ? "Lining them up…" : "Gift them at launch"}
+            </button>
+            {err && <p className={s.err}>{err}</p>}
+          </form>
+        </>
+      )}
     </div>
   );
 }

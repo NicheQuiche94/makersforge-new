@@ -94,14 +94,14 @@ export function sendPowerUp(to: string, giftStudio: string, total: number) {
 }
 
 /** Launch day, to everyone who asked to be told (Friday 11 Dec, 9am UK). */
-export function sendLaunch(to: string) {
+export function sendLaunch(to: string, token?: string | null) {
   return sendMail({
     to,
     subject: "Your crystals are ready to open",
     html: leadLayout(
       h1("The 12 Days of Crystals is live.") +
         p("Your holiday crystal is ready to open. See how much comes off your next hire, then send your three gifting crystals to other studios.") +
-        button("Open your crystal", `${SITE}/crystals`) +
+        button("Open your crystal", token ? crystalUrl(token) : `${SITE}/crystals`) +
         signoff,
       "Your holiday crystal is ready to open.",
     ),

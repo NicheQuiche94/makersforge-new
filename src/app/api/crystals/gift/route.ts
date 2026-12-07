@@ -1,6 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isWorkEmail } from "@/lib/onboarding/auth";
-import { EVENT, domainOf, eventState, newToken, ownCrystal, publicState, type CrystalRow, eventId } from "@/lib/crystals";
+import { EVENT, domainOf, eventState, giftTargetError, newToken, ownCrystal, publicState, type CrystalRow } from "@/lib/crystals";
 import { giftUrl, sendGiftInvite } from "@/lib/crystalMail";
 
 /**
@@ -27,18 +26,10 @@ export async function POST(req: Request) {
   let domain: string | null = null;
   if (!d.link) {
     email = String(d.email || "").trim().toLowerCase().slice(0, 200);
-    if (!isWorkEmail(email)) return bad("Please use their work email, so it goes to the right studio.");
     if (!from) return bad("Add your name or studio, so they know who it's from.");
+    const why = await giftTargetError(db, email, c.domain);
+    if (why) return bad(why);
     domain = domainOf(email);
-    if (c.domain && domain === c.domain) return bad("Your gift is for another studio. Everyone at yours shares your crystal.");
-    const { data: theirs } = await db.from("crystals").select("id").eq("event", eventId()).eq("domain", domain).limit(1);
-    if (theirs?.length) return bad("That studio has claimed its crystal already. Try another one.");
-    const { data: sent } = await db.from("crystal_gifts").select("id").eq("to_domain", domain).limit(1);
-    if (sent?.length) return bad("Someone has already sent that studio a crystal. Try another one.");
-    const { data: blocked } = await db.from("email_suppressions").select("email").eq("email", email).maybeSingle();
-    if (blocked) return bad("We can't email that address. Try someone else at their studio.");
-    const { data: client } = await db.from("client_users").select("id").ilike("email", `%@${domain}`).limit(1);
-    if (client?.length) return bad("That studio has hired with us before, so it can't take a crystal. Try another one.");
   }
 
   const origin = new URL(req.url).origin;
