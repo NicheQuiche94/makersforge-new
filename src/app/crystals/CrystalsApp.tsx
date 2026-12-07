@@ -350,7 +350,7 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
         {!revealed ? (
           <>
             <div className={s.stageTop}>
-              <h1 className={s.display}>{st?.giftedBy ? `A gift from ${st.giftedBy}.` : "The Crystal Forge."}</h1>
+              <h1 className={s.display}>{st?.giftedBy ? `A gift from ${st.giftedBy}.` : "The 12 Days of Crystals."}</h1>
             </div>
             {view === "choose" && (
               <div className={s.choose}>
