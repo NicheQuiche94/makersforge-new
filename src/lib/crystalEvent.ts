@@ -39,3 +39,12 @@ export function rarity(gbp: number): { glow: string; deep: string } {
 }
 
 export const gbpText = (n: number) => `£${n.toLocaleString("en-GB")}`;
+
+/**
+ * The crystal and the reel move as one (Andre 2026-12-07): both reach top
+ * speed together on the first tap, on this curve, then slow together.
+ */
+export const SPIN_UP_S = 1.2;
+export const spinUp = (seconds: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, seconds / SPIN_UP_S)), 2);
+/** How the reel (and the crystal with it) slows to a stop: ease-out quartic over the landing. */
+export const slowDown = (p: number) => 1 - Math.pow(1 - p, 4);

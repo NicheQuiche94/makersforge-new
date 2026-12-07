@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { EmailNotice } from "@/components/legal/EmailNotice";
-import { DROPS, EVENT, gbpText, rarity } from "@/lib/crystalEvent";
+import { DROPS, EVENT, gbpText, rarity, slowDown, spinUp } from "@/lib/crystalEvent";
 import s from "./crystals.module.css";
 
 /**
@@ -89,6 +89,7 @@ function Stage({ onReady, onTap, label }: { onReady: (s: StageApi | null) => voi
 /* ---------- the reel of rewards ---------- */
 
 const ITEM = 84; // px per slot, gap included
+const REEL_MAX = 2100; // px a second at full speed
 /** A repeating run of every reward, the common ones more often, like the odds. */
 const RUN = [1000, 2000, 3000, 1000, 5000, 2000, 4000, 1000, 7000, 3000, 2000, 6000, 1000, 9000, 2000, 4000, 1000, 8000, 3000, 5000, 1000, 2000, 10000, 3000];
 const STRIP = Array.from({ length: 12 }, () => RUN).flat();
@@ -107,13 +108,14 @@ function Gem({ gbp }: { gbp: number }) {
   );
 }
 
-type ReelApi = { spin: () => void; land: (gbp: number) => Promise<void> };
+/** land() calls onStart with how long the slow-down takes, so the crystal slows with it. */
+type ReelApi = { spin: () => void; land: (gbp: number, onStart?: (seconds: number) => void) => Promise<void> };
 
-function Reel({ api, reduced }: { api: React.MutableRefObject<ReelApi | null>; reduced: boolean }) {
+function Reel({ api, reduced, on }: { api: React.MutableRefObject<ReelApi | null>; reduced: boolean; on: boolean }) {
   const strip = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState(STRIP);
   const [won, setWon] = useState<number | null>(null);
-  const st = useRef({ x: 0, v: 0, last: 0, raf: 0, mode: "still" as "still" | "spin" | "land", start: 0, from: 0, to: 0, dur: 0, done: null as null | (() => void) });
+  const st = useRef({ x: 0, v: 0, last: 0, raf: 0, mode: "still" as "still" | "spin" | "land", start: 0, spun: 0, from: 0, to: 0, dur: 0, done: null as null | (() => void) });
 
   useEffect(() => {
     const k = st.current;
@@ -124,14 +126,14 @@ function Reel({ api, reduced }: { api: React.MutableRefObject<ReelApi | null>; r
       const dt = k.last ? Math.min(0.05, (now - k.last) / 1000) : 0;
       k.last = now;
       if (k.mode === "spin") {
-        k.v += (2100 - k.v) * (1 - Math.exp(-dt * 0.9)); // winds up to a blur
+        k.v = 300 + (REEL_MAX - 300) * spinUp((now - k.spun) / 1000); // full speed with the crystal
         k.x += k.v * dt;
         const period = RUN.length * ITEM;
         if (k.x > period * 6) k.x -= period * 3; // loop, far from the end
       } else if (k.mode === "land") {
         const p = Math.min(1, (now - k.start) / k.dur);
         // Fast, then a long slow crawl, a hair past the line, and it settles back onto it.
-        const e = 1 - Math.pow(1 - p, 4);
+        const e = slowDown(p);
         const settle = 14 * Math.sin(Math.PI * Math.max(0, Math.min(1, (p - 0.72) / 0.28)));
         k.x = k.from + (k.to - k.from) * e + settle;
         if (p >= 1) {
@@ -152,13 +154,16 @@ function Reel({ api, reduced }: { api: React.MutableRefObject<ReelApi | null>; r
     spin: () => {
       const k = st.current;
       k.mode = "spin";
+      k.spun = performance.now();
       k.v = 300;
     },
-    land: (gbp) =>
+    land: (gbp, onStart) =>
       new Promise<void>((done) => {
         const k = st.current;
-        // Land 30 or so slots on, on a slot showing their reward, with a rarer one just past it.
-        const at = Math.round(k.x / ITEM) + (reduced ? 3 : 30);
+        // Land about 3 seconds on at the current speed, so the slow-down starts at that speed (no jump),
+        // on a slot showing their reward, with a rarer one just past it.
+        const v = Math.max(300, k.v);
+        const at = reduced ? Math.round(k.x / ITEM) + 3 : Math.round((k.x + (v * 3) / 4) / ITEM);
         const next = items.slice();
         const i = DROPS.findIndex((d) => d.gbp === gbp);
         next[at] = gbp;
@@ -168,8 +173,10 @@ function Reel({ api, reduced }: { api: React.MutableRefObject<ReelApi | null>; r
         k.from = k.x;
         k.to = at * ITEM; // dead on the line
         k.start = performance.now();
-        k.dur = reduced ? 300 : 3200;
+        // The quartic's starting speed is 4 × distance / time: pick the time that matches the speed now.
+        k.dur = reduced ? 300 : Math.max(1800, ((k.to - k.from) * 4 * 1000) / v);
         k.mode = "land";
+        onStart?.(k.dur / 1000);
         k.done = () => {
           setWon(at);
           setTimeout(done, reduced ? 100 : 700);
@@ -178,7 +185,7 @@ function Reel({ api, reduced }: { api: React.MutableRefObject<ReelApi | null>; r
   };
 
   return (
-    <div className={s.reel} aria-hidden="true">
+    <div className={`${s.reel} ${on ? s.reelOn : ""}`} aria-hidden="true">
       <div ref={strip} className={s.strip}>
         {items.map((g, i) => (
           <span key={i} className={`${s.slot} ${won === i ? s.slotWon : ""}`}>
@@ -287,7 +294,7 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
       localStorage.setItem(KEY, d.token);
     } catch {}
     window.history.replaceState(null, "", `/crystals?t=${encodeURIComponent(d.token)}`);
-    await reel.current?.land(d.gbp ?? 1000);
+    await reel.current?.land(d.gbp ?? 1000, (secs) => stage.current?.land(secs));
     if (stage.current) await stage.current.release(rarity(d.gbp ?? 1000).glow);
     setSt(d);
     setPhase("revealed");
@@ -307,12 +314,12 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
         {!revealed ? (
           <>
             <div className={s.stageTop}>
-              {st?.giftedBy ? <p className={s.for}>{st.giftedBy} sent you a crystal.</p> : <h1 className={s.display}>Open a crystal.</h1>}
-              <p className={s.lede}>Up to £10,000 off a hire.</p>
+              <h1 className={s.display}>The Crystal Forge.</h1>
+              <p className={s.lede}>{st?.giftedBy ? `${st.giftedBy} sent you a crystal.` : "12 to 23 December."}</p>
             </div>
             <div className={s.stageBottom}>
-              {phase !== "idle" && <Reel api={reel} reduced={reduced} />}
-              <p className={s.hint}>{err || (phase === "idle" ? "Tap the crystal." : phase === "charging" ? "Tap again to open it." : " ")}</p>
+              <Reel api={reel} reduced={reduced} on={phase !== "idle"} />
+              <p className={s.hint}>{err || (phase === "idle" ? "Tap the crystal." : phase === "charging" ? "Tap again to open it." : "")}</p>
             </div>
           </>
         ) : (

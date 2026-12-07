@@ -15,6 +15,7 @@
  * Reduced motion: no shake or spin, release() fades straight to the after-state.
  */
 import * as THREE from "three";
+import { spinUp } from "@/lib/crystalEvent";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -121,7 +122,9 @@ export class CrystalStage {
   private shake = 0;
   private bloomBase = 0.62;
   private dist = 9;
-  private phase: "idle" | "charging" | "release" | "open" = "idle";
+  private phase: "idle" | "charging" | "landing" | "release" | "open" = "idle";
+  private landAt = 0;
+  private landDur = 3;
   private chargeAt = 0;
   private releaseAt = 0;
   private releaseDone: (() => void) | null = null;
@@ -359,7 +362,7 @@ export class CrystalStage {
     this.waves.push({ m, t: 0, d: delay });
   }
 
-  /** The first tap: a slow spin-up while the light builds and the glass cracks. */
+  /** The first tap: spins up to full speed with the reel (spinUp), while the light builds and the glass cracks. */
   start() {
     if (this.phase !== "idle") return;
     this.phase = "charging";
@@ -368,6 +371,15 @@ export class CrystalStage {
     if (this.opts.reduced) return;
     this.punchV += 1.6;
     this.addCrack(8);
+  }
+
+  /** The second tap: a burst of extra speed, then it slows with the reel and comes to rest as the reel lands. */
+  land(seconds: number) {
+    if (this.phase !== "charging") return;
+    this.phase = "landing";
+    this.landAt = this.clock.elapsedTime;
+    this.landDur = Math.max(0.2, seconds);
+    if (!this.opts.reduced) this.punchV += 1.4;
   }
 
   /** The reveal: the heart takes the reward's colour, spins up and the gem shatters. Resolves on the shatter. */
@@ -384,7 +396,7 @@ export class CrystalStage {
       this.phase = "release";
       this.releaseAt = this.clock.elapsedTime;
       this.releaseDone = done;
-      this.spinTarget = 7;
+      this.spinTarget = 0.3;
       this.chargeTarget = 0.85;
       this.punchV += 2;
     });
@@ -409,7 +421,7 @@ export class CrystalStage {
         new THREE.RingGeometry(rad - w, rad, 6, 1),
         new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(2.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       );
-      m.position.set(0, 0.1, -0.4);
+      m.position.set(0, this.opts.compact ? 1.75 : 0.7, -0.4); // centred on screen, behind the amount
       m.rotation.z = Math.PI / 6 + i * 0.3;
       m.userData.op = op;
       this.crown.push(m);
@@ -466,12 +478,21 @@ export class CrystalStage {
     const ease = (k: number) => 1 - Math.exp(-dt * k);
 
     if (this.phase === "charging" && !this.opts.reduced) {
-      // Tension: the spin climbs slowly to a fast hum, the light builds, cracks spread.
-      const p = Math.min(1, (t - this.chargeAt) / 3.2);
-      this.spinTarget = 0.45 + p * p * 5.5;
+      // Full speed in step with the reel; the light keeps building after that, and cracks spread.
+      const p = Math.min(1, (t - this.chargeAt) / 2.6);
+      this.spinTarget = this.spin = 0.45 + spinUp(t - this.chargeAt) * 7;
       this.chargeTarget = p * 0.75;
       this.shake = Math.max(this.shake, p * 0.025);
       if (this.cracks.length < 12 && Math.random() < dt * (0.25 + p * 0.8)) this.addCrack(5 + Math.round(p * 4));
+    }
+    if (this.phase === "landing") {
+      // A burst on the tap, then down on the reel's own curve (its speed is the slope of 1 - (1 - p)^4).
+      const p = Math.min(1, (t - this.landAt) / this.landDur);
+      const burst = Math.min(1, (t - this.landAt) / 0.25);
+      this.spinTarget = this.spin = 0.3 + (7.45 + burst * 4) * Math.pow(1 - p, 3);
+      this.chargeTarget = 0.75 + p * 0.15;
+      this.shake = Math.max(this.shake, 0.02 * (1 - p));
+      if (this.cracks.length < 16 && Math.random() < dt * 1.5) this.addCrack(7);
     }
     if (this.phase === "release") {
       const p = t - this.releaseAt;
@@ -507,7 +528,11 @@ export class CrystalStage {
     if (this.phase !== "open") this.halo.material.opacity = 0.28 + this.charge * 0.08;
     for (const [i, r] of this.rings.entries()) {
       r.rotation.z += dt * (i ? -0.12 : 0.18) * (this.opts.reduced ? 0.2 : 1);
-      (r.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(2.2 + this.charge * 0.8);
+      const rm = r.material as THREE.MeshBasicMaterial;
+      rm.color.copy(hot).multiplyScalar(2.2 + this.charge * 0.8);
+      // Fades back while the reel is up, so its lines don't run through the reel.
+      const reelUp = this.phase === "charging" || this.phase === "landing" || this.phase === "release";
+      rm.opacity += ((reelUp ? 0.12 : 0.85) - rm.opacity) * ease(4);
     }
     if (this.phase !== "open")
       for (const mo of this.moons) {
@@ -602,8 +627,9 @@ export class CrystalStage {
     // Camera: gentle drift, plus shake
     this.shake *= Math.exp(-dt * (this.phase === "release" ? 0.5 : 6));
     const sh = this.opts.reduced ? 0 : this.shake;
-    this.camera.position.set(Math.sin(t * 0.25) * 0.25 + (Math.random() - 0.5) * sh, (this.opts.compact ? 1.9 : 0.35) + (Math.random() - 0.5) * sh, this.dist);
-    this.camera.lookAt(0, this.opts.compact ? 1.75 : 0, 0);
+    this.camera.position.set(Math.sin(t * 0.25) * 0.25 + (Math.random() - 0.5) * sh, (this.opts.compact ? 1.9 : 1.05) + (Math.random() - 0.5) * sh, this.dist);
+    // Look a little above the gem so it sits lower, under the title.
+    this.camera.lookAt(0, this.opts.compact ? 1.75 : 0.7, 0);
 
     this.composer.render();
   };
