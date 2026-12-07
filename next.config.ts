@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
      and query strings. */
   async redirects() {
     return [
+      // The crystal event moved here (Andre 2026-12-07). Query strings (?t= crystal, ?g= gift) carry over.
+      { source: "/crystals", destination: "/12-days-of-crystals", permanent: true },
       {
         source: "/roster",
         destination: "/line-up",

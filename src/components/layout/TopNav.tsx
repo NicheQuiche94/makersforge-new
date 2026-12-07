@@ -57,7 +57,7 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
     return () => clearInterval(id);
   }, []);
   const path = usePathname();
-  const crystals = now !== null && now < Date.parse(EVENT.end) && path !== "/crystals";
+  const crystals = now !== null && now < Date.parse(EVENT.end) && path !== "/12-days-of-crystals";
   const untilStart = now === null ? 0 : Date.parse(EVENT.start) - now;
   const clock =
     untilStart > 0
@@ -114,7 +114,7 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
           </Link>
         </div>
         {crystals && (
-          <Link href="/crystals" className={styles.eventPill} aria-label={`The 12 Days of Crystals, ${untilStart > 0 ? "opens in " + clock : "live now"}`}>
+          <Link href="/12-days-of-crystals" className={styles.eventPill} aria-label={`The 12 Days of Crystals, ${untilStart > 0 ? "opens in " + clock : "live now"}`}>
             <span className={styles.eventText}>12 DAYS OF CRYSTALS</span>
             <span className={styles.eventClock}>{clock}</span>
           </Link>
