@@ -49,7 +49,8 @@ export const FIELDS = {
 export type Field = keyof typeof FIELDS;
 export type Application = Partial<Record<Field, string>>;
 
-export const MAX_CV_BYTES = 5 * 1024 * 1024;
+/** 4MB: Vercel refuses requests over 4.5MB before our code runs, and the CV travels with the rest of the form (2026-12-07 bug: 4.5–5MB CVs failed silently). */
+export const MAX_CV_BYTES = 4 * 1024 * 1024;
 
 /** Labels for the email Andre gets, in the order of the form. */
 export const LABELS: Record<Field, string> = {

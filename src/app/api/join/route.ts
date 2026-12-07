@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   const cv = form.get("cv");
   let attachment: { filename: string; content: Buffer } | null = null;
   if (cv && typeof cv === "object" && "size" in cv && cv.size > 0) {
-    if (cv.size > MAX_CV_BYTES) return Response.json({ error: "Your CV needs to be under 5MB." }, { status: 400 });
+    if (cv.size > MAX_CV_BYTES) return Response.json({ error: "Your CV needs to be under 4MB. You can also email it to andre@makersforge.gg." }, { status: 400 });
     attachment = { filename: (cv as File).name || "cv.pdf", content: Buffer.from(await (cv as File).arrayBuffer()) };
   }
 

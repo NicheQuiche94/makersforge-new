@@ -124,16 +124,24 @@ export function JoinForm() {
     for (const [k, label] of [["discipline", "your discipline"], ["seniority", "your seniority"], ["openTo", "what you're open to"], ["availability", "your availability"]] as const)
       if (!v[k]) return setErr(`Please choose ${label}.`);
     if (v.consent !== "yes") return setErr("Please tick the box at the bottom so we can store your details.");
-    if (cv && cv.size > MAX_CV_BYTES) return setErr("Your CV needs to be under 5MB.");
+    if (cv && cv.size > MAX_CV_BYTES) return setErr("Your CV needs to be under 4MB. You can also email it to andre@makersforge.gg.");
     setState("sending");
     const fd = new FormData();
     for (const [k, x] of Object.entries(v)) for (const part of x.split("|")) if (part) fd.append(k, part);
     if (cv) fd.append("cv", cv);
     fd.append("website", (document.getElementById("website") as HTMLInputElement | null)?.value || "");
-    const r = await fetch("/api/join", { method: "POST", body: fd }).then((x) => x.json()).catch(() => null);
+    // Read the status too: a request that's too big never reaches our code and comes back as a non-JSON 413.
+    const res = await fetch("/api/join", { method: "POST", body: fd }).catch(() => null);
+    const r = res ? await res.json().catch(() => null) : null;
     if (!r?.ok) {
       setState("");
-      return setErr(r?.error || "That didn't go through. Please try again.");
+      const why =
+        res?.status === 413
+          ? "Your CV is too big to send. Please use a file under 4MB, or email it to andre@makersforge.gg."
+          : r?.error || "That didn't go through. Please try again, or email andre@makersforge.gg and we'll sort it.";
+      // So a failed attempt shows up in analytics with its reason (2026-12-07: one failed with no trace).
+      track("talent_apply_failed", { status: res?.status ?? 0, reason: why.slice(0, 120), cv_kb: cv ? Math.round(cv.size / 1024) : 0 });
+      return setErr(why);
     }
     track("talent_applied", { discipline: v.discipline || "" });
     try {
@@ -221,7 +229,7 @@ export function JoinForm() {
               <Q label="Portfolio or website" optional>
                 <input type="url" placeholder="https://" {...field("portfolio")} />
               </Q>
-              <Q label="Your CV" optional hint="PDF or Word, up to 5MB">
+              <Q label="Your CV" optional hint="PDF or Word, up to 4MB">
                 <input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setCv(e.target.files?.[0] ?? null)} className={s.file} />
               </Q>
             </div>
