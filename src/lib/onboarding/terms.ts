@@ -16,7 +16,7 @@ export type TermsInput = {
   client: string;
   clientNumber: string;
   clientAddress: string;
-  discount?: { pct: number; code: string }; // Christmas gift code (lib/compareGifts)
+  discount?: { pct?: number; gbp?: number; code: string }; // gift code % or crystal £ (lib/compareGifts)
   tiers?: import("@/lib/tier").Tier[]; // one per role (Team / Senior / Executive)
   currency?: import("@/lib/currency").Currency; // fees written in this currency
 };

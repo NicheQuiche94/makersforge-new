@@ -12,6 +12,7 @@
 import { createHmac, randomInt } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { activePromo, type Drop, type Promo } from "@/lib/promos";
+import { checkCrystalCode, claimCrystalCode, isCrystalCode } from "@/lib/crystals";
 
 const VALID_MS = 24 * 60 * 60 * 1000;
 
@@ -40,13 +41,19 @@ export async function slotsLeft(db: SupabaseClient, promo = activePromo()) {
   return Math.max(0, promo.special.cap - (count ?? 0));
 }
 
-export type CodeCheck = { ok: true; pct: number; code: string; expiresAt: string; lid: string; special: boolean } | { ok: false; error: string };
+/** pct: gift box % off. gbp: a crystal reward, a fixed £ off (pct is 0 then). */
+export type CodeCheck = { ok: true; pct: number; gbp?: number; code: string; expiresAt: string; lid: string; special: boolean } | { ok: false; error: string };
 
 /** The demo code a local preview's gift box gives out (never valid on the live site). */
 export const demoCode = (prefix: string) => `${prefix}10-DEMO1`;
 
 export async function checkCode(db: SupabaseClient, raw: string): Promise<CodeCheck> {
   const code = String(raw || "").trim().toUpperCase();
+  // Crystal event rewards (lib/crystals) run on their own table and dates.
+  if (isCrystalCode(code)) {
+    const c = await checkCrystalCode(db, code);
+    return c.ok ? { ok: true, pct: 0, gbp: c.gbp, code, expiresAt: c.expiresAt, lid: "", special: false } : c;
+  }
   const promo = activePromo();
   if (promo && process.env.VERCEL_ENV !== "production" && code === demoCode(promo.codePrefix)) {
     return { ok: true, pct: 10, code, expiresAt: new Date(Date.now() + VALID_MS).toISOString(), lid: "0000000000", special: true };
@@ -66,6 +73,7 @@ export async function checkCode(db: SupabaseClient, raw: string): Promise<CodeCh
 
 /** Mark a code used by a booking. False if someone used it a moment earlier. */
 export async function claimCode(db: SupabaseClient, code: string, bookingId: string) {
+  if (isCrystalCode(code)) return claimCrystalCode(db, code, bookingId);
   const { data } = await db
     .from("compare_requests")
     .update({ gift_used_at: new Date().toISOString(), booking_id: bookingId })

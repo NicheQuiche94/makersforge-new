@@ -36,7 +36,7 @@ export type TermsVars = {
   /** No longer used: search weeks cancel free (2026-11-25). Kept optional so older callers still type-check. */
   cancelHours?: number;
   guarantee?: boolean; // Andre's replacement guarantee, off unless negotiated
-  discount?: { pct: number; code: string }; // a Christmas gift code, off the first Engagement's Fee
+  discount?: { pct?: number; gbp?: number; code: string }; // a gift code (% off) or crystal reward (£ off), off the first Engagement's Fee
   tiers?: Tier[]; // one per role, from the briefs (generalist / specialist)
 };
 
@@ -55,7 +55,7 @@ export function buildTerms(v: TermsVars): { parties: Clause[]; sections: Section
   const batch = v.variant === "batch";
   const L = priceList(v.currency ?? "GBP");
   const gbp = L.fmt;
-  const steps = tiers.map((t, i) => L.fee(t, batch ? i : 0, { batch, retained, discountPct: i === 0 ? v.discount?.pct : 0 }));
+  const steps = tiers.map((t, i) => L.fee(t, batch ? i : 0, { batch, retained, discountPct: i === 0 ? v.discount?.pct : 0, discountAmt: i === 0 && v.discount?.gbp ? L.convert(v.discount.gbp, 100) : 0 }));
   const retainer = Math.round(steps.reduce((a, b) => a + b, 0) / 3 / 100) * 100;
   const ORD = ["first", "second", "third", "fourth", "fifth"];
 
@@ -175,7 +175,15 @@ export function buildTerms(v: TermsVars): { parties: Clause[]; sections: Section
     note: "Confirmed: you absorb VAT, so a UK client still sees the flat fee.",
   };
 
-  const discountClauses: Clause[] = v.discount
+  const discountClauses: Clause[] = v.discount?.gbp
+    ? [
+        {
+          text: `The Fee for the first Engagement is reduced by ${gbp(L.convert(v.discount.gbp, 100))}, and never below zero (crystal reward ${v.discount.code}).`,
+          kind: "new",
+          note: "Crystal event reward, applied automatically.",
+        },
+      ]
+    : v.discount
     ? [
         {
           text: v.variant === "contract"

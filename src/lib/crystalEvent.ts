@@ -1,0 +1,41 @@
+/**
+ * Crystal event config that the browser can see too (dates, the drop table,
+ * the colour of each reward). The server side is lib/crystals.
+ */
+export const EVENT = {
+  id: "xmas26",
+  /** Opens 12 Dec, last day 23 Dec (UK time). */
+  start: "2026-12-12T00:00:00Z",
+  end: "2026-12-24T00:00:00Z",
+  /** A reward can be booked with until this day. */
+  useBy: "2027-02-28",
+  /** Each opened gift adds this to the gifter's reward. */
+  powerUp: 500,
+  powerUpCap: 1500,
+  giftsEach: 1,
+};
+
+/** Odds per 1,000 opens and the event caps (a capped prize falls to the next one down). */
+export const DROPS: { gbp: number; per1000: number; cap?: number }[] = [
+  { gbp: 1000, per1000: 350 },
+  { gbp: 2000, per1000: 250 },
+  { gbp: 3000, per1000: 150 },
+  { gbp: 4000, per1000: 100 },
+  { gbp: 5000, per1000: 70 },
+  { gbp: 6000, per1000: 40 },
+  { gbp: 7000, per1000: 20, cap: 8 },
+  { gbp: 8000, per1000: 10, cap: 5 },
+  { gbp: 9000, per1000: 6, cap: 3 },
+  { gbp: 10000, per1000: 4, cap: 2 },
+];
+
+/** Reward colours, brightest for the rarest: ember, gold, green, blue, violet (the brand tones). */
+export function rarity(gbp: number): { glow: string; deep: string } {
+  if (gbp >= 9000) return { glow: "#c4a5ff", deep: "#8b5cf6" };
+  if (gbp >= 7000) return { glow: "#7fb2ff", deep: "#3b82f6" };
+  if (gbp >= 5000) return { glow: "#6ee79a", deep: "#22c55e" };
+  if (gbp >= 3000) return { glow: "#ffd25c", deep: "#f5b300" };
+  return { glow: "#ffad66", deep: "#ff5d00" };
+}
+
+export const gbpText = (n: number) => `£${n.toLocaleString("en-GB")}`;

@@ -1,0 +1,632 @@
+/**
+ * The crystal, in three.js (Andre 2026-12-07). Our own faceted hex crystal
+ * (the MakersForge hexagon, drawn out into a gem) in heat and spectrum
+ * colours, on a deep heat-glow stage.
+ *
+ *   idle      floats and turns, embers rise, a glowing heart inside the glass
+ *   tap()     each tap cracks it a little more: punch, shake, a burst of sparks
+ *   release() the heart turns the reward's colour, it spins up, then shatters:
+ *             shards, a spark burst, a hex shockwave, a flash
+ *   opened()  straight to the after-state (a returning visitor)
+ *
+ * Reduced motion: no shake or spin, release() fades straight to the after-state.
+ */
+import * as THREE from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { Line2 } from "three/examples/jsm/lines/Line2.js";
+import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
+
+type Opts = { reduced?: boolean; onFlash?: () => void; compact?: boolean };
+type Shard = { obj: THREE.Object3D; v: THREE.Vector3; w: THREE.Vector3 };
+
+/** The gem's profile, turned through six steps: a hex prism drawn to a point at both ends. */
+const PROFILE: [number, number][] = [
+  [0, -1.72],
+  [0.62, -0.92],
+  [0.8, 0.42],
+  [0.56, 1.1],
+  [0, 1.92],
+];
+const WARM = new THREE.Color("#ffb347");
+
+function glowTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, "rgba(255,255,255,1)");
+  r.addColorStop(0.25, "rgba(255,255,255,0.55)");
+  r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function stageTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const g = c.getContext("2d")!;
+  const r = g.createRadialGradient(256, 230, 10, 256, 256, 360);
+  r.addColorStop(0, "#b83600");
+  r.addColorStop(0.45, "#6e1c00");
+  r.addColorStop(1, "#2a0a00");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 512, 512);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** A thin prism from one face of the gem, so shards have some depth. */
+function prism(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, depth: number) {
+  const centre = a.clone().add(b).add(c).divideScalar(3);
+  const n = new THREE.Triangle(a, b, c).getNormal(new THREE.Vector3()).multiplyScalar(-depth);
+  const [A, B, C] = [a, b, c].map((p) => p.clone().sub(centre));
+  const [D, E, F] = [A, B, C].map((p) => p.clone().add(n).multiplyScalar(0.7));
+  const tri = [A, B, C, F, E, D, A, D, E, A, E, B, B, E, F, B, F, C, C, F, D, C, D, A];
+  const g = new THREE.BufferGeometry().setFromPoints(tri);
+  g.computeVertexNormals();
+  return { g, centre };
+}
+
+export class CrystalStage {
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+  private composer: EffectComposer;
+  private bloom: UnrealBloomPass;
+  private clock = new THREE.Clock();
+  private glow = glowTexture();
+  private disposables: { dispose: () => void }[] = [];
+
+  private gem = new THREE.Group();
+  private crystal: THREE.Mesh;
+  private edges: LineSegments2;
+  private edgeMat: LineMaterial;
+  private core: THREE.Mesh;
+  private coreLight: THREE.PointLight;
+  private halo: THREE.Sprite;
+  private rings: THREE.Mesh[] = [];
+  /** The standing hex frames behind the reward, after the shatter. */
+  private crown: THREE.Mesh[] = [];
+  private crownT = 0;
+  private moons: { m: THREE.Mesh; r: number; a: number; y: number; s: number }[] = [];
+  private embers: THREE.Points;
+  private emberSpeed: Float32Array;
+  private tris: THREE.Triangle[] = [];
+  private cracks: Line2[] = [];
+  private crackMat: LineMaterial;
+
+  private shards: Shard[] = [];
+  private shardMat: THREE.MeshStandardMaterial;
+  private burst: { pts: THREE.Points; vel: Float32Array; t: number } | null = null;
+  private waves: { m: THREE.Mesh; t: number; d: number }[] = [];
+
+  private tint = WARM.clone();
+  private target = WARM.clone();
+  private spin = 0.45;
+  private spinTarget = 0.45;
+  private charge = 0;
+  private chargeTarget = 0;
+  private punch = 0;
+  private punchV = 0;
+  private shake = 0;
+  private bloomBase = 0.85;
+  private flash = 0;
+  private dist = 9;
+  private taps = 0;
+  private phase: "idle" | "release" | "open" = "idle";
+  private releaseAt = 0;
+  private releaseDone: (() => void) | null = null;
+  private raf = 0;
+  private ro: ResizeObserver;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private opts: Opts = {},
+  ) {
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.75 : 2));
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.05;
+    r.outputColorSpace = THREE.SRGBColorSpace;
+
+    const pmrem = new THREE.PMREMGenerator(r);
+    const room = new RoomEnvironment();
+    this.scene.environment = pmrem.fromScene(room, 0.04).texture;
+    room.dispose();
+    pmrem.dispose();
+    const bg = stageTexture();
+    this.scene.background = bg;
+    this.disposables.push(bg, this.glow);
+
+    // Lights: warm key, a cool violet rim from behind (a hint of the spectrum)
+    const key = new THREE.DirectionalLight("#ffd2a1", 2.2);
+    key.position.set(-3, 4, 5);
+    const rim = new THREE.DirectionalLight("#9b7bff", 2.4);
+    rim.position.set(4, 1, -4);
+    const rim2 = new THREE.DirectionalLight("#3bb3ff", 1.1);
+    rim2.position.set(-4, -2, -3);
+    this.scene.add(key, rim, rim2, new THREE.AmbientLight("#ff8a4a", 0.25));
+
+    // The gem
+    const geo = new THREE.LatheGeometry(
+      PROFILE.map(([x, y]) => new THREE.Vector2(x, y)),
+      6,
+    ).toNonIndexed();
+    geo.computeVertexNormals();
+    const glass = new THREE.MeshPhysicalMaterial({
+      color: "#fff1e2",
+      metalness: 0,
+      roughness: 0.06,
+      transmission: 0.82,
+      thickness: 1.4,
+      ior: 1.7,
+      attenuationColor: new THREE.Color("#ff8a3c"),
+      attenuationDistance: 2.2,
+      iridescence: 0.9,
+      iridescenceIOR: 1.35,
+      iridescenceThicknessRange: [180, 720],
+      clearcoat: 1,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 1.8,
+      flatShading: true,
+      specularIntensity: 1,
+    });
+    this.crystal = new THREE.Mesh(geo, glass);
+    const pos = geo.getAttribute("position");
+    for (let i = 0; i < pos.count; i += 3) {
+      const t = new THREE.Triangle(
+        new THREE.Vector3().fromBufferAttribute(pos, i),
+        new THREE.Vector3().fromBufferAttribute(pos, i + 1),
+        new THREE.Vector3().fromBufferAttribute(pos, i + 2),
+      );
+      if (t.getArea() > 1e-4) this.tris.push(t);
+    }
+    const eg0 = new THREE.EdgesGeometry(geo, 1);
+    this.edgeMat = new LineMaterial({ color: 0xffffff, linewidth: 1.6, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+    this.edges = new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(eg0), this.edgeMat);
+    eg0.dispose();
+    this.disposables.push(this.edgeMat);
+    this.edges.scale.setScalar(1.012);
+    this.core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.36, 1),
+      new THREE.MeshBasicMaterial({ color: WARM.clone().multiplyScalar(4), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    this.coreLight = new THREE.PointLight(WARM, 8, 6, 1.6);
+    this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: WARM, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.halo.scale.setScalar(6.5);
+    this.halo.position.z = -1.2;
+    this.gem.add(this.crystal, this.edges, this.core, this.coreLight);
+    this.scene.add(this.halo, this.gem);
+
+    // Small gems orbiting the base
+    for (let i = 0; i < 5; i++) {
+      const m = new THREE.Mesh(geo, glass);
+      const s = 0.2 + Math.random() * 0.16;
+      m.scale.setScalar(s);
+      this.moons.push({ m, r: 1.55 + Math.random() * 0.5, a: (i / 5) * Math.PI * 2, y: -1.3 + Math.random() * 0.9, s });
+      this.scene.add(m);
+    }
+
+    // Two hex rings on the floor (the MakersForge hexagon)
+    for (const [rad, w, op] of [
+      [1.75, 0.07, 0.9],
+      [2.2, 0.035, 0.45],
+    ] as const) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(rad - w, rad, 6, 1),
+        new THREE.MeshBasicMaterial({ color: WARM.clone().multiplyScalar(2.5), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = -2.05;
+      this.rings.push(ring);
+      this.scene.add(ring);
+    }
+
+    // Embers rising through the stage
+    const N = opts.compact ? 140 : 240;
+    const ep = new Float32Array(N * 3);
+    const ec = new Float32Array(N * 3);
+    this.emberSpeed = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const rr = 0.8 + Math.random() * 3.6;
+      ep.set([Math.cos(a) * rr, -3 + Math.random() * 6.5, Math.sin(a) * rr - 0.5], i * 3);
+      const c = WARM.clone().lerp(new THREE.Color("#ff5d00"), Math.random()).multiplyScalar(1.6);
+      ec.set([c.r, c.g, c.b], i * 3);
+      this.emberSpeed[i] = 0.15 + Math.random() * 0.45;
+    }
+    const eg = new THREE.BufferGeometry();
+    eg.setAttribute("position", new THREE.BufferAttribute(ep, 3));
+    eg.setAttribute("color", new THREE.BufferAttribute(ec, 3));
+    this.embers = new THREE.Points(eg, new THREE.PointsMaterial({ size: 0.11, map: this.glow, vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.scene.add(this.embers);
+
+    this.crackMat = new LineMaterial({ color: 0xffffff, linewidth: 2.6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    this.crackMat.color.copy(WARM).multiplyScalar(3);
+    this.shardMat = new THREE.MeshStandardMaterial({ color: "#fff1e2", emissive: WARM, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.2, flatShading: true, transparent: true, side: THREE.DoubleSide });
+    this.disposables.push(this.crackMat, this.shardMat, glass, geo);
+
+    // Post: bloom makes the light feel hot
+    this.composer = new EffectComposer(r);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), this.bloomBase, 0.55, 0.72);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(canvas.parentElement ?? canvas);
+    this.resize();
+    if (opts.reduced) this.spin = this.spinTarget = 0.12;
+    this.loop();
+  }
+
+  private resize() {
+    const el = this.canvas.parentElement ?? this.canvas;
+    const w = Math.max(1, el.clientWidth);
+    const h = Math.max(1, el.clientHeight);
+    this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    this.camera.aspect = w / h;
+    // Fit the gem and its moons: by height on wide screens, by width on phones.
+    const visH = Math.max(this.opts.compact ? 9.6 : 6.6, (this.opts.compact ? 5.6 : 4.4) / this.camera.aspect);
+    this.dist = visH / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    this.camera.updateProjectionMatrix();
+    const px = this.renderer.getPixelRatio();
+    this.crackMat.resolution.set(w * px, h * px);
+    this.edgeMat.resolution.set(w * px, h * px);
+  }
+
+  /** A point on the gem's surface in the direction dir (local space), and its face normal. */
+  private surface(dir: THREE.Vector3) {
+    const ray = new THREE.Ray(dir.clone().multiplyScalar(5), dir.clone().negate());
+    const hit = new THREE.Vector3();
+    let best: { p: THREE.Vector3; n: THREE.Vector3; d: number } | null = null;
+    for (const t of this.tris) {
+      if (ray.intersectTriangle(t.a, t.b, t.c, false, hit)) {
+        const d = hit.distanceTo(ray.origin);
+        if (!best || d < best.d) best = { p: hit.clone(), n: t.getNormal(new THREE.Vector3()), d };
+      }
+    }
+    return best;
+  }
+
+  private addCrack(len = 8) {
+    let dir = new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.5) * 1.4, Math.random() - 0.5).normalize();
+    const pts: number[] = [];
+    for (let i = 0; i < len; i++) {
+      const s = this.surface(dir);
+      if (s) {
+        const p = s.p.add(s.n.multiplyScalar(0.014));
+        pts.push(p.x, p.y, p.z);
+      }
+      dir = dir.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.32)).normalize();
+    }
+    if (pts.length < 6) return;
+    const g = new LineGeometry();
+    g.setPositions(pts);
+    const line = new Line2(g, this.crackMat);
+    line.computeLineDistances();
+    this.cracks.push(line);
+    this.crystal.add(line);
+    this.disposables.push(g);
+  }
+
+  private sparks(n: number, speed: number, color: THREE.Color, life = 1.4) {
+    const pos = new Float32Array(n * 3);
+    const col = new Float32Array(n * 3);
+    const vel = new Float32Array(n * 3);
+    const origin = new THREE.Vector3();
+    this.gem.getWorldPosition(origin);
+    const white = new THREE.Color(3, 3, 3);
+    for (let i = 0; i < n; i++) {
+      const v = new THREE.Vector3().randomDirection().multiplyScalar(speed * (0.35 + Math.random()));
+      pos.set([origin.x, origin.y, origin.z], i * 3);
+      vel.set([v.x, v.y, v.z], i * 3);
+      const c = color.clone().multiplyScalar(2.6).lerp(white, Math.random() * 0.5);
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.16, map: this.glow, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.scene.add(pts);
+    if (this.burst) this.dropBurst();
+    this.burst = { pts, vel, t: life };
+  }
+
+  private dropBurst() {
+    if (!this.burst) return;
+    this.scene.remove(this.burst.pts);
+    this.burst.pts.geometry.dispose();
+    (this.burst.pts.material as THREE.Material).dispose();
+    this.burst = null;
+  }
+
+  private wave(color: THREE.Color, delay = 0, hex = true) {
+    const m = new THREE.Mesh(
+      new THREE.RingGeometry(0.9, 1, hex ? 6 : 48, 1),
+      new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    m.position.copy(this.gem.position);
+    m.rotation.z = Math.PI / 6;
+    this.scene.add(m);
+    this.waves.push({ m, t: 0, d: delay });
+  }
+
+  /** One tap on the crystal. Returns how many taps so far. */
+  tap() {
+    if (this.phase !== "idle") return this.taps;
+    this.taps++;
+    if (navigator.vibrate) navigator.vibrate(18 + this.taps * 8);
+    if (this.opts.reduced) return this.taps;
+    this.punchV += 2.6;
+    this.shake = 0.08 + this.taps * 0.05;
+    this.chargeTarget = Math.min(1, this.taps * 0.34);
+    this.spinTarget = 0.45 + this.taps * 0.9;
+    for (let i = 0; i < 2 + this.taps; i++) this.addCrack(6 + this.taps * 2);
+    this.sparks(40 + this.taps * 30, 2 + this.taps, this.tint, 0.9);
+    this.bloom.strength = this.bloomBase + 0.25;
+    return this.taps;
+  }
+
+  /** The reveal: the heart takes the reward's colour, spins up and the gem shatters. Resolves on the shatter. */
+  release(color: string) {
+    const c = new THREE.Color(color);
+    return new Promise<void>((done) => {
+      this.target.copy(c);
+      if (this.opts.reduced) {
+        this.tint.copy(c);
+        this.shatter(true);
+        done();
+        return;
+      }
+      this.phase = "release";
+      this.releaseAt = this.clock.elapsedTime;
+      this.releaseDone = done;
+      this.spinTarget = 11;
+      this.chargeTarget = 1.3;
+    });
+  }
+
+  /** Straight to the after-state, for a crystal that's already open. */
+  opened(color: string) {
+    this.target.set(color);
+    this.tint.set(color);
+    this.shatter(true);
+  }
+
+  private shatter(quiet = false) {
+    this.phase = "open";
+    const c = this.tint.clone();
+    this.gem.updateMatrixWorld(true);
+    this.gem.visible = false;
+    for (const m of this.moons) m.m.visible = false;
+    this.halo.material.opacity = 0.35;
+    for (const [i, [rad, w, op]] of ([[1.65, 0.055, 1], [1.95, 0.022, 0.55], [1.35, 0.018, 0.5]] as const).entries()) {
+      const m = new THREE.Mesh(
+        new THREE.RingGeometry(rad - w, rad, 6, 1),
+        new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(2.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      m.position.set(0, 0.1, -0.4);
+      m.rotation.z = Math.PI / 6 + i * 0.3;
+      m.userData.op = op;
+      this.crown.push(m);
+      this.scene.add(m);
+    }
+    this.crownT = quiet ? 1 : 0;
+    this.spin = this.spinTarget = 0.25;
+    this.charge = this.chargeTarget = 0;
+    if (quiet) return;
+
+    this.shardMat.emissive.copy(c);
+    this.shardMat.opacity = 1;
+    const q = new THREE.Quaternion();
+    this.gem.getWorldQuaternion(q);
+    for (const t of this.tris) {
+      const { g, centre } = prism(t.a, t.b, t.c, 0.16);
+      const m = new THREE.Mesh(g, this.shardMat);
+      m.position.copy(centre).applyMatrix4(this.gem.matrixWorld);
+      m.quaternion.copy(q);
+      const out = centre.clone().applyQuaternion(q).normalize();
+      out.z += 0.6;
+      this.scene.add(m);
+      this.shards.push({ obj: m, v: out.normalize().multiplyScalar(3 + Math.random() * 4.5), w: new THREE.Vector3().randomDirection().multiplyScalar(4 + Math.random() * 8) });
+    }
+    for (let i = 0; i < 36; i++) {
+      const m = new THREE.Mesh(new THREE.TetrahedronGeometry(0.05 + Math.random() * 0.12), this.shardMat);
+      m.position.copy(this.gem.position);
+      this.scene.add(m);
+      const v = new THREE.Vector3().randomDirection();
+      v.z = Math.abs(v.z);
+      this.shards.push({ obj: m, v: v.multiplyScalar(4 + Math.random() * 7), w: new THREE.Vector3().randomDirection().multiplyScalar(10) });
+    }
+    for (const mo of this.moons) {
+      const out = mo.m.position.clone().normalize();
+      this.shards.push({ obj: mo.m, v: out.multiplyScalar(5 + Math.random() * 3), w: new THREE.Vector3().randomDirection().multiplyScalar(6) });
+      mo.m.visible = true;
+    }
+    this.sparks(this.opts.compact ? 380 : 720, 9, c, 2.4);
+    this.wave(c, 0);
+    this.wave(c, 0.12, false);
+    this.wave(c, 0.26);
+    this.flash = 1;
+    this.bloom.strength = 2.6;
+    this.shake = 0.35;
+    this.opts.onFlash?.();
+    if (navigator.vibrate) navigator.vibrate([30, 40, 80]);
+  }
+
+  private loop = () => {
+    this.raf = requestAnimationFrame(this.loop);
+    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const t = this.clock.elapsedTime;
+    const ease = (k: number) => 1 - Math.exp(-dt * k);
+
+    if (this.phase === "release") {
+      const p = t - this.releaseAt;
+      this.shake = 0.04 + p * 0.12;
+      if (Math.random() < dt * 12) this.addCrack(10);
+      if (p > 1.35) {
+        this.shatter();
+        this.releaseDone?.();
+        this.releaseDone = null;
+      }
+    }
+
+    this.tint.lerp(this.target, ease(this.phase === "release" ? 2.2 : 4));
+    this.spin += (this.spinTarget - this.spin) * ease(2.5);
+    this.charge += (this.chargeTarget - this.charge) * ease(5);
+    if (this.phase === "idle") {
+      this.spinTarget += (0.45 + this.taps * 0.3 - this.spinTarget) * ease(0.8);
+    }
+
+    // The gem: float, turn, punch on a spring
+    this.punchV += (-this.punch * 140 - this.punchV * 10) * dt;
+    this.punch += this.punchV * dt;
+    this.gem.position.y = this.opts.reduced ? 0.1 : 0.1 + Math.sin(t * 1.1) * 0.09;
+    this.gem.rotation.y += this.spin * dt;
+    this.gem.rotation.z = this.opts.reduced ? 0 : Math.sin(t * 0.7) * 0.05;
+    this.gem.scale.setScalar(1 + this.punch * 0.06 + this.charge * 0.04);
+
+    const hot = this.tint.clone();
+    const pulse = 1 + Math.sin(t * 3.2) * 0.06;
+    this.core.scale.setScalar((1 + this.charge * 0.55) * pulse);
+    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(2.6 + this.charge * 1.4);
+    this.coreLight.color.copy(hot);
+    this.coreLight.intensity = (6 + this.charge * 6) * pulse;
+    this.edgeMat.color.copy(hot).multiplyScalar(1.5 + this.charge * 1.1);
+    this.crackMat.color.copy(hot).multiplyScalar(2.6 + this.charge * 1.6);
+    this.halo.material.color.copy(hot);
+    if (this.phase !== "open") this.halo.material.opacity = 0.4 + this.charge * 0.18;
+    for (const [i, r] of this.rings.entries()) {
+      r.rotation.z += dt * (i ? -0.12 : 0.18) * (this.opts.reduced ? 0.2 : 1);
+      (r.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(2.2 + this.charge * 0.8);
+    }
+    if (this.phase !== "open")
+      for (const mo of this.moons) {
+        mo.a += dt * (0.35 + this.spin * 0.08);
+        mo.m.position.set(Math.cos(mo.a) * mo.r, mo.y + Math.sin(t * 1.3 + mo.a) * 0.12, Math.sin(mo.a) * mo.r - 0.2);
+        mo.m.rotation.y += dt * 0.8;
+        mo.m.rotation.z = 0.35;
+      }
+
+    // The reward's frame: grows in, then turns slowly
+    if (this.crown.length) {
+      this.crownT = Math.min(1, this.crownT + dt * 1.2);
+      const k = 1 - Math.pow(1 - this.crownT, 3);
+      for (const [i, m] of this.crown.entries()) {
+        m.scale.setScalar(0.4 + k * 0.6 + Math.sin(t * 1.4 + i) * 0.012);
+        m.rotation.z += dt * (i % 2 ? -0.1 : 0.14) * (this.opts.reduced ? 0.2 : 1);
+        (m.material as THREE.MeshBasicMaterial).opacity = k * m.userData.op;
+        (m.material as THREE.MeshBasicMaterial).color.copy(this.tint).multiplyScalar(2.6);
+      }
+    }
+
+    // Embers
+    const ep = this.embers.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const ec = this.embers.geometry.getAttribute("color") as THREE.BufferAttribute;
+    const lift = this.opts.reduced ? 0.2 : 1 + this.charge * 1.5;
+    for (let i = 0; i < ep.count; i++) {
+      let y = ep.getY(i) + this.emberSpeed[i] * dt * lift;
+      if (y > 3.8) y = -3.2;
+      ep.setY(i, y);
+      ep.setX(i, ep.getX(i) + Math.sin(t * 0.8 + i) * dt * 0.05);
+    }
+    ep.needsUpdate = true;
+    if (this.phase === "open" && (t * 10) % 1 < dt * 10) {
+      const c = this.tint.clone().multiplyScalar(1.7);
+      for (let i = 0; i < ec.count; i++) if (Math.random() < 0.05) ec.setXYZ(i, c.r, c.g, c.b);
+      ec.needsUpdate = true;
+    }
+
+    // Sparks
+    if (this.burst) {
+      const b = this.burst;
+      b.t -= dt;
+      const p = b.pts.geometry.getAttribute("position") as THREE.BufferAttribute;
+      const drag = Math.exp(-dt * 2.4);
+      for (let i = 0; i < p.count; i++) {
+        b.vel[i * 3] *= drag;
+        b.vel[i * 3 + 1] = b.vel[i * 3 + 1] * drag - dt * 1.4;
+        b.vel[i * 3 + 2] *= drag;
+        p.setXYZ(i, p.getX(i) + b.vel[i * 3] * dt, p.getY(i) + b.vel[i * 3 + 1] * dt, p.getZ(i) + b.vel[i * 3 + 2] * dt);
+      }
+      p.needsUpdate = true;
+      (b.pts.material as THREE.PointsMaterial).opacity = Math.max(0, Math.min(1, b.t / 0.8));
+      if (b.t <= 0) this.dropBurst();
+    }
+
+    // Shards
+    if (this.shards.length) {
+      for (const s of this.shards) {
+        s.v.multiplyScalar(Math.exp(-dt * 1.1));
+        s.v.y -= dt * 3.2;
+        s.obj.position.addScaledVector(s.v, dt);
+        s.obj.rotation.x += s.w.x * dt;
+        s.obj.rotation.y += s.w.y * dt;
+        s.obj.rotation.z += s.w.z * dt;
+      }
+      this.shardMat.opacity = Math.max(0, this.shardMat.opacity - dt * 0.55);
+      if (this.shardMat.opacity <= 0) {
+        for (const s of this.shards) this.scene.remove(s.obj);
+        this.shards = [];
+      }
+    }
+
+    // Shockwaves
+    for (const w of this.waves) {
+      w.d -= dt;
+      if (w.d > 0) continue;
+      w.t += dt;
+      const k = w.t / 1.1;
+      w.m.scale.setScalar(1 + k * 9);
+      (w.m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - k) * 0.9;
+    }
+    this.waves = this.waves.filter((w) => {
+      if (w.t < 1.1) return true;
+      this.scene.remove(w.m);
+      w.m.geometry.dispose();
+      (w.m.material as THREE.Material).dispose();
+      return false;
+    });
+
+    this.bloom.strength += (this.bloomBase + this.charge * 0.22 - this.bloom.strength) * ease(2.2);
+    this.flash = Math.max(0, this.flash - dt * 2);
+
+    // Camera: gentle drift, plus shake
+    this.shake *= Math.exp(-dt * (this.phase === "release" ? 0.5 : 6));
+    const sh = this.opts.reduced ? 0 : this.shake;
+    this.camera.position.set(Math.sin(t * 0.25) * 0.25 + (Math.random() - 0.5) * sh, (this.opts.compact ? 1.9 : 0.35) + (Math.random() - 0.5) * sh, this.dist);
+    this.camera.lookAt(0, this.opts.compact ? 1.75 : 0, 0);
+
+    this.composer.render();
+  };
+
+  dispose() {
+    cancelAnimationFrame(this.raf);
+    this.ro.disconnect();
+    this.dropBurst();
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) m.geometry.dispose();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
+      else mat?.dispose();
+    });
+    this.disposables.forEach((d) => d.dispose());
+    this.scene.environment?.dispose();
+    this.composer.dispose();
+    this.renderer.dispose();
+  }
+}

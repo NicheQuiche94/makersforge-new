@@ -240,7 +240,8 @@ export type PriceList = {
   fmtK: (n: number) => string;
   /** A pound amount in this currency, rounded to unit (1,000 for list prices, 100 for small fees). */
   convert: (gbpAmount: number, unit: number) => number;
-  fee: (tier: Tier, position?: number, o?: { batch?: boolean; retained?: boolean; discountPct?: number }) => number;
+  /** discountAmt: a fixed amount in this currency off after the floor (crystal rewards), never below 0. */
+  fee: (tier: Tier, position?: number, o?: { batch?: boolean; retained?: boolean; discountPct?: number; discountAmt?: number }) => number;
   feesFor: (tiers: Tier[], batch: boolean, retained?: boolean) => number[];
   ladder: (tier: Tier, retained?: boolean) => number[];
   base: Record<Tier, number>;
@@ -267,7 +268,8 @@ export function priceList(cur: Currency = "GBP"): PriceList {
     let f = base[tier] - (o.batch && tier !== "executive" ? step * position : 0);
     if (position === 0 && o.discountPct) f *= 1 - o.discountPct / 100;
     if (o.retained) f *= 1 - RETAINED_OFF;
-    return Math.max(floor, Math.round(f));
+    const floored = Math.max(floor, Math.round(f));
+    return position === 0 && o.discountAmt ? Math.max(0, floored - o.discountAmt) : floored;
   };
   return {
     cur,

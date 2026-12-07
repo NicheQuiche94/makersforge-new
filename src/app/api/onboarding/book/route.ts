@@ -64,12 +64,13 @@ export async function POST(req: Request) {
   // A Christmas gift code (from /compare): checked here, never trusted from the browser.
   const gift = d.code ? await checkCode(createAdminClient(), String(d.code)) : null;
   if (gift && !gift.ok) return bad(`${gift.error} Remove the code from the link to book without it.`, 409);
-  const discount = gift?.ok ? { pct: gift.pct, code: gift.code } : undefined;
+  const discount = gift?.ok ? { pct: gift.pct, gbp: gift.gbp, code: gift.code } : undefined;
+  if (discount?.gbp && plan === "contract") return bad("Crystal rewards come off a permanent hire. Choose a permanent hire or a batch to use yours.", 409);
   const priority = gift?.ok && gift.special;
   // Each role's tier comes from its brief, worked out here (never trusted from the browser).
   // Their currency (the site-wide £ / € / $ choice): every amount on the booking is in it.
   const currency = isCurrency(d.currency) ? d.currency : "GBP";
-  const deal = priceDeal(plan, !!d.retained, roles, discount?.pct, tiersFromBriefs(briefs, roles), currency);
+  const deal = priceDeal(plan, !!d.retained, roles, discount ?? 0, tiersFromBriefs(briefs, roles), currency);
   const weeks = await availability();
   const slots = schedule(weeks, String(d.start), Math.max(briefs.length, 1));
   if (!slots) return bad("Sorry, those search weeks have just filled up. Please pick another week.", 409);
@@ -146,8 +147,9 @@ export async function POST(req: Request) {
   const ref = booking!.ref as string;
   if (discount) {
     await claimCode(db, discount.code, bookingId as string);
-    await db.from("booking_events").insert({ booking_id: bookingId, kind: "christmas_code", detail: { code: discount.code, pct: discount.pct, firstFee: deal.fees[0], priority } });
-    await toAndre(`🎁 ${you.company} booked with gift code ${discount.code} (${discount.pct}% off the first fee, now ${money(deal.fees[0], currency)}). Ref ${ref}.${priority ? " Priority search promised." : ""}`).catch(() => {});
+    await db.from("booking_events").insert({ booking_id: bookingId, kind: discount.gbp ? "crystal_code" : "christmas_code", detail: { code: discount.code, pct: discount.pct, gbp: discount.gbp, firstFee: deal.fees[0], priority } });
+    const off = discount.gbp ? `£${discount.gbp.toLocaleString("en-GB")} off` : `${discount.pct}% off`;
+    await toAndre(`${discount.gbp ? "💎" : "🎁"} ${you.company} booked with ${discount.code} (${off} the first fee, now ${money(deal.fees[0], currency)}). Ref ${ref}.${priority ? " Priority search promised." : ""}`).catch(() => {});
   }
 
   // ---- emails need these details either way
