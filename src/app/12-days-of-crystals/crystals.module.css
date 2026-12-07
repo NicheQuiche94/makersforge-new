@@ -98,7 +98,7 @@
 
 /* Arrival: both crystals side by side, a button under each (Andre 2026-12-07) */
 .off2 { visibility: hidden; }
-.choose { position: absolute; left: 0; right: 0; bottom: clamp(36px, 8vh, 72px); z-index: 1; display: grid; grid-template-columns: 1fr 1fr; justify-items: center; padding: 0 12px; }
+.choose { position: absolute; left: 0; right: 0; bottom: clamp(36px, 8vh, 72px); z-index: 1; display: grid; grid-template-columns: 1fr 1fr; justify-items: center; padding: 0 10%; } /* columns centre at 30% and 70%, under the crystals */
 @media (max-width: 700px) { .choose { bottom: 112px; } }
 .pill { padding: 15px 26px; border: 0; border-radius: 999px; background: #fff; color: #c2410c; font: inherit; font-size: 16.5px; font-weight: 800; cursor: pointer; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); white-space: nowrap; }
 .pill:hover { transform: translateY(-2px); }
@@ -131,8 +131,8 @@
 @media (min-width: 701px) { .giftPanel { left: auto; right: max(4vw, calc(50% - 560px)); top: 50%; bottom: auto; transform: translateY(-38%); animation: none; } }
 .giftForm { grid-template-columns: minmax(0, 1fr); }
 .giftForm > * { min-width: 0; }
-/* Wide screens: the crystals sit 1.75 units either side, which is 21.3vh at this camera, so the buttons line up under them */
-@media (min-width: 701px) { .choose { width: min(100%, 85.4vh); margin: 0 auto; padding: 0; } }
+/* Wide screens: the crystals sit 1.3 units either side, 15.85vh at this camera, so the buttons line up under them */
+@media (min-width: 701px) { .choose { width: min(100%, 63.4vh); margin: 0 auto; padding: 0; } }
 
 /* £ / € / $ under the reward */
 .curPick { pointer-events: auto; display: inline-flex; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(6px); }

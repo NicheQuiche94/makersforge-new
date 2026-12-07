@@ -604,7 +604,7 @@ export class CrystalStage {
     this.punchV += (-this.punch * 140 - this.punchV * 10) * dt;
     this.punch += this.punchV * dt;
     // Where each crystal sits: side by side, one centred, or one away
-    const side = Math.min(1.75, this.visW * 0.25);
+    const side = Math.min(1.3, this.visW * 0.2); // a little closer together (Andre 2026-12-07); the CSS .choose widths match this
     const small = Math.min(0.78, Math.max(0.5, this.visW * 0.15));
     const goal =
       this.layout === "choose"
