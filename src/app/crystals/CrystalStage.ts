@@ -636,9 +636,9 @@ export class CrystalStage {
     const hot = this.tint.clone();
     const pulse = 1 + Math.sin(t * 3.2) * 0.06;
     this.core.scale.setScalar((0.85 + this.charge * 0.35) * pulse);
-    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(1.3 + this.charge * 0.55);
+    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(0.8 + this.charge * 0.6);
     this.coreLight.color.copy(hot);
-    this.coreLight.intensity = (3.5 + this.charge * 2.5) * pulse;
+    this.coreLight.intensity = (2.2 + this.charge * 2.5) * pulse;
     this.crackMat.color.copy(hot).multiplyScalar(1.15 + this.charge * 0.5);
     this.halo.material.color.copy(hot);
     if (this.phase !== "open") this.halo.material.opacity = 0.28 + this.charge * 0.08;

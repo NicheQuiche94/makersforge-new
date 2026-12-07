@@ -216,7 +216,7 @@ function Reel({ api, reduced, on }: { api: React.MutableRefObject<ReelApi | null
 
 /* ---------- the page ---------- */
 
-export function CrystalsApp({ live, opensOn, preview }: { live: boolean; opensOn: string; preview: boolean }) {
+export function CrystalsApp({ live, before, startsAt, opensOn, preview }: { live: boolean; before: boolean; startsAt: string; opensOn: string; preview: boolean }) {
   const [state, setState] = useState<State | null | undefined>(undefined);
   const [error, setError] = useState("");
 
@@ -262,10 +262,13 @@ export function CrystalsApp({ live, opensOn, preview }: { live: boolean; opensOn
       </div>
     );
   if (state === undefined) return <div className={s.stage} aria-busy="true" />;
-  return <Experience initial={state} live={live} opensOn={opensOn} preview={preview} />;
+  return <Experience initial={state} live={live} before={before} startsAt={startsAt} opensOn={opensOn} preview={preview} />;
 }
 
-function Experience({ initial, live, opensOn, preview }: { initial: State | null; live: boolean; opensOn: string; preview: boolean }) {
+function Experience({ initial, live: liveProp, before: beforeProp, startsAt, opensOn, preview }: { initial: State | null; live: boolean; before: boolean; startsAt: string; opensOn: string; preview: boolean }) {
+  // Before launch: a countdown and a "tell me" box in place of the buttons. ?countdown on a preview shows it.
+  const [before] = useState(() => beforeProp || (preview && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("countdown")));
+  const live = liveProp && !before;
   const [st, setSt] = useState<State | null>(initial);
   const [phase, setPhase] = useState<"idle" | "charging" | "landing" | "revealed">(initial?.opened ? "revealed" : "idle");
   const [err, setErr] = useState("");
@@ -300,6 +303,7 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
   };
   const tap = async (e?: React.PointerEvent) => {
     if (view === "choose") {
+      if (before) return;
       // Tapping a crystal picks it: left is theirs, right is the gift.
       if (e) pick(e.clientX < window.innerWidth / 2 ? "own" : "gift");
       return;
@@ -344,15 +348,30 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
         <Stage
           onReady={onReady}
           onTap={revealed || view === "gift" ? undefined : tap}
-          label={revealed ? "Your opened crystal" : view === "choose" ? "Two crystals: your holiday crystal on the left, a gifting crystal on the right." : "Your crystal. Tap it to spin it up, and tap again to open it."}
+          label={revealed ? "Your opened crystal" : view === "choose" ? "Your holiday crystal on the left, your gifting crystals on the right." : "Your crystal. Tap it to spin it up, and tap again to open it."}
         />
         {revealed && <span className={s.burst} aria-hidden="true" />}
         {!revealed ? (
           <>
             <div className={s.stageTop}>
-              <h1 className={s.display}>{st?.giftedBy ? `A gift from ${st.giftedBy}.` : "The 12 Days of Crystals."}</h1>
+              <div className={s.titleBlock}>
+                <h1 className={s.display}>{st?.giftedBy ? `A gift from ${st.giftedBy}.` : "The 12 Days of Crystals."}</h1>
+                {view === "gift" && (
+                  <button
+                    type="button"
+                    className={s.backBtn}
+                    onClick={() => {
+                      stage.current?.choose();
+                      setView("choose");
+                    }}
+                  >
+                    ← Back
+                  </button>
+                )}
+              </div>
             </div>
-            {view === "choose" && (
+            {view === "choose" && before && <Countdown startsAt={startsAt} preview={preview} />}
+            {view === "choose" && !before && (
               <div className={s.choose}>
                 <div className={s.pick}>
                   <span>Holiday crystal</span>
@@ -361,9 +380,9 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
                   </button>
                 </div>
                 <div className={s.pick}>
-                  <span>Gifting crystal</span>
+                  <span>Gifting crystals ×{EVENT.giftsEach}</span>
                   <button type="button" className={s.pill} onClick={() => pick("gift")}>
-                    Gift it
+                    Gift them
                   </button>
                 </div>
               </div>
@@ -383,10 +402,6 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
                     stage.current?.giftSent();
                     setView("own");
                   }}
-                  onBack={() => {
-                    stage.current?.choose();
-                    setView("choose");
-                  }}
                 />
               </div>
             )}
@@ -400,11 +415,11 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
             <div className={s.reveal}>
               <p className={s.amount}>{fmt(st!.total)}</p>
               <p className={s.off}>off your next hire</p>
-              {st!.powerUp > 0 && <p className={s.boost}>Includes +{fmt(st!.powerUp)} from your gift</p>}
+              {st!.powerUp > 0 && <p className={s.boost}>Includes +{fmt(st!.powerUp)} from your gifts</p>}
               <CurrencyPick cur={cur} setCur={setCur} />
             </div>
             <a href="#next" className={`${s.down} ${st!.claimed ? "" : s.downMain}`}>
-              {st!.claimed ? (st!.giftsLeft ? "Your gift crystal" : "Your reward") : "Claim it"}
+              {st!.claimed ? (st!.giftsLeft ? "Your gifting crystals" : "Your reward") : "Claim it"}
             </a>
           </>
         )}
@@ -418,7 +433,7 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
               <GiftForm st={st} live={live} onDone={(d) => setSt((x) => ({ ...(x ?? d), ...d }))} light />
             </section>
           )}
-          {!revealed && <About />}
+          {!revealed && <PatchNotes />}
           {revealed && preview && (
             <button
               type="button"
@@ -442,43 +457,70 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
   );
 }
 
-function About() {
+/**
+ * How it works, written as game patch notes (Andre 2026-12-07): the format
+ * mobile game studios read every week, and the copy for the LinkedIn post.
+ * Draft copy, for Andre's approval.
+ */
+function PatchNotes() {
   const { fmt } = useMoney();
   return (
-    <>
-      <section className={s.block}>
-        <h2 className={s.h2c}>How it works.</h2>
-        <ol className={s.steps}>
-          <li>
-            <b>Open your crystal.</b>
-            <span>Tap it to see how much comes off your next hire.</span>
-          </li>
-          <li>
-            <b>Claim it.</b>
-            <span>Add your work email. We check your studio, then email your code.</span>
-          </li>
-          <li>
-            <b>Gift the second one.</b>
-            <span>Send it to another studio. When they claim theirs, yours goes up {fmt(EVENT.powerUp)}.</span>
-          </li>
-        </ol>
-      </section>
-      <section className={s.block}>
-        <h2 className={s.h2c}>The odds.</h2>
-        <div className={s.odds}>
-          {DROPS.map((d) => (
-            <div key={d.gbp}>
-              <Gem gbp={d.gbp} />
-              <b>{fmt(d.gbp)} off</b>
-              <span>{d.per1000 / 10}%</span>
-            </div>
-          ))}
-        </div>
-        <p className={s.small}>
-          The top prizes are limited. Once one is gone, a crystal that lands on it gives the next one down. A reward never takes a hire below zero, so £10,000 off a £9,000 hire is a free hire.
-        </p>
-      </section>
-    </>
+    <section className={s.notes} aria-labelledby="notes-title">
+      <header className={s.notesHead}>
+        <h2 id="notes-title" className={s.h2}>
+          Patch notes.
+        </h2>
+        <span>v12.12 · Live Friday 11 December, 9am UK</span>
+      </header>
+
+      <h3>New event</h3>
+      <ul>
+        <li>
+          <b>The 12 Days of Crystals.</b> Live 11 to 23 December.
+        </li>
+        <li>Every mobile game studio gets a holiday crystal. Open it to see how much comes off your next hire.</li>
+      </ul>
+
+      <h3>New items</h3>
+      <ul>
+        <li>
+          <b>Holiday crystal ×1.</b> Yours to open. It lands on a reward off your next hire.
+        </li>
+        <li>
+          <b>Gifting crystals ×3.</b> Send them to other studios by email or link. Every one they claim adds {fmt(EVENT.powerUp)} to yours, up to {fmt(EVENT.powerUpCap)}.
+        </li>
+      </ul>
+
+      <h3>Drop rates</h3>
+      <div className={s.odds}>
+        {DROPS.map((d) => (
+          <div key={d.gbp}>
+            <Gem gbp={d.gbp} />
+            <b>{fmt(d.gbp)} off</b>
+            <span>{d.per1000 / 10}%</span>
+          </div>
+        ))}
+      </div>
+
+      <h3>Balance changes</h3>
+      <ul>
+        <li>The top rewards are limited. Once one is gone, a crystal that lands on it gives the next one down.</li>
+        <li>A reward never takes a hire below zero. {fmt(10000)} off a {fmt(9000)} hire is a free hire.</li>
+        <li>One holiday crystal per studio. We check every studio before a code goes out.</li>
+        <li>Codes work on a permanent hire booked by {useBy}.</li>
+      </ul>
+
+      <h3>Bug fixes</h3>
+      <ul>
+        <li>Fixed job ads bringing in 500 applicants and nobody who fits. You get 5 who do.</li>
+        <li>Fixed hiring managers spending Christmas reading CVs.</li>
+      </ul>
+
+      <h3>Known issues</h3>
+      <ul>
+        <li>Opening a crystal may cause a sudden urge to hire.</li>
+      </ul>
+    </section>
   );
 }
 
@@ -563,14 +605,12 @@ function GiftForm({
   live,
   onDone,
   onOpenYours,
-  onBack,
   light,
 }: {
   st: State | null;
   live: boolean;
   onDone: (d: State) => void;
   onOpenYours?: () => void;
-  onBack?: () => void;
   light?: boolean;
 }) {
   const [from, setFrom] = useState(st?.studio ?? "");
@@ -602,76 +642,81 @@ function GiftForm({
     if (!r.ok) return setErr(d.error || "That didn't go through. Please try again.");
     onDone(d);
     setSent({ to: mode === "email" ? email : null, link: d.giftLink });
+    setCopied(false);
+    setEmail("");
     if (mode === "link") copy(d.giftLink);
   };
 
-  const done = sent || (st && st.giftsLeft === 0);
+  const left = st?.giftsLeft ?? EVENT.giftsEach;
+  const gifts = st?.gifts ?? [];
   return (
     <div className={`${s.giftForm} ${light ? s.giftLight : ""}`}>
-      {done ? (
-        <>
-          <h2 className={s.h2}>{sent?.to ? "Your gift is on its way." : sent ? "Your gift link is ready." : "Your gift is on its way."}</h2>
-          {sent && !sent.to && (
+      <h2 className={s.h2}>{left ? "Send your gifting crystals." : "All three gifting crystals sent."}</h2>
+      <p className={s.p}>
+        {left
+          ? `You've got ${left} of ${EVENT.giftsEach} left. Every one another studio claims adds ${fmt(EVENT.powerUp)} to your reward.`
+          : `Every one they claim adds ${fmt(EVENT.powerUp)} to your reward.`}
+      </p>
+
+      {sent && (
+        <div className={s.sentNote}>
+          {sent.to ? (
+            <p>Sent to {sent.to}.</p>
+          ) : (
             <>
-              <p className={s.p}>{copied ? "Copied. Send it to anyone at another mobile game studio." : "Send it to anyone at another mobile game studio."}</p>
+              <p>{copied ? "Link copied. Send it to anyone at another mobile game studio." : "Here's your link. Send it to anyone at another mobile game studio."}</p>
               <button type="button" className={s.linkBox} onClick={() => copy(sent.link)}>
                 <span>{sent.link.replace(/^https?:\/\//, "")}</span>
                 <b>{copied ? "Copied" : "Copy"}</b>
               </button>
             </>
           )}
-          {sent?.to && <p className={s.p}>We&apos;ve emailed {sent.to}. When they claim it, yours goes up {fmt(EVENT.powerUp)}.</p>}
-          {!sent && st && (
-            <ul className={s.giftList}>
-              {st.gifts.map((g, i) => (
-                <li key={i}>
-                  <span>{g.to}</span>
-                  <b className={g.opened ? s.giftOpened : ""}>{g.opened ? `Claimed, +${fmt(EVENT.powerUp)}` : "Not claimed yet"}</b>
-                </li>
-              ))}
-            </ul>
-          )}
-          {onOpenYours && (
-            <button type="button" className={s.submit} onClick={onOpenYours}>
-              Now open yours
+        </div>
+      )}
+
+      {left > 0 && (
+        <form
+          className={s.form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            send("email");
+          }}
+        >
+          <label className={s.q}>
+            <span className={s.sr}>From</span>
+            <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Your name or studio" autoComplete="organization" />
+          </label>
+          <label className={s.q}>
+            <span className={s.sr}>Their work email</span>
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Their work email" />
+          </label>
+          <div className={s.giftActions}>
+            <button className={s.submit} disabled={!!busy}>
+              {busy === "email" ? "Sending…" : "Send one"}
             </button>
-          )}
-        </>
-      ) : (
-        <>
-          <h2 className={s.h2}>Gift it to another studio.</h2>
-          <p className={s.p}>When they claim it, yours goes up {fmt(EVENT.powerUp)}.</p>
-          <form
-            className={s.form}
-            onSubmit={(e) => {
-              e.preventDefault();
-              send("email");
-            }}
-          >
-            <label className={s.q}>
-              <span className={s.sr}>From</span>
-              <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Your name or studio" autoComplete="organization" />
-            </label>
-            <label className={s.q}>
-              <span className={s.sr}>Their work email</span>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Their work email" />
-            </label>
-            <div className={s.giftActions}>
-              <button className={s.submit} disabled={!!busy}>
-                {busy === "email" ? "Sending…" : "Send it"}
-              </button>
-              <button type="button" className={s.ghost} disabled={!!busy} onClick={() => send("link")}>
-                {busy === "link" ? "Making a link…" : "Copy a link"}
-              </button>
-            </div>
-            {err && <p className={s.err}>{err}</p>}
-          </form>
-          {onBack && (
-            <button type="button" className={s.back} onClick={onBack}>
-              Back to both crystals
+            <button type="button" className={s.ghost} disabled={!!busy} onClick={() => send("link")}>
+              {busy === "link" ? "Making a link…" : "Copy a link"}
             </button>
-          )}
-        </>
+          </div>
+          {err && <p className={s.err}>{err}</p>}
+        </form>
+      )}
+
+      {gifts.length > 0 && (
+        <ul className={s.giftList}>
+          {gifts.map((g, i) => (
+            <li key={i}>
+              <span>{g.to}</span>
+              <b className={g.opened ? s.giftOpened : ""}>{g.opened ? `Claimed, +${fmt(EVENT.powerUp)}` : "Not claimed yet"}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {onOpenYours && (gifts.length > 0 || sent) && (
+        <button type="button" className={s.submit} onClick={onOpenYours}>
+          Now open yours
+        </button>
       )}
     </div>
   );
@@ -686,6 +731,78 @@ function CurrencyPick({ cur, setCur }: { cur: Currency; setCur: (c: Currency) =>
           {CURRENCY_SYMBOLS[c]}
         </button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Before launch (Andre 2026-12-07): a countdown to 9am UK on Friday 11 Dec and
+ * a box to get the launch email. At zero the page reloads into the event.
+ */
+function Countdown({ startsAt, preview }: { startsAt: string; preview: boolean }) {
+  const target = Date.parse(startsAt);
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const n = Date.now();
+      setNow(n);
+      if (n >= target && !preview) window.location.reload();
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [target, preview]);
+  const left = Math.max(0, target - (now ?? target));
+  const parts: [number, string][] = [
+    [Math.floor(left / 86_400_000), "days"],
+    [Math.floor(left / 3_600_000) % 24, "hours"],
+    [Math.floor(left / 60_000) % 60, "mins"],
+    [Math.floor(left / 1000) % 60, "secs"],
+  ];
+
+  const [email, setEmail] = useState("");
+  const [trap, setTrap] = useState("");
+  const [state, setState] = useState<"" | "busy" | "done">("");
+  const [err, setErr] = useState("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState("busy");
+    setErr("");
+    const r = await fetch("/api/crystals/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, website: trap }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      setState("");
+      return setErr(d.error || "That didn't go through. Please try again.");
+    }
+    setState("done");
+  };
+
+  return (
+    <div className={s.countdown}>
+      <div className={s.clock} role="timer" aria-label="Time until the crystals open">
+        {parts.map(([n, label]) => (
+          <div key={label}>
+            <b>{now === null ? "··" : String(n).padStart(2, "0")}</b>
+            <span>{label}</span>
+          </div>
+        ))}
+      </div>
+      {state === "done" ? (
+        <p className={s.notifyDone}>You&apos;re on the list. We&apos;ll email you the moment your crystals are ready.</p>
+      ) : (
+        <form className={s.notify} onSubmit={submit}>
+          <label className={s.sr} htmlFor="notify-email">
+            Your email
+          </label>
+          <input id="notify-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your work email" autoComplete="email" />
+          <input className={s.trap} tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} aria-hidden="true" />
+          <button className={s.pill} disabled={state === "busy"}>
+            {state === "busy" ? "Adding you…" : "Tell me"}
+          </button>
+        </form>
+      )}
+      {err && <p className={s.notifyErr}>{err}</p>}
+      <EmailNotice kind="alerts" deliver="once, when the crystals go live" className={s.notifyNote} />
     </div>
   );
 }

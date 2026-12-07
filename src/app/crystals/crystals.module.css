@@ -138,3 +138,35 @@
 .curPick { pointer-events: auto; display: inline-flex; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(6px); }
 .curPick button { width: 46px; padding: 9px 0; border: 0; border-radius: 999px; background: none; color: rgba(255, 255, 255, 0.85); font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
 .curPick .curOn { background: #fff; color: #c2410c; }
+
+/* How it works, as patch notes (Andre 2026-12-07) */
+.notes { display: grid; gap: 12px; margin-top: 8px; padding: clamp(22px, 3.6vw, 36px); border-radius: 22px; background: var(--paper); border: 1px solid var(--hair); }
+.notesHead { display: grid; gap: 6px; margin-bottom: 4px; }
+.notesHead span { font-size: 14px; font-weight: 700; color: var(--mute); font-variant-numeric: tabular-nums; }
+.notes h3 { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--hair); font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: -0.01em; color: #e14b00; }
+.notes ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.notes li { font-size: 16px; line-height: 1.55; color: var(--ink-soft); }
+.notes li::marker { color: #ff5d00; }
+.notes b { color: var(--ink); }
+
+/* The back button sits under the title, from its first letter (Andre 2026-12-07) */
+.titleBlock { display: grid; justify-items: start; gap: 18px; }
+.backBtn { pointer-events: auto; padding: 10px 18px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; backdrop-filter: blur(6px); }
+.backBtn:hover { background: rgba(255, 255, 255, 0.26); }
+
+/* Before launch: countdown and the "tell me" box */
+.countdown { position: absolute; left: 0; right: 0; bottom: clamp(28px, 6vh, 60px); z-index: 1; display: grid; justify-items: center; gap: 14px; padding: 0 16px; text-align: center; }
+@media (max-width: 700px) { .countdown { bottom: 96px; } }
+.clock { display: flex; gap: 10px; }
+.clock div { display: grid; justify-items: center; min-width: 64px; padding: 10px 8px 8px; border-radius: 16px; background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(6px); }
+.clock b { font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(28px, 4vw, 40px); line-height: 1; font-variant-numeric: tabular-nums; }
+.clock span { font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, 0.8); }
+.notify { display: flex; gap: 8px; width: min(100%, 440px); padding: 6px; border-radius: 999px; background: #fff; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45); }
+.notify input:not(.trap) { flex: 1; min-width: 0; padding: 0 14px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); outline: none; }
+.notify .pill { padding: 12px 22px; box-shadow: none; background: var(--tone-heat); color: #fff; }
+.notifyDone { margin: 0; max-width: 420px; font-size: 16.5px; font-weight: 700; }
+.notifyErr { margin: 0; font-weight: 800; color: #ffd2c2; }
+.notifyNote { margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.75); }
+.notifyNote a { color: #fff; }
+.sentNote { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #f0fdf4; }
+.sentNote p { margin: 0; font-size: 15px; font-weight: 700; color: #15803d; }

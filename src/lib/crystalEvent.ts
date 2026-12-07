@@ -4,15 +4,16 @@
  */
 export const EVENT = {
   id: "xmas26",
-  /** Opens 12 Dec, last day 23 Dec (UK time). */
-  start: "2026-12-12T00:00:00Z",
+  /** Live Friday 11 Dec at 9am UK time (Andre: no weekend start or end), last day Wednesday 23 Dec. */
+  start: "2026-12-11T09:00:00Z",
   end: "2026-12-24T00:00:00Z",
   /** A reward can be booked with until this day. */
   useBy: "2027-02-28",
   /** Each opened gift adds this to the gifter's reward. */
   powerUp: 500,
   powerUpCap: 1500,
-  giftsEach: 1,
+  /** Gifting crystals each (Andre 2026-12-07: 3, at £500 a claim, so up to £1,500 extra). */
+  giftsEach: 3,
 };
 
 /** Odds per 1,000 opens and the event caps (a capped prize falls to the next one down). */

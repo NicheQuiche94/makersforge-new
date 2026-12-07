@@ -30,8 +30,8 @@ export function sendClaimed(to: string, studio: string, total: number, token: st
     html: layout(
       h1(`${gbpText(total)} off your next hire.`) +
         p(`Your crystal is reserved for ${esc(studio)}. It's one per studio, so I'm checking yours now, and I'll send your code as soon as it's confirmed.`) +
-        p("You've also got a second crystal to gift to another studio. When they claim it, your reward goes up £500.") +
-        button("Gift your second crystal", crystalUrl(token)) +
+        p("You've also got three gifting crystals for other studios. Every one they claim adds £500 to your reward.") +
+        button("Send your gifting crystals", crystalUrl(token)) +
         signoff,
       "Your crystal is reserved.",
     ),
@@ -89,6 +89,21 @@ export function sendPowerUp(to: string, giftStudio: string, total: number) {
         p(`${esc(giftStudio)} claimed the crystal you sent them, so your reward is now <strong>${gbpText(total)}</strong> off your next hire.`) +
         signoff,
       `Your reward is now ${gbpText(total)}.`,
+    ),
+  });
+}
+
+/** Launch day, to everyone who asked to be told (Friday 11 Dec, 9am UK). */
+export function sendLaunch(to: string) {
+  return sendMail({
+    to,
+    subject: "Your crystals are ready to open",
+    html: leadLayout(
+      h1("The 12 Days of Crystals is live.") +
+        p("Your holiday crystal is ready to open. See how much comes off your next hire, then send your three gifting crystals to other studios.") +
+        button("Open your crystal", `${SITE}/crystals`) +
+        signoff,
+      "Your holiday crystal is ready to open.",
     ),
   });
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/atoms/Logo";
 import { menuResources } from "@/lib/resources";
+import { EVENT } from "@/lib/crystalEvent";
 import styles from "./TopNav.module.css";
 
 /* `hide`: homepage shortcuts that step aside on smaller laptops so the pill
@@ -45,6 +46,10 @@ const LINKS: { href: string; label: string; hide?: "lg" | "md" }[] = [
 export function TopNav({ activeHref }: { activeHref?: string }) {
   const [mode, setMode] = useState<"gradient" | "light">("light");
   const [menu, setMenu] = useState(false);
+  // The 12 Days of Crystals pill, from now until the event ends (Andre 2026-12-07). Set after load so server and browser agree.
+  const [crystals, setCrystals] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the date check runs once in the browser
+  useEffect(() => setCrystals(Date.now() < Date.parse(EVENT.end)), []);
   const resources = menuResources();
   const inResources = !!activeHref && (activeHref === "/resources" || resources.some((r) => r.href === activeHref));
 
@@ -83,6 +88,7 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
     >
       <nav className={styles.nav} aria-label="Primary">
         {/* Logo card — always white, normal-colour logo */}
+        <div className={styles.leftCluster}>
         <div className={styles.logoCard}>
           <Link
             href="/"
@@ -93,6 +99,17 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
             <Logo size={38} className={styles.logoFull} />
             <Logo size={36} variant="mark" className={styles.logoMark} />
           </Link>
+        </div>
+        {crystals && (
+          <Link href="/crystals" className={`${styles.eventPill} ${activeHref === "/crystals" ? styles.activeLink : ""}`} aria-label="The 12 Days of Crystals">
+            <svg viewBox="0 0 40 46" width="18" height="21" aria-hidden="true">
+              <polygon points="20,1 38,12 38,34 20,45 2,34 2,12" fill="#15803d" />
+              <polygon points="20,1 38,12 20,23 2,12" fill="#4ade80" opacity="0.8" />
+              <rect x="2" y="20" width="36" height="6" fill="#c8102e" />
+            </svg>
+            <span className={styles.eventText}>12 Days of Crystals</span>
+          </Link>
+        )}
         </div>
 
         {/* Right cluster. The standalone Job board pill (.jobsPill) is pulled
