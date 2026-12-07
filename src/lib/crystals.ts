@@ -98,8 +98,9 @@ export async function publicState(db: SupabaseClient, c: CrystalRow) {
   if (c.gift_from) {
     const { data: g } = await db.from("crystals").select("studio, domain").eq("id", c.gift_from).maybeSingle();
     giftedBy = g?.studio || g?.domain || null;
-    const { data: gift } = await db.from("crystal_gifts").select("to_email").eq("opened_by", c.id).maybeSingle();
+    const { data: gift } = await db.from("crystal_gifts").select("to_email, from_name").eq("opened_by", c.id).maybeSingle();
     prefill = gift?.to_email ?? null;
+    giftedBy = gift?.from_name || giftedBy;
   }
   return {
     token: c.token,
@@ -115,7 +116,7 @@ export async function publicState(db: SupabaseClient, c: CrystalRow) {
     used: !!c.used_at,
     giftedBy,
     giftsLeft: Math.max(0, EVENT.giftsEach - (gifts?.length ?? 0)),
-    gifts: (gifts ?? []).map((g) => ({ to: g.to_email as string, opened: claimed.has(g.opened_by as string) })),
+    gifts: (gifts ?? []).map((g) => ({ to: (g.to_email as string | null) ?? "Shared by link", opened: claimed.has(g.opened_by as string) })),
     useBy: EVENT.useBy,
   };
 }
@@ -138,3 +139,25 @@ export async function claimCrystalCode(db: SupabaseClient, code: string, booking
   return !!data?.length;
 }
 
+
+/**
+ * This visitor's own crystal, opened or not: by token, else (live site) the
+ * unclaimed one their network already has, else a new one. MAX_PER_IP caps
+ * new ones per network on the live site.
+ */
+export async function ownCrystal(db: SupabaseClient, req: Request, t?: string | null): Promise<CrystalRow | null> {
+  if (t) {
+    const { data } = await db.from("crystals").select("*").eq("token", String(t)).maybeSingle();
+    return (data as CrystalRow) ?? null;
+  }
+  const ip = ipHash(req);
+  if (guardRerolls()) {
+    const { data: mine } = await db.from("crystals").select("*").eq("event", eventId()).eq("ip_hash", ip).is("gift_from", null).order("created_at", { ascending: false });
+    const open = (mine ?? []).find((x) => !x.claimed_at);
+    if (open) return open as CrystalRow;
+    if ((mine?.length ?? 0) >= MAX_PER_IP) return mine![0] as CrystalRow;
+  }
+  const { data, error } = await db.from("crystals").insert({ event: eventId(), token: newToken(), ip_hash: ip }).select("*").single();
+  if (error) throw error;
+  return data as CrystalRow;
+}

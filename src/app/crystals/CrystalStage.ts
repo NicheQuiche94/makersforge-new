@@ -10,6 +10,11 @@
  *
  * Andre 2026-12-07: one sharp cut (no edge lines), warm glass not white,
  * softer light, no white flash.
+ *
+ * Two crystals on arrival (choose()): theirs (amber) and a gift one (violet),
+ * side by side. focusOwn() sends the gift one away and brings theirs to the
+ * centre for the opening; focusGift() does the opposite for gifting;
+ * giftSent() lifts the gift one away and brings theirs back.
  *   opened()  straight to the after-state (a returning visitor)
  *
  * Reduced motion: no shake or spin, release() fades straight to the after-state.
@@ -91,6 +96,11 @@ export class CrystalStage {
   private disposables: { dispose: () => void }[] = [];
 
   private gem = new THREE.Group();
+  /** The gift crystal (violet), shown side by side with theirs on arrival. */
+  private giftGem = new THREE.Group();
+  private layout: "single" | "choose" | "gift" | "sent" = "single";
+  private lay = { ownX: 0, ownS: 1, giftX: 8, giftY: 0, giftS: 0, moons: 1 };
+  private visW = 4;
   private crystal: THREE.Mesh;
   private core: THREE.Mesh;
   private coreLight: THREE.PointLight;
@@ -207,6 +217,28 @@ export class CrystalStage {
     this.gem.add(this.crystal, this.core, this.coreLight);
     this.scene.add(this.halo, this.gem);
 
+    // The gift crystal: the same cut in violet glass (the spectrum's cool end), its own glowing heart
+    const violet = glass.clone();
+    // Its own violet glow, so the orange stage behind doesn't turn the glass grey
+    violet.color.set("#c9b2ff");
+    violet.attenuationColor.set("#7c3aed");
+    violet.attenuationDistance = 0.7;
+    violet.emissive.set("#6d28d9");
+    violet.emissiveIntensity = 0.45;
+    violet.specularColor.set("#a68bff");
+    violet.specularIntensity = 0.4;
+    violet.envMapIntensity = 1.1;
+    violet.clearcoat = 0.15;
+    const giftCore = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.34, 1),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color("#8b5cf6").multiplyScalar(0.9), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    this.giftGem.add(new THREE.Mesh(geo, violet), giftCore, new THREE.PointLight("#a78bfa", 2.2, 2.1, 2));
+    this.giftGem.scale.setScalar(0.001);
+    this.giftGem.position.x = 8;
+    this.scene.add(this.giftGem);
+    this.disposables.push(violet);
+
     // Small gems orbiting the base
     const moonGlass = glass.clone();
     moonGlass.envMapIntensity = 0.85;
@@ -279,7 +311,9 @@ export class CrystalStage {
     this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     // Fit the gem and its moons: by height on wide screens, by width on phones.
-    const visH = Math.max(this.opts.compact ? 9.6 : 6.6, (this.opts.compact ? 5.6 : 4.4) / this.camera.aspect);
+    // Sized so the title sits above the gem and the reel below it (Andre 2026-12-07).
+    const visH = Math.max(this.opts.compact ? 9.6 : 8.2, (this.opts.compact ? 5.6 : 4.6) / this.camera.aspect);
+    this.visW = visH * this.camera.aspect;
     this.dist = visH / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     this.camera.updateProjectionMatrix();
     const px = this.renderer.getPixelRatio();
@@ -362,9 +396,29 @@ export class CrystalStage {
     this.waves.push({ m, t: 0, d: delay });
   }
 
+  /** Arrival: their crystal and the gift crystal side by side. */
+  choose() {
+    this.layout = "choose";
+  }
+  /** "Open yours": the gift crystal leaves, theirs comes to the centre. */
+  focusOwn() {
+    this.layout = "single";
+  }
+  /** "Gift it": theirs steps aside, the gift crystal comes to the centre. */
+  focusGift() {
+    this.layout = "gift";
+  }
+  /** The gift's gone: it lifts away, and theirs comes back to the centre. */
+  giftSent() {
+    this.layout = "sent";
+    setTimeout(() => {
+      if (this.layout === "sent") this.layout = "single";
+    }, 700);
+  }
+
   /** The first tap: spins up to full speed with the reel (spinUp), while the light builds and the glass cracks. */
   start() {
-    if (this.phase !== "idle") return;
+    if (this.phase !== "idle" || this.layout !== "single") return;
     this.phase = "charging";
     this.chargeAt = this.clock.elapsedTime;
     if (navigator.vibrate) navigator.vibrate(20);
@@ -421,7 +475,7 @@ export class CrystalStage {
         new THREE.RingGeometry(rad - w, rad, 6, 1),
         new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(2.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       );
-      m.position.set(0, this.opts.compact ? 1.75 : 0.7, -0.4); // centred on screen, behind the amount
+      m.position.set(0, this.opts.compact ? 1.75 : 0.2, -0.4); // centred on screen, behind the amount
       m.rotation.z = Math.PI / 6 + i * 0.3;
       m.userData.op = op;
       this.crown.push(m);
@@ -512,10 +566,35 @@ export class CrystalStage {
     // The gem: float, turn, punch on a spring
     this.punchV += (-this.punch * 140 - this.punchV * 10) * dt;
     this.punch += this.punchV * dt;
-    this.gem.position.y = this.opts.reduced ? 0.1 : 0.1 + Math.sin(t * 1.1) * 0.09;
+    // Where each crystal sits: side by side, one centred, or one away
+    const side = Math.min(1.75, this.visW * 0.25);
+    const small = Math.min(0.78, Math.max(0.5, this.visW * 0.15));
+    const goal =
+      this.layout === "choose"
+        ? { ownX: -side, ownS: small, giftX: side, giftY: 0, giftS: small, moons: 0 }
+        : this.layout === "gift"
+          ? this.visW > 6.5
+            ? { ownX: -this.visW, ownS: 0.001, giftX: -side, giftY: 0, giftS: 0.9, moons: 0 } // wide: crystal left, the form on the right
+            : { ownX: -this.visW, ownS: 0.001, giftX: 0, giftY: 1.55, giftS: 0.52, moons: 0 } // phone: small, above the form
+          : this.layout === "sent"
+            ? { ownX: 0, ownS: 1, giftX: 0, giftY: 7, giftS: 0.001, moons: 0 }
+            : { ownX: 0, ownS: 1, giftX: this.visW, giftY: 0, giftS: 0.001, moons: 1 };
+    const k = this.opts.reduced ? 1 : ease(5);
+    for (const key of Object.keys(goal) as (keyof typeof goal)[]) this.lay[key] += (goal[key] - this.lay[key]) * k;
+    const bob = this.opts.reduced ? 0 : Math.sin(t * 1.1) * 0.09;
+    this.gem.position.set(this.lay.ownX, 0.1 + bob, 0);
     this.gem.rotation.y += this.spin * dt;
     this.gem.rotation.z = this.opts.reduced ? 0 : Math.sin(t * 0.7) * 0.05;
-    this.gem.scale.setScalar(1 + this.punch * 0.06 + this.charge * 0.04);
+    this.gem.scale.setScalar(this.lay.ownS * (1 + this.punch * 0.06 + this.charge * 0.04));
+    this.gem.visible = this.phase !== "open" && this.lay.ownS > 0.01;
+    this.giftGem.position.set(this.lay.giftX, 0.1 + this.lay.giftY + (this.opts.reduced ? 0 : Math.sin(t * 1.1 + 1.7) * 0.09), 0);
+    this.giftGem.rotation.y -= 0.5 * dt;
+    this.giftGem.rotation.z = this.opts.reduced ? 0 : Math.sin(t * 0.7 + 1) * 0.05;
+    this.giftGem.scale.setScalar(this.lay.giftS);
+    this.giftGem.visible = this.lay.giftS > 0.01;
+    for (const r of this.rings) r.position.x = this.layout === "gift" ? this.lay.giftX : this.layout === "choose" ? 0 : this.lay.ownX;
+    this.halo.position.y = this.layout === "gift" ? this.lay.giftY * 0.8 : 0;
+    this.halo.position.x = this.layout === "gift" ? this.lay.giftX : this.layout === "choose" ? 0 : this.lay.ownX;
 
     const hot = this.tint.clone();
     const pulse = 1 + Math.sin(t * 3.2) * 0.06;
@@ -531,13 +610,15 @@ export class CrystalStage {
       const rm = r.material as THREE.MeshBasicMaterial;
       rm.color.copy(hot).multiplyScalar(2.2 + this.charge * 0.8);
       // Fades back while the reel is up, so its lines don't run through the reel.
-      const reelUp = this.phase === "charging" || this.phase === "landing" || this.phase === "release";
+      const reelUp = this.phase === "charging" || this.phase === "landing" || this.phase === "release" || this.layout === "choose";
       rm.opacity += ((reelUp ? 0.12 : 0.85) - rm.opacity) * ease(4);
     }
     if (this.phase !== "open")
       for (const mo of this.moons) {
         mo.a += dt * (0.35 + this.spin * 0.08);
-        mo.m.position.set(Math.cos(mo.a) * mo.r, mo.y + Math.sin(t * 1.3 + mo.a) * 0.12, Math.sin(mo.a) * mo.r - 0.2);
+        mo.m.position.set(this.lay.ownX + Math.cos(mo.a) * mo.r, mo.y + Math.sin(t * 1.3 + mo.a) * 0.12, Math.sin(mo.a) * mo.r - 0.2);
+        mo.m.scale.setScalar(mo.s * this.lay.moons);
+        mo.m.visible = this.lay.moons > 0.02;
         mo.m.rotation.y += dt * 0.8;
         mo.m.rotation.z = 0.35;
       }
@@ -627,9 +708,9 @@ export class CrystalStage {
     // Camera: gentle drift, plus shake
     this.shake *= Math.exp(-dt * (this.phase === "release" ? 0.5 : 6));
     const sh = this.opts.reduced ? 0 : this.shake;
-    this.camera.position.set(Math.sin(t * 0.25) * 0.25 + (Math.random() - 0.5) * sh, (this.opts.compact ? 1.9 : 1.05) + (Math.random() - 0.5) * sh, this.dist);
+    this.camera.position.set(Math.sin(t * 0.25) * 0.25 + (Math.random() - 0.5) * sh, (this.opts.compact ? 1.9 : 0.55) + (Math.random() - 0.5) * sh, this.dist);
     // Look a little above the gem so it sits lower, under the title.
-    this.camera.lookAt(0, this.opts.compact ? 1.75 : 0.7, 0);
+    this.camera.lookAt(0, this.opts.compact ? 1.75 : 0.2, 0);
 
     this.composer.render();
   };

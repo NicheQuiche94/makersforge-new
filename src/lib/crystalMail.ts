@@ -19,7 +19,8 @@ const signoff = p(`Andre<br><span style="color:${DIM};font-size:14px">Founder, M
 const useBy = new Date(`${EVENT.useBy}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export const crystalUrl = (token: string) => `${SITE}/crystals?t=${encodeURIComponent(token)}`;
-export const giftUrl = (token: string) => `${SITE}/crystals?g=${encodeURIComponent(token)}`;
+/** base: the site the gift was made on (a preview's gifts stay on that preview). */
+export const giftUrl = (token: string, base = SITE) => `${base}/crystals?g=${encodeURIComponent(token)}`;
 
 /** After they claim: what they won, and that we check the studio before the code comes. */
 export function sendClaimed(to: string, studio: string, total: number, token: string) {
@@ -37,14 +38,14 @@ export function sendClaimed(to: string, studio: string, total: number, token: st
   });
 }
 
-export function sendGiftInvite(to: string, fromStudio: string, token: string) {
+export function sendGiftInvite(to: string, fromStudio: string, token: string, base = SITE) {
   return sendMail({
     to,
     subject: `${fromStudio} sent you a crystal`,
     html: leadLayout(
       h1(`${esc(fromStudio)} sent you a crystal.`) +
         p("Open it to see how much comes off your next hire with MakersForge. Anything from £1,000 to £10,000.") +
-        button("Open your crystal", giftUrl(token)) +
+        button("Open your crystal", giftUrl(token, base)) +
         signoff,
       `${fromStudio} sent you a crystal.`,
     ),

@@ -95,3 +95,38 @@
 .odds .gem b { display: none; }
 .downMain { background: #fff; color: #c2410c; backdrop-filter: none; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45); }
 .downMain:hover { background: #fff; }
+
+/* Arrival: both crystals side by side, a button under each (Andre 2026-12-07) */
+.off2 { visibility: hidden; }
+.choose { position: absolute; left: 0; right: 0; bottom: clamp(36px, 8vh, 72px); z-index: 1; display: grid; grid-template-columns: 1fr 1fr; justify-items: center; padding: 0 12px; }
+@media (max-width: 700px) { .choose { bottom: 112px; } }
+.pill { padding: 15px 26px; border: 0; border-radius: 999px; background: #fff; color: #c2410c; font: inherit; font-size: 16.5px; font-weight: 800; cursor: pointer; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); white-space: nowrap; }
+.pill:hover { transform: translateY(-2px); }
+.choose .pill:last-child { color: #6d28d9; }
+
+/* Gifting on the stage: a paper card over the lower half */
+.giftPanel { position: absolute; left: 0; right: 0; bottom: clamp(20px, 4vh, 40px); z-index: 2; display: grid; justify-items: center; padding: 0 16px; animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (max-width: 700px) { .giftPanel { bottom: 96px; } }
+.giftForm { width: min(100%, 440px); box-sizing: border-box; display: grid; gap: 12px; padding: 22px; border-radius: 22px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5); }
+.giftForm .h2 { font-size: 26px; }
+.giftForm .p { font-size: 15.5px; }
+.giftLight { width: 100%; padding: 0; box-shadow: none; background: none; }
+.giftLight .h2 { font-size: clamp(28px, 3.4vw, 38px); }
+.giftActions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.giftForm .submit { justify-self: start; }
+.back { justify-self: start; padding: 4px 0; border: 0; background: none; font: inherit; font-weight: 800; font-size: 14.5px; color: var(--dim); cursor: pointer; }
+.back:hover { color: #c2410c; }
+.linkBox { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--hair-strong); background: var(--bg-card); font: inherit; cursor: pointer; text-align: left; }
+.linkBox span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--dim); }
+.linkBox b { flex: none; font-size: 14px; color: #c2410c; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.giftForm .form { gap: 10px; }
+.giftForm .q input { padding: 12px 14px; }
+.giftActions > * { flex: 1 1 0; text-align: center; }
+.giftForm .submit, .giftForm .ghost { padding: 14px 18px; font-size: 16px; }
+/* Wide screens: the gift crystal on the left, the form on the right */
+@media (min-width: 701px) { .giftPanel { left: auto; right: max(4vw, calc(50% - 560px)); top: 50%; bottom: auto; transform: translateY(-38%); animation: none; } }
+.giftForm { grid-template-columns: minmax(0, 1fr); }
+.giftForm > * { min-width: 0; }
+/* Wide screens: the crystals sit 1.75 units either side, which is 21.3vh at this camera, so the buttons line up under them */
+@media (min-width: 701px) { .choose { width: min(100%, 85.4vh); margin: 0 auto; padding: 0; } }

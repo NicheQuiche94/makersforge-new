@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { MAX_PER_IP, guardRerolls, crystalCode, eventId, eventState, ipHash, newToken, publicState, roll, type CrystalRow } from "@/lib/crystals";
+import { crystalCode, eventState, ipHash, ownCrystal, publicState, roll, type CrystalRow } from "@/lib/crystals";
 
 /**
  * POST { t? } → opens a crystal, no email needed (Andre 2026-12-07: open
@@ -16,25 +16,8 @@ export async function POST(req: Request) {
   const state = eventState();
   if (state !== "live") return Response.json({ error: state === "before" ? "The crystals open on 12 December." : "The crystal event has finished." }, { status: 409 });
   const ip = ipHash(req);
-
-  let c: CrystalRow | null = null;
-  if (t) {
-    const { data } = await db.from("crystals").select("*").eq("token", String(t)).maybeSingle();
-    if (!data) return Response.json({ error: "That crystal link isn't one of ours." }, { status: 404 });
-    c = data as CrystalRow;
-  } else {
-    const { data: mine } = guardRerolls()
-      ? await db.from("crystals").select("*").eq("event", eventId()).eq("ip_hash", ip).is("gift_from", null).order("created_at", { ascending: false })
-      : { data: [] as CrystalRow[] };
-    const open = (mine ?? []).find((x) => !x.claimed_at);
-    if (open) c = open as CrystalRow;
-    else if ((mine?.length ?? 0) >= MAX_PER_IP) c = mine![0] as CrystalRow;
-    else {
-      const { data, error } = await db.from("crystals").insert({ event: eventId(), token: newToken(), ip_hash: ip }).select("*").single();
-      if (error) throw error;
-      c = data as CrystalRow;
-    }
-  }
+  const c = await ownCrystal(db, req, t);
+  if (!c) return Response.json({ error: "That crystal link isn't one of ours." }, { status: 404 });
   if (c.opened_at) return Response.json(await publicState(db, c));
 
   const gbp = await roll(db);

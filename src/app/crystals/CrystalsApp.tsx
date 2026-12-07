@@ -13,6 +13,8 @@ import s from "./crystals.module.css";
  *      the crystal shatters in the reward's colour
  *   3. claim it with a work email. We check the studio, then email the code
  *   4. gift the second crystal to another studio
+ * On arrival there are two crystals side by side: theirs and one to gift, each
+ * with its own button, so gifting reads as just as important as opening.
  * ?t= is their crystal, ?g= a gift link. Draft copy, for Andre's approval.
  */
 type State = {
@@ -38,7 +40,7 @@ const short = (n: number) => `£${n / 1000}k`;
 
 /* ---------- the 3D stage ---------- */
 
-function Stage({ onReady, onTap, label }: { onReady: (s: StageApi | null) => void; onTap?: () => void; label: string }) {
+function Stage({ onReady, onTap, label }: { onReady: (s: StageApi | null) => void; onTap?: (e?: React.PointerEvent) => void; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -253,6 +255,8 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
   const [st, setSt] = useState<State | null>(initial);
   const [phase, setPhase] = useState<"idle" | "charging" | "landing" | "revealed">(initial?.opened ? "revealed" : "idle");
   const [err, setErr] = useState("");
+  // Arrival: both crystals side by side, until they pick one.
+  const [view, setView] = useState<"choose" | "own" | "gift">(!initial?.opened && (initial?.giftsLeft ?? 1) > 0 ? "choose" : "own");
   const stage = useRef<StageApi | null>(null);
   const reel = useRef<ReelApi | null>(null);
   const result = useRef<Promise<State | { error: string }> | null>(null);
@@ -263,7 +267,9 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
     (sg: StageApi | null) => {
       stage.current = sg;
       if (initial?.opened && initial.gbp) sg?.opened(rarity(initial.gbp).glow);
+      else if (view === "choose") sg?.choose();
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [initial],
   );
 
@@ -272,7 +278,18 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
       .then((r) => r.json())
       .catch(() => ({ error: "We couldn't open your crystal. Please try again." })));
 
-  const tap = async () => {
+  const pick = (v: "own" | "gift") => {
+    setView(v);
+    if (v === "own") stage.current?.focusOwn();
+    else stage.current?.focusGift();
+  };
+  const tap = async (e?: React.PointerEvent) => {
+    if (view === "choose") {
+      // Tapping a crystal picks it: left is theirs, right is the gift.
+      if (e) pick(e.clientX < window.innerWidth / 2 ? "own" : "gift");
+      return;
+    }
+    if (view !== "own") return;
     if (!live) return setErr(`The crystals open on ${opensOn}.`);
     if (phase === "idle") {
       setPhase("charging");
@@ -309,15 +326,50 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
   return (
     <>
       <section className={s.stage} style={{ ["--glow" as string]: r.glow }}>
-        <Stage onReady={onReady} onTap={revealed ? undefined : tap} label={revealed ? "Your opened crystal" : "A crystal. Tap it to spin it up, and tap again to open it."} />
+        <Stage
+          onReady={onReady}
+          onTap={revealed || view === "gift" ? undefined : tap}
+          label={revealed ? "Your opened crystal" : view === "choose" ? "Two crystals: yours on the left, one to gift on the right." : "Your crystal. Tap it to spin it up, and tap again to open it."}
+        />
         {revealed && <span className={s.burst} aria-hidden="true" />}
         {!revealed ? (
           <>
             <div className={s.stageTop}>
-              <h1 className={s.display}>The Crystal Forge.</h1>
-              <p className={s.lede}>{st?.giftedBy ? `${st.giftedBy} sent you a crystal.` : "12 to 23 December."}</p>
+              <h1 className={s.display}>{st?.giftedBy ? `A gift from ${st.giftedBy}.` : "The Crystal Forge."}</h1>
             </div>
-            <div className={s.stageBottom}>
+            {view === "choose" && (
+              <div className={s.choose}>
+                <button type="button" className={s.pill} onClick={() => pick("own")}>
+                  Open yours
+                </button>
+                <button type="button" className={s.pill} onClick={() => pick("gift")}>
+                  Gift one
+                </button>
+              </div>
+            )}
+            {view === "gift" && (
+              <div className={s.giftPanel}>
+                <GiftForm
+                  st={st}
+                  live={live}
+                  onDone={(d) => {
+                    setSt((x) => ({ ...(x ?? d), ...d }));
+                    try {
+                      localStorage.setItem(KEY, d.token);
+                    } catch {}
+                  }}
+                  onOpenYours={() => {
+                    stage.current?.giftSent();
+                    setView("own");
+                  }}
+                  onBack={() => {
+                    stage.current?.choose();
+                    setView("choose");
+                  }}
+                />
+              </div>
+            )}
+            <div className={`${s.stageBottom} ${view === "own" ? "" : s.off2}`}>
               <Reel api={reel} reduced={reduced} on={phase !== "idle"} />
               <p className={s.hint}>{err || (phase === "idle" ? "Tap the crystal." : phase === "charging" ? "Tap again to open it." : "")}</p>
             </div>
@@ -339,7 +391,11 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
       <div className={s.page} id="next">
         <div className={s.inner}>
           {revealed && st && (st.claimed ? <Claimed st={st} /> : <Claim st={st} setSt={setSt} />)}
-          {revealed && st?.claimed && <Gift st={st} setSt={setSt} />}
+          {revealed && st && (st.giftsLeft > 0 || st.gifts.length > 0) && (
+            <section className={`${s.card} ${s.hot}`}>
+              <GiftForm st={st} live={live} onDone={(d) => setSt((x) => ({ ...(x ?? d), ...d }))} light />
+            </section>
+          )}
           {!revealed && <About />}
           {revealed && preview && (
             <button
@@ -473,53 +529,125 @@ function Claimed({ st }: { st: State }) {
   );
 }
 
-function Gift({ st, setSt }: { st: State; setSt: (s: State) => void }) {
+/**
+ * The gift crystal: email it to someone at another studio, or copy a link to
+ * share however they like. On the stage (dark) before opening, or in a card
+ * (light) after. A gift sent before they open their own still powers up theirs.
+ */
+function GiftForm({
+  st,
+  live,
+  onDone,
+  onOpenYours,
+  onBack,
+  light,
+}: {
+  st: State | null;
+  live: boolean;
+  onDone: (d: State) => void;
+  onOpenYours?: () => void;
+  onBack?: () => void;
+  light?: boolean;
+}) {
+  const [from, setFrom] = useState(st?.studio ?? "");
   const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "email" | "link">("");
   const [err, setErr] = useState("");
-  const [devLink, setDevLink] = useState("");
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setErr("");
-    const r = await fetch("/api/crystals/gift", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: st.token, email }) });
-    const d = await r.json().catch(() => ({}));
-    setBusy(false);
-    if (!r.ok) return setErr(d.error || "That didn't go through. Please try again.");
-    setSt({ ...st, ...d });
-    if (d.devLink) setDevLink(d.devLink);
+  const [sent, setSent] = useState<{ to: string | null; link: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const copy = async (link: string) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   };
+  const send = async (mode: "email" | "link") => {
+    if (!live) return setErr("The crystal event isn't running right now.");
+    setBusy(mode);
+    setErr("");
+    const r = await fetch("/api/crystals/gift", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ t: st?.token, from, ...(mode === "link" ? { link: true } : { email }) }),
+    });
+    const d = await r.json().catch(() => ({}));
+    setBusy("");
+    if (!r.ok) return setErr(d.error || "That didn't go through. Please try again.");
+    onDone(d);
+    setSent({ to: mode === "email" ? email : null, link: d.giftLink });
+    if (mode === "link") copy(d.giftLink);
+  };
+
+  const done = sent || (st && st.giftsLeft === 0);
   return (
-    <section className={`${s.card} ${s.hot}`}>
-      <h2 className={s.h2}>{st.giftsLeft ? "Gift your second crystal." : "Your gift is on its way."}</h2>
-      {st.giftsLeft > 0 ? (
-        <form onSubmit={send} className={s.form}>
-          <p className={s.p}>Send it to someone at another mobile game studio. When they claim theirs, your reward goes up {gbpText(EVENT.powerUp)}.</p>
-          <label className={s.q}>
-            <span>Their work email</span>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@theirstudio.com" />
-          </label>
-          <button className={s.submit} disabled={busy}>
-            {busy ? "Sending…" : "Send the gift"}
-          </button>
-          {err && <p className={s.err}>{err}</p>}
-          <p className={s.small}>We&apos;ll email them once, from Andre, with their crystal. Nothing else unless they ask.</p>
-        </form>
+    <div className={`${s.giftForm} ${light ? s.giftLight : ""}`}>
+      {done ? (
+        <>
+          <h2 className={s.h2}>{sent?.to ? "Your gift is on its way." : sent ? "Your gift link is ready." : "Your gift is on its way."}</h2>
+          {sent && !sent.to && (
+            <>
+              <p className={s.p}>{copied ? "Copied. Send it to anyone at another mobile game studio." : "Send it to anyone at another mobile game studio."}</p>
+              <button type="button" className={s.linkBox} onClick={() => copy(sent.link)}>
+                <span>{sent.link.replace(/^https?:\/\//, "")}</span>
+                <b>{copied ? "Copied" : "Copy"}</b>
+              </button>
+            </>
+          )}
+          {sent?.to && <p className={s.p}>We&apos;ve emailed {sent.to}. When they claim it, yours goes up {gbpText(EVENT.powerUp)}.</p>}
+          {!sent && st && (
+            <ul className={s.giftList}>
+              {st.gifts.map((g, i) => (
+                <li key={i}>
+                  <span>{g.to}</span>
+                  <b className={g.opened ? s.giftOpened : ""}>{g.opened ? `Claimed, +${gbpText(EVENT.powerUp)}` : "Not claimed yet"}</b>
+                </li>
+              ))}
+            </ul>
+          )}
+          {onOpenYours && (
+            <button type="button" className={s.submit} onClick={onOpenYours}>
+              Now open yours
+            </button>
+          )}
+        </>
       ) : (
-        <ul className={s.giftList}>
-          {st.gifts.map((g) => (
-            <li key={g.to}>
-              <span>{g.to}</span>
-              <b className={g.opened ? s.giftOpened : ""}>{g.opened ? `Claimed, +${gbpText(EVENT.powerUp)}` : "Not claimed yet"}</b>
-            </li>
-          ))}
-        </ul>
+        <>
+          <h2 className={s.h2}>Gift it to another studio.</h2>
+          <p className={s.p}>When they claim it, yours goes up {gbpText(EVENT.powerUp)}.</p>
+          <form
+            className={s.form}
+            onSubmit={(e) => {
+              e.preventDefault();
+              send("email");
+            }}
+          >
+            <label className={s.q}>
+              <span className={s.sr}>From</span>
+              <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Your name or studio" autoComplete="organization" />
+            </label>
+            <label className={s.q}>
+              <span className={s.sr}>Their work email</span>
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Their work email" />
+            </label>
+            <div className={s.giftActions}>
+              <button className={s.submit} disabled={!!busy}>
+                {busy === "email" ? "Sending…" : "Send it"}
+              </button>
+              <button type="button" className={s.ghost} disabled={!!busy} onClick={() => send("link")}>
+                {busy === "link" ? "Making a link…" : "Copy a link"}
+              </button>
+            </div>
+            {err && <p className={s.err}>{err}</p>}
+          </form>
+          {onBack && (
+            <button type="button" className={s.back} onClick={onBack}>
+              Back to both crystals
+            </button>
+          )}
+        </>
       )}
-      {devLink && (
-        <a href={devLink} className={s.ghost}>
-          Preview only: open their gift
-        </a>
-      )}
-    </section>
+    </div>
   );
 }
