@@ -840,7 +840,7 @@ function Countdown({ startsAt, preview, signup, onSignup, onPreGift }: { startsA
           <input id="notify-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your work email" autoComplete="email" />
           <input className={s.trap} tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} aria-hidden="true" />
           <button className={s.pill} disabled={state === "busy"}>
-            {state === "busy" ? "Adding you…" : "Tell me"}
+            {state === "busy" ? "Adding you…" : "Pre-register"}
           </button>
         </form>
       )}
