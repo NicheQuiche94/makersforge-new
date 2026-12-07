@@ -10,7 +10,7 @@
 .stageTop { top: clamp(92px, 12vh, 128px); }
 .stageBottom { bottom: clamp(24px, 5vh, 48px); }
 .stageTop a { pointer-events: auto; margin-top: 8px; }
-.display { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(44px, 8vw, 104px); line-height: 0.95; letter-spacing: -0.04em; text-shadow: 0 6px 40px rgba(0, 0, 0, 0.35); }
+.display { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(42px, 7.4vw, 96px); line-height: 1; letter-spacing: -0.005em; text-shadow: 0 6px 40px rgba(0, 0, 0, 0.35); }
 .lede { margin: 0; max-width: 560px; font-size: clamp(17px, 1.6vw, 21px); line-height: 1.45; font-weight: 600; color: rgba(255, 255, 255, 0.9); text-wrap: balance; }
 .for { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -0.02em; text-wrap: balance; }
 .hint { margin: 0; min-height: 1.4em; font-size: 18px; font-weight: 800; color: rgba(255, 255, 255, 0.95); animation: breathe 2.4s ease-in-out infinite; }
@@ -24,7 +24,7 @@
 
 .reveal { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; text-align: center; padding: 0 16px; pointer-events: none; animation: rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both; }
 @keyframes rise { from { opacity: 0; transform: translateY(30px) scale(0.92); } }
-.amount { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-size: clamp(76px, 15vw, 168px); line-height: 0.9; letter-spacing: -0.045em; color: #fff; text-shadow: 0 0 34px var(--glow, #ffad66), 0 0 90px var(--glow, #ffad66); }
+.amount { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-size: clamp(76px, 15vw, 168px); line-height: 0.9; letter-spacing: -0.02em; color: #fff; text-shadow: 0 0 34px var(--glow, #ffad66), 0 0 90px var(--glow, #ffad66); }
 .off { margin: 8px 0 0; font-size: clamp(19px, 2vw, 24px); font-weight: 800; color: rgba(255, 255, 255, 0.95); }
 .boost { margin: 12px 0 0; padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); font-size: 15px; font-weight: 800; }
 
@@ -102,7 +102,10 @@
 @media (max-width: 700px) { .choose { bottom: 112px; } }
 .pill { padding: 15px 26px; border: 0; border-radius: 999px; background: #fff; color: #c2410c; font: inherit; font-size: 16.5px; font-weight: 800; cursor: pointer; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); white-space: nowrap; }
 .pill:hover { transform: translateY(-2px); }
-.choose .pill:last-child { color: #6d28d9; }
+.pick { display: grid; justify-items: center; gap: 10px; }
+.pick span { font-size: 15px; font-weight: 800; color: rgba(255, 255, 255, 0.92); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
+.pick:first-child .pill { color: #15803d; }
+.pick:last-child .pill { color: #6d28d9; }
 
 /* Gifting on the stage: a paper card over the lower half */
 .giftPanel { position: absolute; left: 0; right: 0; bottom: clamp(20px, 4vh, 40px); z-index: 2; display: grid; justify-items: center; padding: 0 16px; animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -130,3 +133,8 @@
 .giftForm > * { min-width: 0; }
 /* Wide screens: the crystals sit 1.75 units either side, which is 21.3vh at this camera, so the buttons line up under them */
 @media (min-width: 701px) { .choose { width: min(100%, 85.4vh); margin: 0 auto; padding: 0; } }
+
+/* £ / € / $ under the reward */
+.curPick { pointer-events: auto; display: inline-flex; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(6px); }
+.curPick button { width: 46px; padding: 9px 0; border: 0; border-radius: 999px; background: none; color: rgba(255, 255, 255, 0.85); font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+.curPick .curOn { background: #fff; color: #c2410c; }

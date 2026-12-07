@@ -85,6 +85,38 @@ function prism(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, depth: numb
   return { g, centre };
 }
 
+/**
+ * A red ribbon round the crystal's waist and a bow on the front (Andre
+ * 2026-12-07: festive, both crystals). Hex band matches the cut; the bow is
+ * two loops, a knot and two tails.
+ */
+function ribbonAndBow(mat: THREE.Material) {
+  const g = new THREE.Group();
+  // The waist: the profile runs from r 0.62 at y -0.92 to r 0.8 at y 0.42
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.8 * 1.035, 0.768 * 1.035, 0.26, 6, 1, true), mat);
+  band.position.y = 0.27;
+  g.add(band);
+  const bow = new THREE.Group();
+  const loop = new THREE.TorusGeometry(0.17, 0.05, 10, 28);
+  for (const side of [-1, 1]) {
+    const l = new THREE.Mesh(loop, mat);
+    l.position.set(side * 0.17, 0.05, 0);
+    l.rotation.z = side * -0.45;
+    l.scale.set(1.15, 0.72, 0.6);
+    bow.add(l);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.32, 0.025), mat);
+    tail.position.set(side * 0.08, -0.19, 0.01);
+    tail.rotation.z = side * 0.32;
+    bow.add(tail);
+  }
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.078, 14, 10), mat);
+  knot.scale.set(1, 0.85, 0.8);
+  bow.add(knot);
+  bow.position.set(0, 0.27, 0.8 * 1.035 + 0.05);
+  g.add(bow);
+  return g;
+}
+
 export class CrystalStage {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -176,15 +208,18 @@ export class CrystalStage {
     ).toNonIndexed();
     geo.computeVertexNormals();
     const glass = new THREE.MeshPhysicalMaterial({
-      color: "#ffd08a",
+      // The holiday crystal: dark forest green glass, a warm gold heart (Andre 2026-12-07)
+      color: "#5cc98a",
       metalness: 0,
       roughness: 0.09,
       transmission: 0.94,
       thickness: 2.2,
       ior: 2.0,
       dispersion: 0.4,
-      attenuationColor: new THREE.Color("#ff9a2b"),
-      attenuationDistance: 0.95,
+      attenuationColor: new THREE.Color("#0b5d33"),
+      attenuationDistance: 0.85,
+      emissive: new THREE.Color("#06341d"),
+      emissiveIntensity: 0.5,
       iridescence: 1,
       iridescenceIOR: 1.35,
       iridescenceThicknessRange: [180, 720],
@@ -214,7 +249,9 @@ export class CrystalStage {
     this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: WARM, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.halo.scale.setScalar(6.5);
     this.halo.position.z = -1.2;
-    this.gem.add(this.crystal, this.core, this.coreLight);
+    const ribbon = new THREE.MeshPhysicalMaterial({ color: "#a8001a", roughness: 0.42, metalness: 0, sheen: 0.6, sheenColor: new THREE.Color("#ff3b3b"), sheenRoughness: 0.5, clearcoat: 0.25, envMapIntensity: 0.8 });
+    this.disposables.push(ribbon);
+    this.gem.add(this.crystal, this.core, this.coreLight, ribbonAndBow(ribbon));
     this.scene.add(this.halo, this.gem);
 
     // The gift crystal: the same cut in violet glass (the spectrum's cool end), its own glowing heart
@@ -233,7 +270,7 @@ export class CrystalStage {
       new THREE.IcosahedronGeometry(0.34, 1),
       new THREE.MeshBasicMaterial({ color: new THREE.Color("#8b5cf6").multiplyScalar(0.9), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
-    this.giftGem.add(new THREE.Mesh(geo, violet), giftCore, new THREE.PointLight("#a78bfa", 2.2, 2.1, 2));
+    this.giftGem.add(new THREE.Mesh(geo, violet), giftCore, new THREE.PointLight("#a78bfa", 2.2, 2.1, 2), ribbonAndBow(ribbon));
     this.giftGem.scale.setScalar(0.001);
     this.giftGem.position.x = 8;
     this.scene.add(this.giftGem);

@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { EmailNotice } from "@/components/legal/EmailNotice";
-import { DROPS, EVENT, gbpText, rarity, slowDown, spinUp } from "@/lib/crystalEvent";
+import { DROPS, EVENT, rarity, slowDown, spinUp } from "@/lib/crystalEvent";
+import { CURRENCIES, CURRENCY_SYMBOLS, type Currency } from "@/lib/currency";
+import { priceList } from "@/lib/plans";
+import { useCurrency } from "@/lib/useCurrency";
 import s from "./crystals.module.css";
 
 /**
@@ -36,7 +39,17 @@ type State = {
 type StageApi = import("./CrystalStage").CrystalStage;
 const KEY = "mf_crystal";
 const useBy = new Date(`${EVENT.useBy}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-const short = (n: number) => `£${n / 1000}k`;
+/** Rewards are set in pounds; shown in the visitor's £ / € / $ (the site-wide choice), rounded to 100. */
+function useMoney() {
+  const [cur, setCur] = useCurrency();
+  const L = priceList(cur);
+  return {
+    cur,
+    setCur,
+    fmt: (gbp: number) => L.fmt(L.convert(gbp, 100)),
+    short: (gbp: number) => `${CURRENCY_SYMBOLS[cur]}${+(L.convert(gbp, 100) / 1000).toFixed(1)}k`,
+  };
+}
 
 /* ---------- the 3D stage ---------- */
 
@@ -96,7 +109,7 @@ const REEL_MAX = 2100; // px a second at full speed
 const RUN = [1000, 2000, 3000, 1000, 5000, 2000, 4000, 1000, 7000, 3000, 2000, 6000, 1000, 9000, 2000, 4000, 1000, 8000, 3000, 5000, 1000, 2000, 10000, 3000];
 const STRIP = Array.from({ length: 12 }, () => RUN).flat();
 
-function Gem({ gbp }: { gbp: number }) {
+function Gem({ gbp, label }: { gbp: number; label?: string }) {
   const r = rarity(gbp);
   return (
     <span className={s.gem} style={{ ["--c" as string]: r.glow, ["--d" as string]: r.deep }}>
@@ -105,7 +118,7 @@ function Gem({ gbp }: { gbp: number }) {
         <polygon points="20,1 38,12 20,23 2,12" fill="var(--c)" opacity="0.85" />
         <polygon points="20,23 38,12 38,34 20,45" fill="#000" opacity="0.18" />
       </svg>
-      <b>{short(gbp)}</b>
+      {label && <b>{label}</b>}
     </span>
   );
 }
@@ -114,6 +127,7 @@ function Gem({ gbp }: { gbp: number }) {
 type ReelApi = { spin: () => void; land: (gbp: number, onStart?: (seconds: number) => void) => Promise<void> };
 
 function Reel({ api, reduced, on }: { api: React.MutableRefObject<ReelApi | null>; reduced: boolean; on: boolean }) {
+  const { short } = useMoney();
   const strip = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState(STRIP);
   const [won, setWon] = useState<number | null>(null);
@@ -191,7 +205,7 @@ function Reel({ api, reduced, on }: { api: React.MutableRefObject<ReelApi | null
       <div ref={strip} className={s.strip}>
         {items.map((g, i) => (
           <span key={i} className={`${s.slot} ${won === i ? s.slotWon : ""}`}>
-            <Gem gbp={g} />
+            <Gem gbp={g} label={short(g)} />
           </span>
         ))}
       </div>
@@ -255,6 +269,7 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
   const [st, setSt] = useState<State | null>(initial);
   const [phase, setPhase] = useState<"idle" | "charging" | "landing" | "revealed">(initial?.opened ? "revealed" : "idle");
   const [err, setErr] = useState("");
+  const { cur, setCur, fmt } = useMoney();
   // Arrival: both crystals side by side, until they pick one.
   const [view, setView] = useState<"choose" | "own" | "gift">(!initial?.opened && (initial?.giftsLeft ?? 1) > 0 ? "choose" : "own");
   const stage = useRef<StageApi | null>(null);
@@ -329,7 +344,7 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
         <Stage
           onReady={onReady}
           onTap={revealed || view === "gift" ? undefined : tap}
-          label={revealed ? "Your opened crystal" : view === "choose" ? "Two crystals: yours on the left, one to gift on the right." : "Your crystal. Tap it to spin it up, and tap again to open it."}
+          label={revealed ? "Your opened crystal" : view === "choose" ? "Two crystals: your holiday crystal on the left, a gifting crystal on the right." : "Your crystal. Tap it to spin it up, and tap again to open it."}
         />
         {revealed && <span className={s.burst} aria-hidden="true" />}
         {!revealed ? (
@@ -339,12 +354,18 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
             </div>
             {view === "choose" && (
               <div className={s.choose}>
-                <button type="button" className={s.pill} onClick={() => pick("own")}>
-                  Open yours
-                </button>
-                <button type="button" className={s.pill} onClick={() => pick("gift")}>
-                  Gift one
-                </button>
+                <div className={s.pick}>
+                  <span>Holiday crystal</span>
+                  <button type="button" className={s.pill} onClick={() => pick("own")}>
+                    Open yours
+                  </button>
+                </div>
+                <div className={s.pick}>
+                  <span>Gifting crystal</span>
+                  <button type="button" className={s.pill} onClick={() => pick("gift")}>
+                    Gift it
+                  </button>
+                </div>
               </div>
             )}
             {view === "gift" && (
@@ -377,9 +398,10 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
         ) : (
           <>
             <div className={s.reveal}>
-              <p className={s.amount}>{gbpText(st!.total)}</p>
+              <p className={s.amount}>{fmt(st!.total)}</p>
               <p className={s.off}>off your next hire</p>
-              {st!.powerUp > 0 && <p className={s.boost}>Includes +{gbpText(st!.powerUp)} from your gift</p>}
+              {st!.powerUp > 0 && <p className={s.boost}>Includes +{fmt(st!.powerUp)} from your gift</p>}
+              <CurrencyPick cur={cur} setCur={setCur} />
             </div>
             <a href="#next" className={`${s.down} ${st!.claimed ? "" : s.downMain}`}>
               {st!.claimed ? (st!.giftsLeft ? "Your gift crystal" : "Your reward") : "Claim it"}
@@ -421,6 +443,7 @@ function Experience({ initial, live, opensOn, preview }: { initial: State | null
 }
 
 function About() {
+  const { fmt } = useMoney();
   return (
     <>
       <section className={s.block}>
@@ -436,7 +459,7 @@ function About() {
           </li>
           <li>
             <b>Gift the second one.</b>
-            <span>Send it to another studio. When they claim theirs, yours goes up {gbpText(EVENT.powerUp)}.</span>
+            <span>Send it to another studio. When they claim theirs, yours goes up {fmt(EVENT.powerUp)}.</span>
           </li>
         </ol>
       </section>
@@ -446,7 +469,7 @@ function About() {
           {DROPS.map((d) => (
             <div key={d.gbp}>
               <Gem gbp={d.gbp} />
-              <b>{gbpText(d.gbp)} off</b>
+              <b>{fmt(d.gbp)} off</b>
               <span>{d.per1000 / 10}%</span>
             </div>
           ))}
@@ -461,6 +484,7 @@ function About() {
 
 function Claim({ st, setSt }: { st: State; setSt: (s: State) => void }) {
   const [form, setForm] = useState({ email: st.prefill ?? "", studio: "", website: "" });
+  const { fmt } = useMoney();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const submit = async (e: React.FormEvent) => {
@@ -476,7 +500,7 @@ function Claim({ st, setSt }: { st: State; setSt: (s: State) => void }) {
   return (
     <section className={`${s.card} ${s.hot}`}>
       <form onSubmit={submit} className={s.form}>
-        <h2 className={s.h2}>Claim your {gbpText(st.total)}.</h2>
+        <h2 className={s.h2}>Claim your {fmt(st.total)}.</h2>
         <p className={s.p}>It&apos;s one per studio. We&apos;ll check yours, then email your code.</p>
         <label className={s.q}>
           <span>Work email</span>
@@ -550,6 +574,7 @@ function GiftForm({
   light?: boolean;
 }) {
   const [from, setFrom] = useState(st?.studio ?? "");
+  const { fmt } = useMoney();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<"" | "email" | "link">("");
   const [err, setErr] = useState("");
@@ -595,13 +620,13 @@ function GiftForm({
               </button>
             </>
           )}
-          {sent?.to && <p className={s.p}>We&apos;ve emailed {sent.to}. When they claim it, yours goes up {gbpText(EVENT.powerUp)}.</p>}
+          {sent?.to && <p className={s.p}>We&apos;ve emailed {sent.to}. When they claim it, yours goes up {fmt(EVENT.powerUp)}.</p>}
           {!sent && st && (
             <ul className={s.giftList}>
               {st.gifts.map((g, i) => (
                 <li key={i}>
                   <span>{g.to}</span>
-                  <b className={g.opened ? s.giftOpened : ""}>{g.opened ? `Claimed, +${gbpText(EVENT.powerUp)}` : "Not claimed yet"}</b>
+                  <b className={g.opened ? s.giftOpened : ""}>{g.opened ? `Claimed, +${fmt(EVENT.powerUp)}` : "Not claimed yet"}</b>
                 </li>
               ))}
             </ul>
@@ -615,7 +640,7 @@ function GiftForm({
       ) : (
         <>
           <h2 className={s.h2}>Gift it to another studio.</h2>
-          <p className={s.p}>When they claim it, yours goes up {gbpText(EVENT.powerUp)}.</p>
+          <p className={s.p}>When they claim it, yours goes up {fmt(EVENT.powerUp)}.</p>
           <form
             className={s.form}
             onSubmit={(e) => {
@@ -648,6 +673,19 @@ function GiftForm({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** £ / € / $ after opening (Andre 2026-12-07): the reward in their currency. */
+function CurrencyPick({ cur, setCur }: { cur: Currency; setCur: (c: Currency) => void }) {
+  return (
+    <div className={s.curPick} role="group" aria-label="Currency">
+      {CURRENCIES.map((c) => (
+        <button key={c} type="button" className={c === cur ? s.curOn : ""} aria-pressed={c === cur} onClick={() => setCur(c)}>
+          {CURRENCY_SYMBOLS[c]}
+        </button>
+      ))}
     </div>
   );
 }
