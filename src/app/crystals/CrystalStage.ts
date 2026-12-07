@@ -148,9 +148,9 @@ export class CrystalStage {
     this.disposables.push(bg, this.glow);
 
     // Lights: warm key, a cool violet rim from behind (a hint of the spectrum)
-    const key = new THREE.DirectionalLight("#ffd2a1", 2.2);
+    const key = new THREE.DirectionalLight("#ffd2a1", 1.3);
     key.position.set(-3, 4, 5);
-    const rim = new THREE.DirectionalLight("#9b7bff", 2.4);
+    const rim = new THREE.DirectionalLight("#9b7bff", 1.5);
     rim.position.set(4, 1, -4);
     const rim2 = new THREE.DirectionalLight("#3bb3ff", 1.1);
     rim2.position.set(-4, -2, -3);
@@ -165,7 +165,7 @@ export class CrystalStage {
     const glass = new THREE.MeshPhysicalMaterial({
       color: "#ffd08a",
       metalness: 0,
-      roughness: 0,
+      roughness: 0.09,
       transmission: 0.94,
       thickness: 2.2,
       ior: 2.0,
@@ -175,11 +175,13 @@ export class CrystalStage {
       iridescence: 1,
       iridescenceIOR: 1.35,
       iridescenceThicknessRange: [180, 720],
-      clearcoat: 1,
-      clearcoatRoughness: 0.05,
-      envMapIntensity: 1.7,
+      // Glints kept warm and soft (Andre 2026-12-07: bright white flashes were jarring)
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 1.45,
+      specularColor: new THREE.Color("#ffcf9a"),
       flatShading: true,
-      specularIntensity: 1,
+      specularIntensity: 0.6,
     });
     this.crystal = new THREE.Mesh(geo, glass);
     const pos = geo.getAttribute("position");
@@ -204,7 +206,7 @@ export class CrystalStage {
 
     // Small gems orbiting the base
     const moonGlass = glass.clone();
-    moonGlass.envMapIntensity = 1.1;
+    moonGlass.envMapIntensity = 0.85;
     this.disposables.push(moonGlass);
     for (let i = 0; i < 5; i++) {
       const m = new THREE.Mesh(geo, moonGlass);
@@ -255,7 +257,7 @@ export class CrystalStage {
     // Post: bloom makes the light feel hot
     this.composer = new EffectComposer(r);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), this.bloomBase, 0.5, 0.8);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), this.bloomBase, 0.5, 0.88);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 
@@ -326,7 +328,7 @@ export class CrystalStage {
       const v = new THREE.Vector3().randomDirection().multiplyScalar(speed * (0.35 + Math.random()));
       pos.set([origin.x, origin.y, origin.z], i * 3);
       vel.set([v.x, v.y, v.z], i * 3);
-      const c = color.clone().multiplyScalar(1.6 + Math.random() * 0.8);
+      const c = color.clone().multiplyScalar(1.1 + Math.random() * 0.6);
       col.set([c.r, c.g, c.b], i * 3);
     }
     const g = new THREE.BufferGeometry();
@@ -349,7 +351,7 @@ export class CrystalStage {
   private wave(color: THREE.Color, delay = 0, hex = true) {
     const m = new THREE.Mesh(
       new THREE.RingGeometry(0.9, 1, hex ? 6 : 48, 1),
-      new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(1.5), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
     );
     m.position.copy(this.gem.position);
     m.rotation.z = Math.PI / 6;
@@ -383,7 +385,7 @@ export class CrystalStage {
       this.releaseAt = this.clock.elapsedTime;
       this.releaseDone = done;
       this.spinTarget = 7;
-      this.chargeTarget = 1.1;
+      this.chargeTarget = 0.85;
       this.punchV += 2;
     });
   }
@@ -419,9 +421,9 @@ export class CrystalStage {
     if (quiet) return;
 
     this.shardMat.emissive.copy(c);
-    this.shardMat.emissiveIntensity = 0.55;
-    this.shardMat.color.copy(c).lerp(new THREE.Color("#ffffff"), 0.45);
-    this.shardMat.opacity = 1;
+    this.shardMat.emissiveIntensity = 0.28;
+    this.shardMat.color.copy(c).lerp(new THREE.Color("#ffffff"), 0.12);
+    this.shardMat.opacity = 0.9;
     const q = new THREE.Quaternion();
     this.gem.getWorldQuaternion(q);
     for (const t of this.tris) {
@@ -430,17 +432,17 @@ export class CrystalStage {
       m.position.copy(centre).applyMatrix4(this.gem.matrixWorld);
       m.quaternion.copy(q);
       const out = centre.clone().applyQuaternion(q).normalize();
-      out.z += 0.6;
+      out.z += 0.12;
       this.scene.add(m);
-      this.shards.push({ obj: m, v: out.normalize().multiplyScalar(3 + Math.random() * 4.5), w: new THREE.Vector3().randomDirection().multiplyScalar(4 + Math.random() * 8) });
+      this.shards.push({ obj: m, v: out.normalize().multiplyScalar(2.4 + Math.random() * 3), w: new THREE.Vector3().randomDirection().multiplyScalar(4 + Math.random() * 8) });
     }
     for (let i = 0; i < 36; i++) {
       const m = new THREE.Mesh(new THREE.TetrahedronGeometry(0.05 + Math.random() * 0.12), this.shardMat);
       m.position.copy(this.gem.position);
       this.scene.add(m);
       const v = new THREE.Vector3().randomDirection();
-      v.z = Math.abs(v.z);
-      this.shards.push({ obj: m, v: v.multiplyScalar(4 + Math.random() * 7), w: new THREE.Vector3().randomDirection().multiplyScalar(10) });
+      v.z = Math.abs(v.z) * 0.3;
+      this.shards.push({ obj: m, v: v.multiplyScalar(3 + Math.random() * 4.5), w: new THREE.Vector3().randomDirection().multiplyScalar(10) });
     }
     for (const mo of this.moons) {
       const out = mo.m.position.clone().normalize();
@@ -451,7 +453,7 @@ export class CrystalStage {
     this.wave(c, 0);
     this.wave(c, 0.12, false);
     this.wave(c, 0.26);
-    this.bloom.strength = 1.25;
+    this.bloom.strength = 0.85;
     this.shake = 0.22;
     this.opts.onFlash?.();
     if (navigator.vibrate) navigator.vibrate([30, 40, 80]);
@@ -497,12 +499,12 @@ export class CrystalStage {
     const hot = this.tint.clone();
     const pulse = 1 + Math.sin(t * 3.2) * 0.06;
     this.core.scale.setScalar((0.85 + this.charge * 0.35) * pulse);
-    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(1.6 + this.charge * 0.9);
+    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(1.3 + this.charge * 0.55);
     this.coreLight.color.copy(hot);
-    this.coreLight.intensity = (4 + this.charge * 4) * pulse;
+    this.coreLight.intensity = (3.5 + this.charge * 2.5) * pulse;
     this.crackMat.color.copy(hot).multiplyScalar(1.15 + this.charge * 0.5);
     this.halo.material.color.copy(hot);
-    if (this.phase !== "open") this.halo.material.opacity = 0.3 + this.charge * 0.14;
+    if (this.phase !== "open") this.halo.material.opacity = 0.28 + this.charge * 0.08;
     for (const [i, r] of this.rings.entries()) {
       r.rotation.z += dt * (i ? -0.12 : 0.18) * (this.opts.reduced ? 0.2 : 1);
       (r.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(2.2 + this.charge * 0.8);
@@ -585,7 +587,7 @@ export class CrystalStage {
       w.t += dt;
       const k = w.t / 1.1;
       w.m.scale.setScalar(1 + k * 9);
-      (w.m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - k) * 0.9;
+      (w.m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - k) * 0.5;
     }
     this.waves = this.waves.filter((w) => {
       if (w.t < 1.1) return true;
@@ -595,7 +597,7 @@ export class CrystalStage {
       return false;
     });
 
-    this.bloom.strength += (this.bloomBase + this.charge * 0.22 - this.bloom.strength) * ease(2.2);
+    this.bloom.strength += (this.bloomBase + this.charge * 0.12 - this.bloom.strength) * ease(2.2);
 
     // Camera: gentle drift, plus shake
     this.shake *= Math.exp(-dt * (this.phase === "release" ? 0.5 : 6));

@@ -45,7 +45,7 @@
 .submit, .submitLink { justify-self: start; padding: 16px 30px; border: 0; border-radius: 999px; background: var(--tone-heat); color: #fff; font: inherit; font-size: 17px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 0 12px 28px -10px rgba(255, 61, 0, 0.5); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .submit:hover, .submitLink:hover { transform: translateY(-2px); }
 .submit:disabled { opacity: 0.6; cursor: default; transform: none; }
-.ghost { justify-self: start; padding: 13px 22px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; color: var(--ink); font-weight: 800; text-decoration: none; }
+.ghost { justify-self: start; font: inherit; cursor: pointer; padding: 13px 22px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; color: var(--ink); font-weight: 800; text-decoration: none; }
 .ghost:hover { border-color: #ff5d00; color: #c2410c; }
 .err { margin: 0; color: #b42318; font-weight: 700; }
 .small { margin: 0; font-size: 14px; line-height: 1.55; color: var(--mute); }
@@ -76,7 +76,7 @@
 
 /* The reward's colour washes the stage as it shatters (no white flash) */
 .burst { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--glow) 70%, transparent) 0%, transparent 62%); mix-blend-mode: screen; animation: burst 2.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes burst { 0% { opacity: 0; transform: scale(0.6); } 18% { opacity: 0.75; } 100% { opacity: 0.22; transform: scale(1.15); } }
+@keyframes burst { 0% { opacity: 0; transform: scale(0.6); } 18% { opacity: 0.4; } 100% { opacity: 0.16; transform: scale(1.15); } }
 
 /* The reel: every reward, spinning under the crystal */
 .reel { position: relative; width: min(100vw, 720px); height: 92px; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }

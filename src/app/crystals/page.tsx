@@ -14,5 +14,5 @@ export const revalidate = 300;
 
 export default function CrystalsPage() {
   const opensOn = new Date(EVENT.start).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" });
-  return <CrystalsApp live={eventState() === "live"} opensOn={opensOn} />;
+  return <CrystalsApp live={eventState() === "live"} opensOn={opensOn} preview={process.env.VERCEL_ENV !== "production"} />;
 }

@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { MAX_PER_IP, crystalCode, eventId, eventState, ipHash, newToken, publicState, roll, type CrystalRow } from "@/lib/crystals";
+import { MAX_PER_IP, guardRerolls, crystalCode, eventId, eventState, ipHash, newToken, publicState, roll, type CrystalRow } from "@/lib/crystals";
 
 /**
  * POST { t? } → opens a crystal, no email needed (Andre 2026-12-07: open
@@ -23,7 +23,9 @@ export async function POST(req: Request) {
     if (!data) return Response.json({ error: "That crystal link isn't one of ours." }, { status: 404 });
     c = data as CrystalRow;
   } else {
-    const { data: mine } = await db.from("crystals").select("*").eq("event", eventId()).eq("ip_hash", ip).is("gift_from", null).order("created_at", { ascending: false });
+    const { data: mine } = guardRerolls()
+      ? await db.from("crystals").select("*").eq("event", eventId()).eq("ip_hash", ip).is("gift_from", null).order("created_at", { ascending: false })
+      : { data: [] as CrystalRow[] };
     const open = (mine ?? []).find((x) => !x.claimed_at);
     if (open) c = open as CrystalRow;
     else if ((mine?.length ?? 0) >= MAX_PER_IP) c = mine![0] as CrystalRow;

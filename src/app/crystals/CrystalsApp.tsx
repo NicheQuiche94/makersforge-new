@@ -130,8 +130,10 @@ function Reel({ api, reduced }: { api: React.MutableRefObject<ReelApi | null>; r
         if (k.x > period * 6) k.x -= period * 3; // loop, far from the end
       } else if (k.mode === "land") {
         const p = Math.min(1, (now - k.start) / k.dur);
-        const e = 1 - Math.pow(1 - p, 4); // fast, then a long slow crawl
-        k.x = k.from + (k.to - k.from) * e;
+        // Fast, then a long slow crawl, a hair past the line, and it settles back onto it.
+        const e = 1 - Math.pow(1 - p, 4);
+        const settle = 14 * Math.sin(Math.PI * Math.max(0, Math.min(1, (p - 0.72) / 0.28)));
+        k.x = k.from + (k.to - k.from) * e + settle;
         if (p >= 1) {
           k.mode = "still";
           k.done?.();
@@ -163,9 +165,8 @@ function Reel({ api, reduced }: { api: React.MutableRefObject<ReelApi | null>; r
         next[at + 1] = DROPS[Math.min(DROPS.length - 1, i + 1 + Math.floor(Math.random() * 3))].gbp;
         next[at - 1] = DROPS[Math.max(0, i - 1)].gbp;
         setItems(next);
-        const nudge = (Math.random() - 0.5) * ITEM * 0.62; // not dead centre, so it could tip either way
         k.from = k.x;
-        k.to = at * ITEM + nudge;
+        k.to = at * ITEM; // dead on the line
         k.start = performance.now();
         k.dur = reduced ? 300 : 3200;
         k.mode = "land";
@@ -192,7 +193,7 @@ function Reel({ api, reduced }: { api: React.MutableRefObject<ReelApi | null>; r
 
 /* ---------- the page ---------- */
 
-export function CrystalsApp({ live, opensOn }: { live: boolean; opensOn: string }) {
+export function CrystalsApp({ live, opensOn, preview }: { live: boolean; opensOn: string; preview: boolean }) {
   const [state, setState] = useState<State | null | undefined>(undefined);
   const [error, setError] = useState("");
 
@@ -238,10 +239,10 @@ export function CrystalsApp({ live, opensOn }: { live: boolean; opensOn: string 
       </div>
     );
   if (state === undefined) return <div className={s.stage} aria-busy="true" />;
-  return <Experience initial={state} live={live} opensOn={opensOn} />;
+  return <Experience initial={state} live={live} opensOn={opensOn} preview={preview} />;
 }
 
-function Experience({ initial, live, opensOn }: { initial: State | null; live: boolean; opensOn: string }) {
+function Experience({ initial, live, opensOn, preview }: { initial: State | null; live: boolean; opensOn: string; preview: boolean }) {
   const [st, setSt] = useState<State | null>(initial);
   const [phase, setPhase] = useState<"idle" | "charging" | "landing" | "revealed">(initial?.opened ? "revealed" : "idle");
   const [err, setErr] = useState("");
@@ -333,6 +334,20 @@ function Experience({ initial, live, opensOn }: { initial: State | null; live: b
           {revealed && st && (st.claimed ? <Claimed st={st} /> : <Claim st={st} setSt={setSt} />)}
           {revealed && st?.claimed && <Gift st={st} setSt={setSt} />}
           {!revealed && <About />}
+          {revealed && preview && (
+            <button
+              type="button"
+              className={s.ghost}
+              onClick={() => {
+                try {
+                  localStorage.removeItem(KEY);
+                } catch {}
+                window.location.href = "/crystals";
+              }}
+            >
+              Preview only: open another
+            </button>
+          )}
           <p className={s.small}>
             For mobile game studios hiring with MakersForge for the first time. One crystal per studio. We check every studio before a code is sent, and rewards come off a permanent hire booked by {useBy}.
           </p>

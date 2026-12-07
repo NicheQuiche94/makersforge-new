@@ -35,6 +35,8 @@ export const newToken = () => randomBytes(18).toString("base64url");
 
 /** Crystals one network can open in the event (an office of one studio shares a network, and shares one crystal). */
 export const MAX_PER_IP = 3;
+/** The reroll guard runs on the live site only, so Andre can spin again and again on a preview. */
+export const guardRerolls = () => process.env.VERCEL_ENV === "production";
 export function ipHash(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("x-real-ip") || "local";
   return createHmac("sha256", secret()).update(`ip:${eventId()}:${ip}`).digest("base64url").slice(0, 22);
