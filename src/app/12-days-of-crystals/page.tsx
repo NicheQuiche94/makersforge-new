@@ -6,7 +6,7 @@ import { CrystalsApp } from "./CrystalsApp";
 export const metadata: Metadata = {
   title: "The 12 Days of Crystals · MakersForge",
   description: "Open a crystal to see how much comes off your next hire with MakersForge, and send gifting crystals to other studios. Live 11 to 23 December.",
-  alternates: { canonical: "/crystals" },
+  alternates: { canonical: "/12-days-of-crystals" },
   robots: { index: false },
 };
 // Countdown before 9am UK on 11 Dec, the event after: worked out per request (cached for a minute).

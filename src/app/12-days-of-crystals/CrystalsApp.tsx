@@ -10,7 +10,7 @@ import { useCurrency } from "@/lib/useCurrency";
 import s from "./crystals.module.css";
 
 /**
- * /crystals (Andre 2026-12-07). Open first, claim after:
+ * /12-days-of-crystals (Andre 2026-12-07; was /crystals, which redirects here). Open first, claim after:
  *   1. land, tap the crystal: it spins up and a reel of every reward runs underneath
  *   2. tap again: the reel slows and lands (the roll is already done on the server),
  *      the crystal shatters in the reward's colour
@@ -242,7 +242,7 @@ export function CrystalsApp({ live, before, startsAt, opensOn, preview }: { live
           else setState(null); // a stale saved crystal: start fresh
         } else {
           setState(d);
-          window.history.replaceState(null, "", `/crystals?t=${encodeURIComponent(d.token)}`);
+          window.history.replaceState(null, "", `/12-days-of-crystals?t=${encodeURIComponent(d.token)}`);
         }
       })
       .catch(() => setState(null));
@@ -254,7 +254,7 @@ export function CrystalsApp({ live, before, startsAt, opensOn, preview }: { live
         <div className={s.inner}>
           <div className={s.card}>
             <h1 className={s.h2}>{error}</h1>
-            <Link href="/crystals" className={s.ghost}>
+            <Link href="/12-days-of-crystals" className={s.ghost}>
               Open a crystal
             </Link>
           </div>
@@ -331,7 +331,7 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
     try {
       localStorage.setItem(KEY, d.token);
     } catch {}
-    window.history.replaceState(null, "", `/crystals?t=${encodeURIComponent(d.token)}`);
+    window.history.replaceState(null, "", `/12-days-of-crystals?t=${encodeURIComponent(d.token)}`);
     await reel.current?.land(d.gbp ?? 1000, (secs) => stage.current?.land(secs));
     if (stage.current) await stage.current.release(rarity(d.gbp ?? 1000).glow);
     setSt(d);
@@ -476,7 +476,7 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
                 try {
                   localStorage.removeItem(KEY);
                 } catch {}
-                window.location.href = "/crystals";
+                window.location.href = "/12-days-of-crystals";
               }}
             >
               Preview only: open another

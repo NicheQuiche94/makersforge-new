@@ -18,9 +18,9 @@ const button = (label: string, href: string) =>
 const signoff = p(`Andre<br><span style="color:${DIM};font-size:14px">Founder, MakersForge</span>`);
 const useBy = new Date(`${EVENT.useBy}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-export const crystalUrl = (token: string) => `${SITE}/crystals?t=${encodeURIComponent(token)}`;
+export const crystalUrl = (token: string) => `${SITE}/12-days-of-crystals?t=${encodeURIComponent(token)}`;
 /** base: the site the gift was made on (a preview's gifts stay on that preview). */
-export const giftUrl = (token: string, base = SITE) => `${base}/crystals?g=${encodeURIComponent(token)}`;
+export const giftUrl = (token: string, base = SITE) => `${base}/12-days-of-crystals?g=${encodeURIComponent(token)}`;
 
 /** After they claim: what they won, and that we check the studio before the code comes. */
 export function sendClaimed(to: string, studio: string, total: number, token: string) {
@@ -101,7 +101,7 @@ export function sendLaunch(to: string, token?: string | null) {
     html: leadLayout(
       h1("The 12 Days of Crystals is live.") +
         p("Your holiday crystal is ready to open. See how much comes off your next hire, then send your three gifting crystals to other studios.") +
-        button("Open your crystal", token ? crystalUrl(token) : `${SITE}/crystals`) +
+        button("Open your crystal", token ? crystalUrl(token) : `${SITE}/12-days-of-crystals`) +
         signoff,
       "Your holiday crystal is ready to open.",
     ),
