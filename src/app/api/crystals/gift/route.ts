@@ -12,15 +12,15 @@ export async function POST(req: Request) {
   const db = createAdminClient();
   const { data: c } = await db.from("crystals").select("*").eq("token", String(d.t || "")).maybeSingle();
   if (!c) return bad("That crystal link isn't one of ours.", 404);
-  if (!c.opened_at) return bad("Open your own crystal first.");
+  if (!c.claimed_at) return bad("Claim your own crystal first.");
   const email = String(d.email || "").trim().toLowerCase().slice(0, 200);
   if (!isWorkEmail(email)) return bad("Please use their work email, so it goes to the right studio.");
   const domain = domainOf(email);
   if (domain === c.domain) return bad("Your gift is for another studio. Everyone at yours shares your crystal.");
   const { count } = await db.from("crystal_gifts").select("id", { count: "exact", head: true }).eq("from_id", c.id);
   if ((count ?? 0) >= EVENT.giftsEach) return bad("You've sent your gift crystal already.");
-  const { data: theirs } = await db.from("crystals").select("opened_at").eq("event", eventId()).eq("domain", domain).maybeSingle();
-  if (theirs?.opened_at) return bad("That studio has opened its crystal already. Try another one.");
+  const { data: theirs } = await db.from("crystals").select("id").eq("event", eventId()).eq("domain", domain).limit(1);
+  if (theirs?.length) return bad("That studio has claimed its crystal already. Try another one.");
   const { data: sent } = await db.from("crystal_gifts").select("id").eq("to_domain", domain).limit(1);
   if (sent?.length) return bad("Someone has already sent that studio a crystal. Try another one.");
   const { data: blocked } = await db.from("email_suppressions").select("email").eq("email", email).maybeSingle();

@@ -3,10 +3,13 @@
  * (the MakersForge hexagon, drawn out into a gem) in heat and spectrum
  * colours, on a deep heat-glow stage.
  *
- *   idle      floats and turns, embers rise, a glowing heart inside the glass
- *   tap()     each tap cracks it a little more: punch, shake, a burst of sparks
- *   release() the heart turns the reward's colour, it spins up, then shatters:
- *             shards, a spark burst, a hex shockwave, a flash
+ *   idle      floats and turns, embers rise, a warm heart inside the glass
+ *   start()   the first tap: it spins up slowly, the light builds, it cracks
+ *   release() once the reel lands: the heart turns the reward's colour, then
+ *             it shatters in that colour (shards, sparks, a hex shockwave)
+ *
+ * Andre 2026-12-07: one sharp cut (no edge lines), warm glass not white,
+ * softer light, no white flash.
  *   opened()  straight to the after-state (a returning visitor)
  *
  * Reduced motion: no shake or spin, release() fades straight to the after-state.
@@ -20,8 +23,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
-import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
-import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 
 type Opts = { reduced?: boolean; onFlash?: () => void; compact?: boolean };
 type Shard = { obj: THREE.Object3D; v: THREE.Vector3; w: THREE.Vector3 };
@@ -90,8 +91,6 @@ export class CrystalStage {
 
   private gem = new THREE.Group();
   private crystal: THREE.Mesh;
-  private edges: LineSegments2;
-  private edgeMat: LineMaterial;
   private core: THREE.Mesh;
   private coreLight: THREE.PointLight;
   private halo: THREE.Sprite;
@@ -120,11 +119,10 @@ export class CrystalStage {
   private punch = 0;
   private punchV = 0;
   private shake = 0;
-  private bloomBase = 0.85;
-  private flash = 0;
+  private bloomBase = 0.62;
   private dist = 9;
-  private taps = 0;
-  private phase: "idle" | "release" | "open" = "idle";
+  private phase: "idle" | "charging" | "release" | "open" = "idle";
+  private chargeAt = 0;
   private releaseAt = 0;
   private releaseDone: (() => void) | null = null;
   private raf = 0;
@@ -165,20 +163,21 @@ export class CrystalStage {
     ).toNonIndexed();
     geo.computeVertexNormals();
     const glass = new THREE.MeshPhysicalMaterial({
-      color: "#fff1e2",
+      color: "#ffd08a",
       metalness: 0,
-      roughness: 0.06,
-      transmission: 0.82,
-      thickness: 1.4,
-      ior: 1.7,
-      attenuationColor: new THREE.Color("#ff8a3c"),
-      attenuationDistance: 2.2,
-      iridescence: 0.9,
+      roughness: 0,
+      transmission: 0.94,
+      thickness: 2.2,
+      ior: 2.0,
+      dispersion: 0.4,
+      attenuationColor: new THREE.Color("#ff9a2b"),
+      attenuationDistance: 0.95,
+      iridescence: 1,
       iridescenceIOR: 1.35,
       iridescenceThicknessRange: [180, 720],
       clearcoat: 1,
       clearcoatRoughness: 0.05,
-      envMapIntensity: 1.8,
+      envMapIntensity: 1.7,
       flatShading: true,
       specularIntensity: 1,
     });
@@ -192,26 +191,23 @@ export class CrystalStage {
       );
       if (t.getArea() > 1e-4) this.tris.push(t);
     }
-    const eg0 = new THREE.EdgesGeometry(geo, 1);
-    this.edgeMat = new LineMaterial({ color: 0xffffff, linewidth: 1.6, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
-    this.edges = new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(eg0), this.edgeMat);
-    eg0.dispose();
-    this.disposables.push(this.edgeMat);
-    this.edges.scale.setScalar(1.012);
     this.core = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.36, 1),
       new THREE.MeshBasicMaterial({ color: WARM.clone().multiplyScalar(4), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
-    this.coreLight = new THREE.PointLight(WARM, 8, 6, 1.6);
+    this.coreLight = new THREE.PointLight(WARM, 8, 2.1, 2);
     this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: WARM, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.halo.scale.setScalar(6.5);
     this.halo.position.z = -1.2;
-    this.gem.add(this.crystal, this.edges, this.core, this.coreLight);
+    this.gem.add(this.crystal, this.core, this.coreLight);
     this.scene.add(this.halo, this.gem);
 
     // Small gems orbiting the base
+    const moonGlass = glass.clone();
+    moonGlass.envMapIntensity = 1.1;
+    this.disposables.push(moonGlass);
     for (let i = 0; i < 5; i++) {
-      const m = new THREE.Mesh(geo, glass);
+      const m = new THREE.Mesh(geo, moonGlass);
       const s = 0.2 + Math.random() * 0.16;
       m.scale.setScalar(s);
       this.moons.push({ m, r: 1.55 + Math.random() * 0.5, a: (i / 5) * Math.PI * 2, y: -1.3 + Math.random() * 0.9, s });
@@ -220,8 +216,7 @@ export class CrystalStage {
 
     // Two hex rings on the floor (the MakersForge hexagon)
     for (const [rad, w, op] of [
-      [1.75, 0.07, 0.9],
-      [2.2, 0.035, 0.45],
+      [1.8, 0.09, 0.85],
     ] as const) {
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(rad - w, rad, 6, 1),
@@ -252,7 +247,7 @@ export class CrystalStage {
     this.embers = new THREE.Points(eg, new THREE.PointsMaterial({ size: 0.11, map: this.glow, vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.scene.add(this.embers);
 
-    this.crackMat = new LineMaterial({ color: 0xffffff, linewidth: 2.6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    this.crackMat = new LineMaterial({ color: 0xffffff, linewidth: 1.8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     this.crackMat.color.copy(WARM).multiplyScalar(3);
     this.shardMat = new THREE.MeshStandardMaterial({ color: "#fff1e2", emissive: WARM, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.2, flatShading: true, transparent: true, side: THREE.DoubleSide });
     this.disposables.push(this.crackMat, this.shardMat, glass, geo);
@@ -260,7 +255,7 @@ export class CrystalStage {
     // Post: bloom makes the light feel hot
     this.composer = new EffectComposer(r);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), this.bloomBase, 0.55, 0.72);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), this.bloomBase, 0.5, 0.8);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 
@@ -284,7 +279,6 @@ export class CrystalStage {
     this.camera.updateProjectionMatrix();
     const px = this.renderer.getPixelRatio();
     this.crackMat.resolution.set(w * px, h * px);
-    this.edgeMat.resolution.set(w * px, h * px);
   }
 
   /** A point on the gem's surface in the direction dir (local space), and its face normal. */
@@ -328,12 +322,11 @@ export class CrystalStage {
     const vel = new Float32Array(n * 3);
     const origin = new THREE.Vector3();
     this.gem.getWorldPosition(origin);
-    const white = new THREE.Color(3, 3, 3);
     for (let i = 0; i < n; i++) {
       const v = new THREE.Vector3().randomDirection().multiplyScalar(speed * (0.35 + Math.random()));
       pos.set([origin.x, origin.y, origin.z], i * 3);
       vel.set([v.x, v.y, v.z], i * 3);
-      const c = color.clone().multiplyScalar(2.6).lerp(white, Math.random() * 0.5);
+      const c = color.clone().multiplyScalar(1.6 + Math.random() * 0.8);
       col.set([c.r, c.g, c.b], i * 3);
     }
     const g = new THREE.BufferGeometry();
@@ -364,20 +357,15 @@ export class CrystalStage {
     this.waves.push({ m, t: 0, d: delay });
   }
 
-  /** One tap on the crystal. Returns how many taps so far. */
-  tap() {
-    if (this.phase !== "idle") return this.taps;
-    this.taps++;
-    if (navigator.vibrate) navigator.vibrate(18 + this.taps * 8);
-    if (this.opts.reduced) return this.taps;
-    this.punchV += 2.6;
-    this.shake = 0.08 + this.taps * 0.05;
-    this.chargeTarget = Math.min(1, this.taps * 0.34);
-    this.spinTarget = 0.45 + this.taps * 0.9;
-    for (let i = 0; i < 2 + this.taps; i++) this.addCrack(6 + this.taps * 2);
-    this.sparks(40 + this.taps * 30, 2 + this.taps, this.tint, 0.9);
-    this.bloom.strength = this.bloomBase + 0.25;
-    return this.taps;
+  /** The first tap: a slow spin-up while the light builds and the glass cracks. */
+  start() {
+    if (this.phase !== "idle") return;
+    this.phase = "charging";
+    this.chargeAt = this.clock.elapsedTime;
+    if (navigator.vibrate) navigator.vibrate(20);
+    if (this.opts.reduced) return;
+    this.punchV += 1.6;
+    this.addCrack(8);
   }
 
   /** The reveal: the heart takes the reward's colour, spins up and the gem shatters. Resolves on the shatter. */
@@ -394,8 +382,9 @@ export class CrystalStage {
       this.phase = "release";
       this.releaseAt = this.clock.elapsedTime;
       this.releaseDone = done;
-      this.spinTarget = 11;
-      this.chargeTarget = 1.3;
+      this.spinTarget = 7;
+      this.chargeTarget = 1.1;
+      this.punchV += 2;
     });
   }
 
@@ -430,6 +419,8 @@ export class CrystalStage {
     if (quiet) return;
 
     this.shardMat.emissive.copy(c);
+    this.shardMat.emissiveIntensity = 0.55;
+    this.shardMat.color.copy(c).lerp(new THREE.Color("#ffffff"), 0.45);
     this.shardMat.opacity = 1;
     const q = new THREE.Quaternion();
     this.gem.getWorldQuaternion(q);
@@ -456,13 +447,12 @@ export class CrystalStage {
       this.shards.push({ obj: mo.m, v: out.multiplyScalar(5 + Math.random() * 3), w: new THREE.Vector3().randomDirection().multiplyScalar(6) });
       mo.m.visible = true;
     }
-    this.sparks(this.opts.compact ? 380 : 720, 9, c, 2.4);
+    this.sparks(this.opts.compact ? 320 : 560, 7.5, c, 2.4);
     this.wave(c, 0);
     this.wave(c, 0.12, false);
     this.wave(c, 0.26);
-    this.flash = 1;
-    this.bloom.strength = 2.6;
-    this.shake = 0.35;
+    this.bloom.strength = 1.25;
+    this.shake = 0.22;
     this.opts.onFlash?.();
     if (navigator.vibrate) navigator.vibrate([30, 40, 80]);
   }
@@ -473,11 +463,19 @@ export class CrystalStage {
     const t = this.clock.elapsedTime;
     const ease = (k: number) => 1 - Math.exp(-dt * k);
 
+    if (this.phase === "charging" && !this.opts.reduced) {
+      // Tension: the spin climbs slowly to a fast hum, the light builds, cracks spread.
+      const p = Math.min(1, (t - this.chargeAt) / 3.2);
+      this.spinTarget = 0.45 + p * p * 5.5;
+      this.chargeTarget = p * 0.75;
+      this.shake = Math.max(this.shake, p * 0.025);
+      if (this.cracks.length < 12 && Math.random() < dt * (0.25 + p * 0.8)) this.addCrack(5 + Math.round(p * 4));
+    }
     if (this.phase === "release") {
       const p = t - this.releaseAt;
-      this.shake = 0.04 + p * 0.12;
-      if (Math.random() < dt * 12) this.addCrack(10);
-      if (p > 1.35) {
+      this.shake = 0.03 + p * 0.08;
+      if (this.cracks.length < 18 && Math.random() < dt * 5) this.addCrack(7);
+      if (p > 0.9) {
         this.shatter();
         this.releaseDone?.();
         this.releaseDone = null;
@@ -485,11 +483,8 @@ export class CrystalStage {
     }
 
     this.tint.lerp(this.target, ease(this.phase === "release" ? 2.2 : 4));
-    this.spin += (this.spinTarget - this.spin) * ease(2.5);
+    this.spin += (this.spinTarget - this.spin) * ease(1.6);
     this.charge += (this.chargeTarget - this.charge) * ease(5);
-    if (this.phase === "idle") {
-      this.spinTarget += (0.45 + this.taps * 0.3 - this.spinTarget) * ease(0.8);
-    }
 
     // The gem: float, turn, punch on a spring
     this.punchV += (-this.punch * 140 - this.punchV * 10) * dt;
@@ -501,14 +496,13 @@ export class CrystalStage {
 
     const hot = this.tint.clone();
     const pulse = 1 + Math.sin(t * 3.2) * 0.06;
-    this.core.scale.setScalar((1 + this.charge * 0.55) * pulse);
-    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(2.6 + this.charge * 1.4);
+    this.core.scale.setScalar((0.85 + this.charge * 0.35) * pulse);
+    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(1.6 + this.charge * 0.9);
     this.coreLight.color.copy(hot);
-    this.coreLight.intensity = (6 + this.charge * 6) * pulse;
-    this.edgeMat.color.copy(hot).multiplyScalar(1.5 + this.charge * 1.1);
-    this.crackMat.color.copy(hot).multiplyScalar(2.6 + this.charge * 1.6);
+    this.coreLight.intensity = (4 + this.charge * 4) * pulse;
+    this.crackMat.color.copy(hot).multiplyScalar(1.15 + this.charge * 0.5);
     this.halo.material.color.copy(hot);
-    if (this.phase !== "open") this.halo.material.opacity = 0.4 + this.charge * 0.18;
+    if (this.phase !== "open") this.halo.material.opacity = 0.3 + this.charge * 0.14;
     for (const [i, r] of this.rings.entries()) {
       r.rotation.z += dt * (i ? -0.12 : 0.18) * (this.opts.reduced ? 0.2 : 1);
       (r.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(2.2 + this.charge * 0.8);
@@ -602,7 +596,6 @@ export class CrystalStage {
     });
 
     this.bloom.strength += (this.bloomBase + this.charge * 0.22 - this.bloom.strength) * ease(2.2);
-    this.flash = Math.max(0, this.flash - dt * 2);
 
     // Camera: gentle drift, plus shake
     this.shake *= Math.exp(-dt * (this.phase === "release" ? 0.5 : 6));

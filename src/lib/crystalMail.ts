@@ -21,17 +21,18 @@ const useBy = new Date(`${EVENT.useBy}T12:00:00Z`).toLocaleDateString("en-GB", {
 export const crystalUrl = (token: string) => `${SITE}/crystals?t=${encodeURIComponent(token)}`;
 export const giftUrl = (token: string) => `${SITE}/crystals?g=${encodeURIComponent(token)}`;
 
-export function sendCrystalLink(to: string, studio: string, token: string) {
+/** After they claim: what they won, and that we check the studio before the code comes. */
+export function sendClaimed(to: string, studio: string, total: number, token: string) {
   return sendMail({
     to,
-    subject: "Your crystal is ready to open",
+    subject: `Your ${gbpText(total)} crystal is reserved`,
     html: layout(
-      h1("Your crystal is ready.") +
-        p(`Here's the crystal for ${esc(studio)}. Open it to see how much comes off your next hire.`) +
-        button("Open your crystal", crystalUrl(token)) +
-        p("Once it's open you'll get a second crystal to gift to another studio.") +
+      h1(`${gbpText(total)} off your next hire.`) +
+        p(`Your crystal is reserved for ${esc(studio)}. It's one per studio, so I'm checking yours now, and I'll send your code as soon as it's confirmed.`) +
+        p("You've also got a second crystal to gift to another studio. When they claim it, your reward goes up £500.") +
+        button("Gift your second crystal", crystalUrl(token)) +
         signoff,
-      "Open it to see how much comes off your next hire.",
+      "Your crystal is reserved.",
     ),
   });
 }
@@ -81,10 +82,10 @@ export function sendDeclined(to: string) {
 export function sendPowerUp(to: string, giftStudio: string, total: number) {
   return sendMail({
     to,
-    subject: `${giftStudio} opened your gift`,
+    subject: `${giftStudio} claimed your gift`,
     html: layout(
       h1("Your reward just went up.") +
-        p(`${esc(giftStudio)} opened the crystal you sent them, so your reward is now <strong>${gbpText(total)}</strong> off your next hire.`) +
+        p(`${esc(giftStudio)} claimed the crystal you sent them, so your reward is now <strong>${gbpText(total)}</strong> off your next hire.`) +
         signoff,
       `Your reward is now ${gbpText(total)}.`,
     ),

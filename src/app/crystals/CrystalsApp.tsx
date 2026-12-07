@@ -7,17 +7,20 @@ import { DROPS, EVENT, gbpText, rarity } from "@/lib/crystalEvent";
 import s from "./crystals.module.css";
 
 /**
- * /crystals (Andre 2026-12-07). Three views on one page:
- *   no link   the event: the crystal turning, the form, how it works, the odds
- *   ?t=       their crystal: tap it open (the roll happens on the server)
- *   opened    the reward, its status, and the gift crystal to send on
- * ?g= is a gift link: it becomes their own crystal link.
- * Draft copy, for Andre's approval.
+ * /crystals (Andre 2026-12-07). Open first, claim after:
+ *   1. land, tap the crystal: it spins up and a reel of every reward runs underneath
+ *   2. tap again: the reel slows and lands (the roll is already done on the server),
+ *      the crystal shatters in the reward's colour
+ *   3. claim it with a work email. We check the studio, then email the code
+ *   4. gift the second crystal to another studio
+ * ?t= is their crystal, ?g= a gift link. Draft copy, for Andre's approval.
  */
 type State = {
   token: string;
-  studio: string;
+  studio: string | null;
   opened: boolean;
+  claimed: boolean;
+  prefill: string | null;
   gbp: number | null;
   powerUp: number;
   total: number;
@@ -27,16 +30,17 @@ type State = {
   giftedBy: string | null;
   giftsLeft: number;
   gifts: { to: string; opened: boolean }[];
-  useBy: string;
 };
 type StageApi = import("./CrystalStage").CrystalStage;
-
+const KEY = "mf_crystal";
 const useBy = new Date(`${EVENT.useBy}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+const short = (n: number) => `£${n / 1000}k`;
 
-function Stage({ onReady, compact, onTap, label }: { onReady: (s: StageApi | null) => void; compact?: boolean; onTap?: () => void; label: string }) {
+/* ---------- the 3D stage ---------- */
+
+function Stage({ onReady, onTap, label }: { onReady: (s: StageApi | null) => void; onTap?: () => void; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
-  const [flash, setFlash] = useState(0);
   useEffect(() => {
     let stage: StageApi | null = null;
     let dead = false;
@@ -44,11 +48,7 @@ function Stage({ onReady, compact, onTap, label }: { onReady: (s: StageApi | nul
       .then(({ CrystalStage }) => {
         if (dead || !ref.current) return;
         try {
-          stage = new CrystalStage(ref.current, {
-            compact,
-            reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-            onFlash: () => setFlash((n) => n + 1),
-          });
+          stage = new CrystalStage(ref.current, { reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches });
           onReady(stage);
         } catch {
           setFailed(true);
@@ -82,39 +82,148 @@ function Stage({ onReady, compact, onTap, label }: { onReady: (s: StageApi | nul
       ) : (
         <canvas ref={ref} className={s.canvas} />
       )}
-      {flash > 0 && <span key={flash} className={s.flash} aria-hidden="true" />}
     </div>
   );
 }
 
-export function CrystalsApp() {
-  const [state, setState] = useState<State | null>(null);
-  const [loading, setLoading] = useState(true);
+/* ---------- the reel of rewards ---------- */
+
+const ITEM = 84; // px per slot, gap included
+/** A repeating run of every reward, the common ones more often, like the odds. */
+const RUN = [1000, 2000, 3000, 1000, 5000, 2000, 4000, 1000, 7000, 3000, 2000, 6000, 1000, 9000, 2000, 4000, 1000, 8000, 3000, 5000, 1000, 2000, 10000, 3000];
+const STRIP = Array.from({ length: 12 }, () => RUN).flat();
+
+function Gem({ gbp }: { gbp: number }) {
+  const r = rarity(gbp);
+  return (
+    <span className={s.gem} style={{ ["--c" as string]: r.glow, ["--d" as string]: r.deep }}>
+      <svg viewBox="0 0 40 46" aria-hidden="true">
+        <polygon points="20,1 38,12 38,34 20,45 2,34 2,12" fill="var(--d)" />
+        <polygon points="20,1 38,12 20,23 2,12" fill="var(--c)" opacity="0.85" />
+        <polygon points="20,23 38,12 38,34 20,45" fill="#000" opacity="0.18" />
+      </svg>
+      <b>{short(gbp)}</b>
+    </span>
+  );
+}
+
+type ReelApi = { spin: () => void; land: (gbp: number) => Promise<void> };
+
+function Reel({ api, reduced }: { api: React.MutableRefObject<ReelApi | null>; reduced: boolean }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [items, setItems] = useState(STRIP);
+  const [won, setWon] = useState<number | null>(null);
+  const st = useRef({ x: 0, v: 0, last: 0, raf: 0, mode: "still" as "still" | "spin" | "land", start: 0, from: 0, to: 0, dur: 0, done: null as null | (() => void) });
+
+  useEffect(() => {
+    const k = st.current;
+    const tick = (now: number) => {
+      k.raf = requestAnimationFrame(tick);
+      const el = strip.current;
+      if (!el) return;
+      const dt = k.last ? Math.min(0.05, (now - k.last) / 1000) : 0;
+      k.last = now;
+      if (k.mode === "spin") {
+        k.v += (2100 - k.v) * (1 - Math.exp(-dt * 0.9)); // winds up to a blur
+        k.x += k.v * dt;
+        const period = RUN.length * ITEM;
+        if (k.x > period * 6) k.x -= period * 3; // loop, far from the end
+      } else if (k.mode === "land") {
+        const p = Math.min(1, (now - k.start) / k.dur);
+        const e = 1 - Math.pow(1 - p, 4); // fast, then a long slow crawl
+        k.x = k.from + (k.to - k.from) * e;
+        if (p >= 1) {
+          k.mode = "still";
+          k.done?.();
+          k.done = null;
+        }
+      }
+      const w = el.parentElement?.clientWidth ?? 0;
+      el.style.transform = `translate3d(${w / 2 - ITEM / 2 - k.x}px,0,0)`;
+    };
+    k.raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(k.raf);
+  }, []);
+
+  // eslint-disable-next-line react-hooks/immutability -- the parent drives the reel through this handle
+  api.current = {
+    spin: () => {
+      const k = st.current;
+      k.mode = "spin";
+      k.v = 300;
+    },
+    land: (gbp) =>
+      new Promise<void>((done) => {
+        const k = st.current;
+        // Land 30 or so slots on, on a slot showing their reward, with a rarer one just past it.
+        const at = Math.round(k.x / ITEM) + (reduced ? 3 : 30);
+        const next = items.slice();
+        const i = DROPS.findIndex((d) => d.gbp === gbp);
+        next[at] = gbp;
+        next[at + 1] = DROPS[Math.min(DROPS.length - 1, i + 1 + Math.floor(Math.random() * 3))].gbp;
+        next[at - 1] = DROPS[Math.max(0, i - 1)].gbp;
+        setItems(next);
+        const nudge = (Math.random() - 0.5) * ITEM * 0.62; // not dead centre, so it could tip either way
+        k.from = k.x;
+        k.to = at * ITEM + nudge;
+        k.start = performance.now();
+        k.dur = reduced ? 300 : 3200;
+        k.mode = "land";
+        k.done = () => {
+          setWon(at);
+          setTimeout(done, reduced ? 100 : 700);
+        };
+      }),
+  };
+
+  return (
+    <div className={s.reel} aria-hidden="true">
+      <div ref={strip} className={s.strip}>
+        {items.map((g, i) => (
+          <span key={i} className={`${s.slot} ${won === i ? s.slotWon : ""}`}>
+            <Gem gbp={g} />
+          </span>
+        ))}
+      </div>
+      <i className={s.marker} />
+    </div>
+  );
+}
+
+/* ---------- the page ---------- */
+
+export function CrystalsApp({ live, opensOn }: { live: boolean; opensOn: string }) {
+  const [state, setState] = useState<State | null | undefined>(undefined);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    const t = q.get("t");
     const g = q.get("g");
+    let t = q.get("t");
+    if (!t && !g) {
+      try {
+        t = localStorage.getItem(KEY);
+      } catch {}
+    }
     if (!t && !g) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the URL once on load
-      setLoading(false);
+      setState(null);
       return;
     }
-    fetch(`/api/crystals/state?${t ? `t=${encodeURIComponent(t)}` : `g=${encodeURIComponent(g!)}`}`)
+    fetch(`/api/crystals/state?${g ? `g=${encodeURIComponent(g)}` : `t=${encodeURIComponent(t!)}`}`)
       .then((r) => r.json())
       .then((d) => {
-        if (d.error) setError(d.error);
-        else {
+        if (d.error) {
+          if (g) setError(d.error);
+          else setState(null); // a stale saved crystal: start fresh
+        } else {
           setState(d);
-          if (g) window.history.replaceState(null, "", `/crystals?t=${encodeURIComponent(d.token)}`);
+          window.history.replaceState(null, "", `/crystals?t=${encodeURIComponent(d.token)}`);
         }
       })
-      .catch(() => setError("We couldn't load your crystal. Please try the link again."))
-      .finally(() => setLoading(false));
+      .catch(() => setState(null));
   }, []);
 
-  if (loading) return <div className={s.stage} aria-busy="true" />;
   if (error)
     return (
       <div className={s.page}>
@@ -122,121 +231,110 @@ export function CrystalsApp() {
           <div className={s.card}>
             <h1 className={s.h2}>{error}</h1>
             <Link href="/crystals" className={s.ghost}>
-              About the crystals
+              Open a crystal
             </Link>
           </div>
         </div>
       </div>
     );
-  if (state) return <Crystal initial={state} />;
-  return <Landing />;
+  if (state === undefined) return <div className={s.stage} aria-busy="true" />;
+  return <Experience initial={state} live={live} opensOn={opensOn} />;
 }
 
-/* ---------- the event page ---------- */
-
-function Landing() {
-  const [form, setForm] = useState({ email: "", studio: "", website: "" });
-  const [sent, setSent] = useState<{ email: string; devLink?: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+function Experience({ initial, live, opensOn }: { initial: State | null; live: boolean; opensOn: string }) {
+  const [st, setSt] = useState<State | null>(initial);
+  const [phase, setPhase] = useState<"idle" | "charging" | "landing" | "revealed">(initial?.opened ? "revealed" : "idle");
   const [err, setErr] = useState("");
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setErr("");
-    const r = await fetch("/api/crystals/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    const d = await r.json().catch(() => ({}));
-    setBusy(false);
-    if (!r.ok) setErr(d.error || "That didn't go through. Please try again.");
-    else setSent({ email: form.email, devLink: d.devLink });
-  };
-  const start = new Date(EVENT.start);
-  const end = new Date(Date.parse(EVENT.end) - 1);
-  const dates = `${start.getUTCDate()} to ${end.getUTCDate()} ${end.toLocaleDateString("en-GB", { month: "long" })}`;
+  const stage = useRef<StageApi | null>(null);
+  const reel = useRef<ReelApi | null>(null);
+  const result = useRef<Promise<State | { error: string }> | null>(null);
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
 
+  const onReady = useCallback(
+    (sg: StageApi | null) => {
+      stage.current = sg;
+      if (initial?.opened && initial.gbp) sg?.opened(rarity(initial.gbp).glow);
+    },
+    [initial],
+  );
+
+  const open = () =>
+    (result.current ??= fetch("/api/crystals/open", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: st?.token }) })
+      .then((r) => r.json())
+      .catch(() => ({ error: "We couldn't open your crystal. Please try again." })));
+
+  const tap = async () => {
+    if (!live) return setErr(`The crystals open on ${opensOn}.`);
+    if (phase === "idle") {
+      setPhase("charging");
+      setErr("");
+      stage.current?.start();
+      open(); // the roll, done now so it's ready for the second tap
+      return;
+    }
+    if (phase !== "charging") return;
+    setPhase("landing");
+    const d = await open();
+    if ("error" in d) {
+      setErr(d.error);
+      result.current = null;
+      setPhase("idle");
+      return;
+    }
+    try {
+      localStorage.setItem(KEY, d.token);
+    } catch {}
+    window.history.replaceState(null, "", `/crystals?t=${encodeURIComponent(d.token)}`);
+    await reel.current?.land(d.gbp ?? 1000);
+    if (stage.current) await stage.current.release(rarity(d.gbp ?? 1000).glow);
+    setSt(d);
+    setPhase("revealed");
+  };
+  // The reel mounts with the charging phase, then starts spinning.
+  useEffect(() => {
+    if (phase === "charging") reel.current?.spin();
+  }, [phase]);
+
+  const revealed = phase === "revealed" && !!st?.opened;
+  const r = rarity(st?.gbp ?? 1000);
   return (
     <>
-      <section className={`${s.stage} ${s.stageLanding}`}>
-        <Stage onReady={() => {}} compact label="A MakersForge crystal, turning" />
-        <div className={s.stageTop}>
-          <h1 className={s.display}>Open a crystal.</h1>
-          <p className={s.lede}>Up to £10,000 off a hire. Open one, gift the other.</p>
-          <a href="#get" className={s.cta}>
-            Get your crystals
-          </a>
-          <span className={s.dates}>{dates}</span>
-        </div>
+      <section className={s.stage} style={{ ["--glow" as string]: r.glow }}>
+        <Stage onReady={onReady} onTap={revealed ? undefined : tap} label={revealed ? "Your opened crystal" : "A crystal. Tap it to spin it up, and tap again to open it."} />
+        {revealed && <span className={s.burst} aria-hidden="true" />}
+        {!revealed ? (
+          <>
+            <div className={s.stageTop}>
+              {st?.giftedBy ? <p className={s.for}>{st.giftedBy} sent you a crystal.</p> : <h1 className={s.display}>Open a crystal.</h1>}
+              <p className={s.lede}>Up to £10,000 off a hire.</p>
+            </div>
+            <div className={s.stageBottom}>
+              {phase !== "idle" && <Reel api={reel} reduced={reduced} />}
+              <p className={s.hint}>{err || (phase === "idle" ? "Tap the crystal." : phase === "charging" ? "Tap again to open it." : " ")}</p>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className={s.reveal}>
+              <p className={s.amount}>{gbpText(st!.total)}</p>
+              <p className={s.off}>off your next hire</p>
+              {st!.powerUp > 0 && <p className={s.boost}>Includes +{gbpText(st!.powerUp)} from your gift</p>}
+            </div>
+            <a href="#next" className={`${s.down} ${st!.claimed ? "" : s.downMain}`}>
+              {st!.claimed ? (st!.giftsLeft ? "Your gift crystal" : "Your reward") : "Claim it"}
+            </a>
+          </>
+        )}
       </section>
 
-      <div className={s.page}>
+      <div className={s.page} id="next">
         <div className={s.inner}>
-          <section id="get" className={s.card}>
-            {sent ? (
-              <div className={s.sent}>
-                <h2 className={s.h2}>Your crystal is in your inbox.</h2>
-                <p className={s.p}>We&apos;ve sent it to {sent.email}. Open the email on any device to open your crystal.</p>
-                {sent.devLink && (
-                  <a href={sent.devLink} className={s.ghost}>
-                    Preview only: open it here
-                  </a>
-                )}
-              </div>
-            ) : (
-              <form onSubmit={submit} className={s.form}>
-                <h2 className={s.h2}>Get your crystals.</h2>
-                <label className={s.q}>
-                  <span>Work email</span>
-                  <input type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@studio.com" />
-                </label>
-                <label className={s.q}>
-                  <span>Studio</span>
-                  <input required autoComplete="organization" value={form.studio} onChange={(e) => setForm({ ...form, studio: e.target.value })} />
-                </label>
-                <input className={s.trap} tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} aria-hidden="true" />
-                <button className={s.submit} disabled={busy}>
-                  {busy ? "Sending…" : "Send my crystals"}
-                </button>
-                {err && <p className={s.err}>{err}</p>}
-                <EmailNotice deliver="your crystal" about="the crystal event" />
-              </form>
-            )}
-          </section>
-
-          <section className={s.block}>
-            <h2 className={s.h2c}>How it works.</h2>
-            <ol className={s.steps}>
-              <li>
-                <b>Open your crystal.</b>
-                <span>Tap it open to see how much comes off your next hire.</span>
-              </li>
-              <li>
-                <b>Gift the second one.</b>
-                <span>Send it to another studio. When they open it, your reward goes up {gbpText(EVENT.powerUp)}.</span>
-              </li>
-              <li>
-                <b>Book a search.</b>
-                <span>We confirm your studio, email your code, and it comes off your first hire. Book by {useBy}.</span>
-              </li>
-            </ol>
-          </section>
-
-          <section className={s.block}>
-            <h2 className={s.h2c}>The odds.</h2>
-            <div className={s.odds}>
-              {DROPS.map((d) => (
-                <div key={d.gbp}>
-                  <i style={{ background: rarity(d.gbp).deep }} />
-                  <b>{gbpText(d.gbp)} off</b>
-                  <span>{d.per1000 / 10}%</span>
-                </div>
-              ))}
-            </div>
-            <p className={s.small}>
-              The top prizes are limited for the event. Once one is gone, a crystal that lands on it gives the next one down. A reward never takes a hire below zero, so £10,000 off a £9,000 hire is a free hire.
-            </p>
-          </section>
-
+          {revealed && st && (st.claimed ? <Claimed st={st} /> : <Claim st={st} setSt={setSt} />)}
+          {revealed && st?.claimed && <Gift st={st} setSt={setSt} />}
+          {!revealed && <About />}
           <p className={s.small}>
-            For mobile game studios hiring with MakersForge for the first time. One crystal per studio, and anyone at the studio can open it. Open yours by {end.getUTCDate()} December. We check every studio before a reward goes live. Rewards come off a permanent hire.
+            For mobile game studios hiring with MakersForge for the first time. One crystal per studio. We check every studio before a code is sent, and rewards come off a permanent hire booked by {useBy}.
           </p>
         </div>
       </div>
@@ -244,117 +342,112 @@ function Landing() {
   );
 }
 
-/* ---------- their crystal ---------- */
-
-function Crystal({ initial }: { initial: State }) {
-  const [st, setSt] = useState(initial);
-  const [taps, setTaps] = useState(0);
-  const [revealed, setRevealed] = useState(initial.opened);
-  const [err, setErr] = useState("");
-  const stage = useRef<StageApi | null>(null);
-  const result = useRef<Promise<State | { error: string }> | null>(null);
-  const releasing = useRef(false);
-
-  const onReady = useCallback(
-    (sg: StageApi | null) => {
-      stage.current = sg;
-      if (initial.opened && initial.gbp) sg?.opened(rarity(initial.gbp).glow);
-    },
-    [initial],
-  );
-
-  const open = () =>
-    (result.current ??= fetch("/api/crystals/open", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: st.token }) })
-      .then((r) => r.json())
-      .catch(() => ({ error: "We couldn't open your crystal. Please try again." })));
-
-  const tap = async () => {
-    if (revealed || releasing.current) return;
-    const n = stage.current ? stage.current.tap() : taps + 1;
-    setTaps(n);
-    open(); // roll on the first tap, so it's ready by the third
-    if (n < 3) return;
-    releasing.current = true;
-    const d = await open();
-    if ("error" in d) {
-      setErr(d.error);
-      result.current = null;
-      releasing.current = false;
-      return;
-    }
-    if (stage.current) await stage.current.release(rarity(d.gbp ?? 1000).glow);
-    setSt((x) => ({ ...x, ...d }));
-    setRevealed(true);
-  };
-
-  const r = rarity(st.gbp ?? 1000);
+function About() {
   return (
     <>
-      <section className={`${s.stage} ${revealed ? s.stageOpen : ""}`} style={{ ["--glow" as string]: r.glow }}>
-        <Stage onReady={onReady} onTap={revealed ? undefined : tap} label={revealed ? "Your opened crystal" : "Your crystal. Tap it three times to open it."} />
-        {!revealed ? (
+      <section className={s.block}>
+        <h2 className={s.h2c}>How it works.</h2>
+        <ol className={s.steps}>
+          <li>
+            <b>Open your crystal.</b>
+            <span>Tap it to see how much comes off your next hire.</span>
+          </li>
+          <li>
+            <b>Claim it.</b>
+            <span>Add your work email. We check your studio, then email your code.</span>
+          </li>
+          <li>
+            <b>Gift the second one.</b>
+            <span>Send it to another studio. When they claim theirs, yours goes up {gbpText(EVENT.powerUp)}.</span>
+          </li>
+        </ol>
+      </section>
+      <section className={s.block}>
+        <h2 className={s.h2c}>The odds.</h2>
+        <div className={s.odds}>
+          {DROPS.map((d) => (
+            <div key={d.gbp}>
+              <Gem gbp={d.gbp} />
+              <b>{gbpText(d.gbp)} off</b>
+              <span>{d.per1000 / 10}%</span>
+            </div>
+          ))}
+        </div>
+        <p className={s.small}>
+          The top prizes are limited. Once one is gone, a crystal that lands on it gives the next one down. A reward never takes a hire below zero, so £10,000 off a £9,000 hire is a free hire.
+        </p>
+      </section>
+    </>
+  );
+}
+
+function Claim({ st, setSt }: { st: State; setSt: (s: State) => void }) {
+  const [form, setForm] = useState({ email: st.prefill ?? "", studio: "", website: "" });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    const r = await fetch("/api/crystals/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: st.token, ...form }) });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) return setErr(d.error || "That didn't go through. Please try again.");
+    setSt(d);
+  };
+  return (
+    <section className={`${s.card} ${s.hot}`}>
+      <form onSubmit={submit} className={s.form}>
+        <h2 className={s.h2}>Claim your {gbpText(st.total)}.</h2>
+        <p className={s.p}>It&apos;s one per studio. We&apos;ll check yours, then email your code.</p>
+        <label className={s.q}>
+          <span>Work email</span>
+          <input type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@studio.com" />
+        </label>
+        <label className={s.q}>
+          <span>Studio</span>
+          <input required autoComplete="organization" value={form.studio} onChange={(e) => setForm({ ...form, studio: e.target.value })} />
+        </label>
+        <input className={s.trap} tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} aria-hidden="true" />
+        <button className={s.submit} disabled={busy}>
+          {busy ? "Claiming…" : "Claim it"}
+        </button>
+        {err && <p className={s.err}>{err}</p>}
+        <EmailNotice deliver="your code" about="the crystal event" />
+      </form>
+    </section>
+  );
+}
+
+function Claimed({ st }: { st: State }) {
+  if (st.status === "approved" && st.code)
+    return (
+      <section className={s.card}>
+        <h2 className={s.h2}>{st.used ? "You've used your reward." : "Your reward is ready."}</h2>
+        {!st.used && (
           <>
-            <div className={s.stageTop}>
-              <p className={s.for}>{st.giftedBy ? `${st.giftedBy} sent you a crystal.` : `For ${st.studio}.`}</p>
-            </div>
-            <div className={s.stageBottom}>
-              <p className={s.hint}>{err || (taps === 0 ? "Tap the crystal to open it." : taps === 1 ? "Again." : "Once more.")}</p>
-              <span className={s.pips} aria-hidden="true">
-                {[0, 1, 2].map((i) => (
-                  <i key={i} className={i < taps ? s.pipOn : ""} />
-                ))}
-              </span>
-            </div>
+            <p className={s.p}>
+              Your code is <strong>{st.code}</strong>. Book a search by {useBy} and it comes off your first hire.
+            </p>
+            <Link href={`/start?code=${st.code}`} className={s.submitLink}>
+              Book a search
+            </Link>
           </>
-        ) : (
-          <div className={s.reveal}>
-            <p className={s.amount}>{gbpText(st.total)}</p>
-            <p className={s.off}>off your next hire</p>
-            {st.powerUp > 0 && <p className={s.boost}>Includes +{gbpText(st.powerUp)} from your gift</p>}
-          </div>
-        )}
-        {revealed && (
-          <a href="#next" className={s.down}>
-            {st.giftsLeft ? "Your gift crystal" : "Your reward"}
-          </a>
         )}
       </section>
-
-      {revealed && (
-        <div className={s.page} id="next">
-          <div className={s.inner}>
-            <section className={s.card}>
-              {st.status === "approved" && st.code ? (
-                <>
-                  <h2 className={s.h2}>{st.used ? "You've used your reward." : "Your reward is ready."}</h2>
-                  {!st.used && (
-                    <>
-                      <p className={s.p}>
-                        Your code is <strong>{st.code}</strong>. Book a search by {useBy} and it comes off your first hire.
-                      </p>
-                      <Link href={`/start?code=${st.code}`} className={s.submitLink}>
-                        Book a search
-                      </Link>
-                    </>
-                  )}
-                </>
-              ) : st.status === "declined" ? (
-                <>
-                  <h2 className={s.h2}>We couldn&apos;t confirm this one.</h2>
-                  <p className={s.p}>The event is for mobile game studios new to MakersForge. If we&apos;ve got that wrong, reply to our email and we&apos;ll take another look.</p>
-                </>
-              ) : (
-                <>
-                  <h2 className={s.h2}>Reserved for {st.studio}.</h2>
-                  <p className={s.p}>We&apos;re checking your studio now. Your code will be in your inbox soon, ready to use on a search booked by {useBy}.</p>
-                </>
-              )}
-            </section>
-            <Gift st={st} setSt={setSt} />
-          </div>
-        </div>
-      )}
-    </>
+    );
+  if (st.status === "declined")
+    return (
+      <section className={s.card}>
+        <h2 className={s.h2}>We couldn&apos;t confirm this one.</h2>
+        <p className={s.p}>The event is for mobile game studios new to MakersForge. If we&apos;ve got that wrong, reply to our email and we&apos;ll take another look.</p>
+      </section>
+    );
+  return (
+    <section className={s.card}>
+      <h2 className={s.h2}>Reserved for {st.studio}.</h2>
+      <p className={s.p}>We&apos;re checking your studio now. Your code will be in your inbox soon.</p>
+    </section>
   );
 }
 
@@ -375,11 +468,11 @@ function Gift({ st, setSt }: { st: State; setSt: (s: State) => void }) {
     if (d.devLink) setDevLink(d.devLink);
   };
   return (
-    <section className={`${s.card} ${s.giftCard}`}>
+    <section className={`${s.card} ${s.hot}`}>
       <h2 className={s.h2}>{st.giftsLeft ? "Gift your second crystal." : "Your gift is on its way."}</h2>
       {st.giftsLeft > 0 ? (
         <form onSubmit={send} className={s.form}>
-          <p className={s.p}>Send it to someone at another mobile game studio. When they open it, your reward goes up {gbpText(EVENT.powerUp)}.</p>
+          <p className={s.p}>Send it to someone at another mobile game studio. When they claim theirs, your reward goes up {gbpText(EVENT.powerUp)}.</p>
           <label className={s.q}>
             <span>Their work email</span>
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@theirstudio.com" />
@@ -395,7 +488,7 @@ function Gift({ st, setSt }: { st: State; setSt: (s: State) => void }) {
           {st.gifts.map((g) => (
             <li key={g.to}>
               <span>{g.to}</span>
-              <b className={g.opened ? s.giftOpened : ""}>{g.opened ? `Opened, +${gbpText(EVENT.powerUp)}` : "Not opened yet"}</b>
+              <b className={g.opened ? s.giftOpened : ""}>{g.opened ? `Claimed, +${gbpText(EVENT.powerUp)}` : "Not claimed yet"}</b>
             </li>
           ))}
         </ul>
