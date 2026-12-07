@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "@/components/atoms/Logo";
 import { menuResources } from "@/lib/resources";
 import { EVENT } from "@/lib/crystalEvent";
@@ -47,9 +48,21 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
   const [mode, setMode] = useState<"gradient" | "light">("light");
   const [menu, setMenu] = useState(false);
   // The 12 Days of Crystals pill, from now until the event ends (Andre 2026-12-07). Set after load so server and browser agree.
-  const [crystals, setCrystals] = useState(false);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- the date check runs once in the browser
-  useEffect(() => setCrystals(Date.now() < Date.parse(EVENT.end)), []);
+  // Andre 2026-12-07: capitals and a live countdown, no icon. Ticks every second in the browser only.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock starts in the browser
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const path = usePathname();
+  const crystals = now !== null && now < Date.parse(EVENT.end) && path !== "/crystals";
+  const untilStart = now === null ? 0 : Date.parse(EVENT.start) - now;
+  const clock =
+    untilStart > 0
+      ? [Math.floor(untilStart / 86_400_000) + "D", (Math.floor(untilStart / 3_600_000) % 24) + "H", String(Math.floor(untilStart / 60_000) % 60).padStart(2, "0") + "M", String(Math.floor(untilStart / 1000) % 60).padStart(2, "0") + "S"].join(" ")
+      : "LIVE NOW";
   const resources = menuResources();
   const inResources = !!activeHref && (activeHref === "/resources" || resources.some((r) => r.href === activeHref));
 
@@ -101,13 +114,9 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
           </Link>
         </div>
         {crystals && (
-          <Link href="/crystals" className={`${styles.eventPill} ${activeHref === "/crystals" ? styles.activeLink : ""}`} aria-label="The 12 Days of Crystals">
-            <svg viewBox="0 0 40 46" width="18" height="21" aria-hidden="true">
-              <polygon points="20,1 38,12 38,34 20,45 2,34 2,12" fill="#15803d" />
-              <polygon points="20,1 38,12 20,23 2,12" fill="#4ade80" opacity="0.8" />
-              <rect x="2" y="20" width="36" height="6" fill="#c8102e" />
-            </svg>
-            <span className={styles.eventText}>12 Days of Crystals</span>
+          <Link href="/crystals" className={styles.eventPill} aria-label={`The 12 Days of Crystals, ${untilStart > 0 ? "opens in " + clock : "live now"}`}>
+            <span className={styles.eventText}>12 DAYS OF CRYSTALS</span>
+            <span className={styles.eventClock}>{clock}</span>
           </Link>
         )}
         </div>

@@ -172,3 +172,5 @@
 .sentNote p { margin: 0; font-size: 15px; font-weight: 700; color: #15803d; }
 
 .countdown > .pill { justify-self: center; color: #6d28d9; }
+/* The one-line "who it's for" under the title (Andre 2026-12-07) */
+.titleBlock .tagline { margin: -10px 0 0; justify-self: center; font-size: clamp(14px, 1.4vw, 17px); font-weight: 700; color: rgba(255, 255, 255, 0.85); text-align: center; }

@@ -358,6 +358,7 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
             <div className={s.stageTop}>
               <div className={s.titleBlock}>
                 <h1 className={s.display}>{st?.giftedBy ? `A gift from ${st.giftedBy}.` : "The 12 Days of Crystals."}</h1>
+                <p className={s.tagline}>A holiday gift for hiring mobile game studios.</p>
                 {view === "gift" && (
                   <button
                     type="button"
