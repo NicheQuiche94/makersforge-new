@@ -1,0 +1,176 @@
+/* The crystal event (Andre 2026-12-07). makersforge-ui: the stage is this page's one heat-glow element. */
+.stage { position: relative; height: 100svh; min-height: 560px; overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #b83600 0%, #6e1c00 45%, #2a0a00 100%); color: #fff; isolation: isolate; }
+.canvasWrap { position: absolute; inset: 0; z-index: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; outline: none; }
+.canvasWrap[role="button"] { cursor: pointer; }
+.canvas { display: block; width: 100%; height: 100%; }
+.fallback { position: absolute; left: 50%; top: 50%; width: min(38vw, 180px); transform: translate(-50%, -50%); filter: drop-shadow(0 0 40px rgba(255, 138, 60, 0.7)); animation: bob 4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translate(-50%, -54%); } }
+
+.stageTop, .stageBottom { position: absolute; left: 0; right: 0; z-index: 1; display: grid; justify-items: center; gap: 10px; padding: 0 20px; text-align: center; pointer-events: none; }
+.stageTop { top: clamp(92px, 12vh, 128px); }
+.stageBottom { bottom: clamp(24px, 5vh, 48px); }
+.stageTop a { pointer-events: auto; margin-top: 8px; }
+.display { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(42px, 7.4vw, 96px); line-height: 1; letter-spacing: -0.005em; text-shadow: 0 6px 40px rgba(0, 0, 0, 0.35); }
+.lede { margin: 0; max-width: 560px; font-size: clamp(17px, 1.6vw, 21px); line-height: 1.45; font-weight: 600; color: rgba(255, 255, 255, 0.9); text-wrap: balance; }
+.for { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -0.02em; text-wrap: balance; }
+.hint { margin: 0; min-height: 1.4em; font-size: 18px; font-weight: 800; color: rgba(255, 255, 255, 0.95); animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: 0.55; } }
+.pips { display: inline-flex; gap: 8px; }
+.pips i { width: 34px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.25); transition: background 0.2s; }
+.pips .pipOn { background: #ffd25c; box-shadow: 0 0 14px rgba(255, 210, 92, 0.9); }
+.cta { padding: 16px 30px; border-radius: 999px; background: #fff; color: #c2410c; font-weight: 800; font-size: 17px; text-decoration: none; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.cta:hover { transform: translateY(-2px); }
+.dates { font-size: 14.5px; font-weight: 700; color: rgba(255, 255, 255, 0.8); }
+
+.reveal { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; text-align: center; padding: 0 16px; pointer-events: none; animation: rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both; }
+@keyframes rise { from { opacity: 0; transform: translateY(30px) scale(0.92); } }
+.amount { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-size: clamp(76px, 15vw, 168px); line-height: 0.9; letter-spacing: -0.02em; color: #fff; text-shadow: 0 0 34px var(--glow, #ffad66), 0 0 90px var(--glow, #ffad66); }
+.off { margin: 8px 0 0; font-size: clamp(19px, 2vw, 24px); font-weight: 800; color: rgba(255, 255, 255, 0.95); }
+.boost { margin: 12px 0 0; padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); font-size: 15px; font-weight: 800; }
+
+.page { padding: 56px 0 96px; background: var(--bg); scroll-margin-top: 40px; }
+.inner { max-width: 720px; margin: 0 auto; padding: 0 28px; display: grid; gap: 18px; }
+@media (max-width: 700px) { .page { padding: 32px 0 72px; } .inner { padding: 0 16px; } }
+.card { display: grid; gap: 14px; padding: clamp(22px, 3.6vw, 36px); border-radius: 22px; background: var(--paper); border: 1px solid var(--hair); }
+.hot { box-shadow: inset 0 0 0 2px #ff8a00; border-color: transparent; }
+.h2 { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(28px, 3.4vw, 38px); line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
+.h2c { composes: h2; text-align: center; margin-bottom: 6px; }
+.p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--dim); }
+.p strong { color: var(--ink); letter-spacing: 0.02em; }
+.form { display: grid; gap: 14px; }
+.q { display: grid; gap: 7px; font-weight: 700; font-size: 15.5px; }
+.q input { width: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--hair-strong); background: var(--bg-card); font: inherit; font-weight: 500; font-size: 16px; color: var(--ink); }
+.q input:focus { outline: none; border-color: #ff5d00; background: #fff; box-shadow: 0 0 0 3px rgba(255, 93, 0, 0.12); }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.submit, .submitLink { justify-self: start; padding: 16px 30px; border: 0; border-radius: 999px; background: var(--tone-heat); color: #fff; font: inherit; font-size: 17px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 0 12px 28px -10px rgba(255, 61, 0, 0.5); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.submit:hover, .submitLink:hover { transform: translateY(-2px); }
+.submit:disabled { opacity: 0.6; cursor: default; transform: none; }
+.ghost { justify-self: start; font: inherit; cursor: pointer; padding: 13px 22px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; color: var(--ink); font-weight: 800; text-decoration: none; }
+.ghost:hover { border-color: #ff5d00; color: #c2410c; }
+.err { margin: 0; color: #b42318; font-weight: 700; }
+.small { margin: 0; font-size: 14px; line-height: 1.55; color: var(--mute); }
+.sent { display: grid; gap: 12px; }
+
+.block { display: grid; gap: 12px; margin-top: 40px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+.steps li { position: relative; display: grid; gap: 4px; padding: 18px 20px 18px 66px; border-radius: 16px; background: var(--paper); border: 1px solid var(--hair); counter-increment: s; }
+.steps li::before { content: counter(s); position: absolute; left: 18px; top: 16px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--tone-heat); color: #fff; font-weight: 800; }
+.steps b { font-size: 17px; }
+.steps span { font-size: 15.5px; line-height: 1.5; color: var(--dim); }
+.odds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 520px) { .odds { grid-template-columns: 1fr; } }
+.odds div { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 14px; background: var(--paper); border: 1px solid var(--hair); }
+.odds b { font-size: 16px; }
+.odds span { font-weight: 700; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+.giftList { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.giftList li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 13px 16px; border-radius: 14px; background: var(--bg-card); font-size: 15.5px; }
+.giftList b { color: var(--mute); }
+.giftList .giftOpened { color: #15803d; }
+
+@media (prefers-reduced-motion: reduce) { .hint, .fallback, .reveal { animation: none; } }
+.down { position: absolute; left: 50%; bottom: clamp(28px, 6vh, 56px); z-index: 1; transform: translateX(-50%); padding: 13px 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font-weight: 800; font-size: 15px; text-decoration: none; white-space: nowrap; backdrop-filter: blur(6px); animation: fadeIn 0.8s ease 1.4s both; }
+.down:hover { background: rgba(255, 255, 255, 0.24); }
+@keyframes fadeIn { from { opacity: 0; } }
+@media (max-width: 700px) { .stageBottom, .down { bottom: 104px; } }
+
+/* The reward's colour washes the stage as it shatters (no white flash) */
+.burst { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--glow) 70%, transparent) 0%, transparent 62%); mix-blend-mode: screen; animation: burst 2.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes burst { 0% { opacity: 0; transform: scale(0.6); } 18% { opacity: 0.4; } 100% { opacity: 0.16; transform: scale(1.15); } }
+
+/* The reel: every reward, spinning under the crystal */
+/* Tall enough for the winner's glow (it was clipped), pulled back in with negative margins so nothing moves. */
+.reel { position: relative; width: min(100vw, 720px); height: 150px; margin: -29px 0; opacity: 0; transition: opacity 0.35s ease; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+.reelOn { opacity: 1; }
+.strip { position: absolute; left: 0; top: 37px; display: flex; will-change: transform; }
+.slot { flex: 0 0 84px; display: grid; place-items: center; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s; }
+.slotWon { transform: scale(1.3); }
+.slotWon .gem svg { filter: drop-shadow(0 0 14px var(--c)) drop-shadow(0 0 28px var(--c)); }
+.marker { position: absolute; left: 50%; top: 29px; bottom: 29px; width: 2px; transform: translateX(-50%); background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0)); border-radius: 2px; }
+.gem { display: grid; justify-items: center; gap: 3px; }
+.gem svg { width: 34px; height: 39px; filter: drop-shadow(0 0 8px var(--c)); }
+.gem b { font-size: 13px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.odds .gem { grid-auto-flow: row; }
+.odds .gem svg { width: 18px; height: 21px; filter: none; }
+.odds .gem b { display: none; }
+.downMain { background: #fff; color: #c2410c; backdrop-filter: none; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45); }
+.downMain:hover { background: #fff; }
+
+/* Arrival: both crystals side by side, a button under each (Andre 2026-12-07) */
+.off2 { visibility: hidden; }
+.choose { position: absolute; left: 0; right: 0; bottom: clamp(36px, 8vh, 72px); z-index: 1; display: grid; grid-template-columns: 1fr 1fr; justify-items: center; padding: 0 12px; }
+@media (max-width: 700px) { .choose { bottom: 112px; } }
+.pill { padding: 15px 26px; border: 0; border-radius: 999px; background: #fff; color: #c2410c; font: inherit; font-size: 16.5px; font-weight: 800; cursor: pointer; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); white-space: nowrap; }
+.pill:hover { transform: translateY(-2px); }
+.pick { display: grid; justify-items: center; gap: 10px; }
+.pick span { font-size: 15px; font-weight: 800; color: rgba(255, 255, 255, 0.92); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
+.pick:first-child .pill { color: #15803d; }
+.pick:last-child .pill { color: #6d28d9; }
+
+/* Gifting on the stage: a paper card over the lower half */
+.giftPanel { position: absolute; left: 0; right: 0; bottom: clamp(20px, 4vh, 40px); z-index: 2; display: grid; justify-items: center; padding: 0 16px; animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (max-width: 700px) { .giftPanel { bottom: 96px; } }
+.giftForm { width: min(100%, 440px); box-sizing: border-box; display: grid; gap: 12px; padding: 22px; border-radius: 22px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5); }
+.giftForm .h2 { font-size: 26px; }
+.giftForm .p { font-size: 15.5px; }
+.giftLight { width: 100%; padding: 0; box-shadow: none; background: none; }
+.giftLight .h2 { font-size: clamp(28px, 3.4vw, 38px); }
+.giftActions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.giftForm .submit { justify-self: start; }
+.back { justify-self: start; padding: 4px 0; border: 0; background: none; font: inherit; font-weight: 800; font-size: 14.5px; color: var(--dim); cursor: pointer; }
+.back:hover { color: #c2410c; }
+.linkBox { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--hair-strong); background: var(--bg-card); font: inherit; cursor: pointer; text-align: left; }
+.linkBox span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--dim); }
+.linkBox b { flex: none; font-size: 14px; color: #c2410c; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.giftForm .form { gap: 10px; }
+.giftForm .q input { padding: 12px 14px; }
+.giftActions > * { flex: 1 1 0; text-align: center; }
+.giftForm .submit, .giftForm .ghost { padding: 14px 18px; font-size: 16px; }
+/* Wide screens: the gift crystal on the left, the form on the right */
+@media (min-width: 701px) { .giftPanel { left: auto; right: max(4vw, calc(50% - 560px)); top: 50%; bottom: auto; transform: translateY(-38%); animation: none; } }
+.giftForm { grid-template-columns: minmax(0, 1fr); }
+.giftForm > * { min-width: 0; }
+/* Wide screens: the crystals sit 1.75 units either side, which is 21.3vh at this camera, so the buttons line up under them */
+@media (min-width: 701px) { .choose { width: min(100%, 85.4vh); margin: 0 auto; padding: 0; } }
+
+/* £ / € / $ under the reward */
+.curPick { pointer-events: auto; display: inline-flex; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(6px); }
+.curPick button { width: 46px; padding: 9px 0; border: 0; border-radius: 999px; background: none; color: rgba(255, 255, 255, 0.85); font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+.curPick .curOn { background: #fff; color: #c2410c; }
+
+/* How it works, as patch notes (Andre 2026-12-07) */
+.notes { display: grid; gap: 12px; margin-top: 8px; padding: clamp(22px, 3.6vw, 36px); border-radius: 22px; background: var(--paper); border: 1px solid var(--hair); }
+.notesHead { display: grid; gap: 6px; margin-bottom: 4px; }
+.notesHead span { font-size: 14px; font-weight: 700; color: var(--mute); font-variant-numeric: tabular-nums; }
+.notes h3 { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--hair); font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: -0.01em; color: #e14b00; }
+.notes ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.notes li { font-size: 16px; line-height: 1.55; color: var(--ink-soft); }
+.notes li::marker { color: #ff5d00; }
+.notes b { color: var(--ink); }
+
+/* The back button sits under the title, from its first letter (Andre 2026-12-07) */
+.titleBlock { display: grid; justify-items: start; gap: 18px; }
+.backBtn { pointer-events: auto; padding: 10px 18px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; backdrop-filter: blur(6px); }
+.backBtn:hover { background: rgba(255, 255, 255, 0.26); }
+
+/* Before launch: countdown and the "tell me" box */
+.countdown { position: absolute; left: 0; right: 0; bottom: clamp(28px, 6vh, 60px); z-index: 1; display: grid; justify-items: center; gap: 14px; padding: 0 16px; text-align: center; }
+@media (max-width: 700px) { .countdown { bottom: 96px; } }
+.clock { display: flex; gap: 10px; }
+.clock div { display: grid; justify-items: center; min-width: 64px; padding: 10px 8px 8px; border-radius: 16px; background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(6px); }
+.clock b { font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(28px, 4vw, 40px); line-height: 1; font-variant-numeric: tabular-nums; }
+.clock span { font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, 0.8); }
+.notify { display: flex; gap: 8px; width: min(100%, 440px); padding: 6px; border-radius: 999px; background: #fff; box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45); }
+.notify input:not(.trap) { flex: 1; min-width: 0; padding: 0 14px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); outline: none; }
+.notify .pill { padding: 12px 22px; box-shadow: none; background: var(--tone-heat); color: #fff; }
+.notifyDone { margin: 0; max-width: 420px; font-size: 16.5px; font-weight: 700; }
+.notifyErr { margin: 0; font-weight: 800; color: #ffd2c2; }
+.notifyNote { margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.75); }
+.notifyNote a { color: #fff; }
+.sentNote { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #f0fdf4; }
+.sentNote p { margin: 0; font-size: 15px; font-weight: 700; color: #15803d; }
+
+.countdown > .pill { justify-self: center; color: #6d28d9; }
+/* The one-line "who it's for" under the title (Andre 2026-12-07) */
+.titleBlock .tagline { margin: -10px 0 0; justify-self: center; font-size: clamp(14px, 1.4vw, 17px); font-weight: 700; color: rgba(255, 255, 255, 0.85); text-align: center; }

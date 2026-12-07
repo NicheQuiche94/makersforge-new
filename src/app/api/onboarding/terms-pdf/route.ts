@@ -21,12 +21,12 @@ export async function GET(req: Request) {
   const plan = (["permanent", "contract", "batch"].includes(q.get("plan") || "") ? q.get("plan") : "permanent") as PlanId;
   // A Christmas code (from /compare) is checked here too, so the preview shows the discounted fee.
   const gift = q.get("code") ? await checkCode(createAdminClient(), q.get("code")!) : null;
-  const discount = gift?.ok ? { pct: gift.pct, code: gift.code } : undefined;
+  const discount = gift?.ok ? { pct: gift.pct, gbp: gift.gbp, code: gift.code } : undefined;
   // ?tiers=g,s,g: each role's tier for the preview (the booking itself re-derives them from the briefs).
   const tiers = (q.get("tiers") || "").split(",").map((t): Tier => (t === "e" ? "executive" : t === "s" ? "senior" : "team"));
   const cur = q.get("cur");
   const currency = isCurrency(cur) ? cur : "GBP";
-  const deal = priceDeal(plan, q.get("retained") === "1", Number(q.get("roles")) || 1, discount?.pct, tiers, currency);
+  const deal = priceDeal(plan, q.get("retained") === "1", Number(q.get("roles")) || 1, discount ?? 0, tiers, currency);
   const client = (q.get("client") || "").slice(0, 200);
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const { html } = termsHtml(

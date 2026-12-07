@@ -92,7 +92,8 @@ export const PROMOS: Record<string, Promo> = {
 };
 
 /** The offer running now. Change this one line to reskin the whole thing. */
-export const ACTIVE: string | null = "christmas";
+// 2026-12-07: off while the crystal event (lib/crystals, /crystals) runs in its place.
+export const ACTIVE: string | null = null;
 
 export const activePromo = (now = Date.now()): Promo | null => {
   const p = ACTIVE ? PROMOS[ACTIVE] : null;

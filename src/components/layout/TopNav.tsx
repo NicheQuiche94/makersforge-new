@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "@/components/atoms/Logo";
 import { menuResources } from "@/lib/resources";
+import { EVENT } from "@/lib/crystalEvent";
 import styles from "./TopNav.module.css";
 
 /* `hide`: homepage shortcuts that step aside on smaller laptops so the pill
@@ -45,6 +47,22 @@ const LINKS: { href: string; label: string; hide?: "lg" | "md" }[] = [
 export function TopNav({ activeHref }: { activeHref?: string }) {
   const [mode, setMode] = useState<"gradient" | "light">("light");
   const [menu, setMenu] = useState(false);
+  // The 12 Days of Crystals pill, from now until the event ends (Andre 2026-12-07). Set after load so server and browser agree.
+  // Andre 2026-12-07: capitals and a live countdown, no icon. Ticks every second in the browser only.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock starts in the browser
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const path = usePathname();
+  const crystals = now !== null && now < Date.parse(EVENT.end) && path !== "/crystals";
+  const untilStart = now === null ? 0 : Date.parse(EVENT.start) - now;
+  const clock =
+    untilStart > 0
+      ? [Math.floor(untilStart / 86_400_000) + "D", (Math.floor(untilStart / 3_600_000) % 24) + "H", String(Math.floor(untilStart / 60_000) % 60).padStart(2, "0") + "M", String(Math.floor(untilStart / 1000) % 60).padStart(2, "0") + "S"].join(" ")
+      : "LIVE NOW";
   const resources = menuResources();
   const inResources = !!activeHref && (activeHref === "/resources" || resources.some((r) => r.href === activeHref));
 
@@ -83,6 +101,7 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
     >
       <nav className={styles.nav} aria-label="Primary">
         {/* Logo card — always white, normal-colour logo */}
+        <div className={styles.leftCluster}>
         <div className={styles.logoCard}>
           <Link
             href="/"
@@ -93,6 +112,13 @@ export function TopNav({ activeHref }: { activeHref?: string }) {
             <Logo size={38} className={styles.logoFull} />
             <Logo size={36} variant="mark" className={styles.logoMark} />
           </Link>
+        </div>
+        {crystals && (
+          <Link href="/crystals" className={styles.eventPill} aria-label={`The 12 Days of Crystals, ${untilStart > 0 ? "opens in " + clock : "live now"}`}>
+            <span className={styles.eventText}>12 DAYS OF CRYSTALS</span>
+            <span className={styles.eventClock}>{clock}</span>
+          </Link>
+        )}
         </div>
 
         {/* Right cluster. The standalone Job board pill (.jobsPill) is pulled

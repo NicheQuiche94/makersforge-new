@@ -60,14 +60,14 @@ export function StartFlow() {
   const person = ROSTER.find((p) => p.id === params.get("candidate"));
   const preset = planById(params.get("plan"))?.id as PlanId | undefined;
   // A Christmas gift code from the hiring comparison (/compare): checked on the server, applied to the first hire.
-  const [discount, setDiscount] = useState<{ pct: number; code: string; expiresAt: string; special: boolean } | null>(null);
+  const [discount, setDiscount] = useState<{ pct: number; gbp: number; code: string; expiresAt: string; special: boolean } | null>(null);
   const [discountError, setDiscountError] = useState("");
   useEffect(() => {
     const c = params.get("code");
     if (!c) return;
     fetch(`/api/compare/code?c=${encodeURIComponent(c)}`)
       .then((r) => r.json())
-      .then((d) => (d.ok ? setDiscount({ pct: d.pct, code: d.code, expiresAt: d.expiresAt, special: !!d.special }) : setDiscountError(d.error || "That code can't be used.")))
+      .then((d) => (d.ok ? setDiscount({ pct: d.pct, gbp: d.gbp || 0, code: d.code, expiresAt: d.expiresAt, special: !!d.special }) : setDiscountError(d.error || "That code can't be used.")))
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -321,7 +321,9 @@ export function StartFlow() {
       {(discount || discountError) && (
         <div className={discount ? styles.codeOk : styles.codeBad}>
           {discount
-            ? `🎁 ${discount.code} applied: ${discount.pct}% off your first ${plan === "contract" ? "month" : "hire"}${discount.special ? ", plus priority search" : ""}. Valid until ${new Date(discount.expiresAt).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`
+            ? discount.gbp
+              ? `💎 ${discount.code} applied: ${gbp(L.convert(discount.gbp, 100))} off your first permanent hire.${plan === "contract" ? " Choose a permanent hire or a batch to use it." : ""}`
+              : `🎁 ${discount.code} applied: ${discount.pct}% off your first ${plan === "contract" ? "month" : "hire"}${discount.special ? ", plus priority search" : ""}. Valid until ${new Date(discount.expiresAt).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`
             : discountError}
         </div>
       )}
@@ -768,7 +770,11 @@ export function StartFlow() {
             )}
             {price && discount && (
               <p className={styles.sumDiscount}>
-                {discount.code}: −{gbp(((plan === "contract" ? L.contract[tiers[0]] : fees[0] * (isRetained ? 0.85 : 1)) * discount.pct) / 100)} off your first {plan === "contract" ? "month" : "hire"}
+                {discount.gbp
+                  ? plan === "contract"
+                    ? `${discount.code} works on a permanent hire`
+                    : `${discount.code}: −${gbp(Math.min(L.convert(discount.gbp, 100), Math.round(fees[0] * (isRetained ? 0.85 : 1))))} off your first hire`
+                  : `${discount.code}: −${gbp(((plan === "contract" ? L.contract[tiers[0]] : fees[0] * (isRetained ? 0.85 : 1)) * discount.pct) / 100)} off your first ${plan === "contract" ? "month" : "hire"}`}
               </p>
             )}
             <p className={styles.sumCall}>
