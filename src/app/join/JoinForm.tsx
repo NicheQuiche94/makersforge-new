@@ -83,17 +83,46 @@ function Talk({ value, onChange, rows, required }: { value: string; onChange: (v
 }
 
 /** One question. Chip questions use a div: inside a label, clicking the text would press the first chip. */
-function Q({ label, hint, optional, group, children }: { label: string; hint?: string; optional?: boolean; group?: boolean; children: React.ReactNode }) {
+function Q({ label, hint, optional, group, error, k, children }: { label: string; hint?: string; optional?: boolean; group?: boolean; error?: string; k?: string; children: React.ReactNode }) {
   const Tag = group ? "div" : "label";
   return (
-    <Tag className={s.q}>
+    <Tag className={`${s.q} ${error ? s.bad : ""}`} data-field={k}>
       <span className={s.label}>
         {label} {optional && <em>Optional</em>}
       </span>
       {hint && <span className={s.hint}>{hint}</span>}
       {children}
+      {error && <span className={s.fieldErr} role="alert">{error}</span>}
     </Tag>
   );
+}
+
+/* Our own checks, not the browser's (Andre 2026-12-08: a candidate typed his name into the email box,
+   the browser jumped to the top with no visible error, and the orange note card looked like the problem). */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const looksLikeLink = (x: string) => /^\S+\.\S+$/.test(x.replace(/^https?:\/\//i, ""));
+const withScheme = (x: string) => (x && !/^https?:\/\//i.test(x) ? "https://" + x : x);
+
+function check(v: Vals): [string, string][] {
+  const out: [string, string][] = [];
+  const t = (k: string) => (v[k] ?? "").trim();
+  if (!t("name")) out.push(["name", "Please add your name."]);
+  if (!t("email")) out.push(["email", "Please add your email."]);
+  else if (!EMAIL.test(t("email"))) out.push(["email", "Please use a valid email."]);
+  if (!t("linkedin")) out.push(["linkedin", "Please add your LinkedIn."]);
+  else if (!looksLikeLink(t("linkedin"))) out.push(["linkedin", "Please use a valid link."]);
+  if (!t("location")) out.push(["location", "Please add where you're based."]);
+  if (t("portfolio") && !looksLikeLink(t("portfolio"))) out.push(["portfolio", "Please use a valid link."]);
+  if (!t("discipline")) out.push(["discipline", "Please choose your discipline."]);
+  if (!t("role")) out.push(["role", "Please add your role."]);
+  if (!t("years")) out.push(["years", "Please add your years."]);
+  if (!t("seniority")) out.push(["seniority", "Please choose your seniority."]);
+  if (!t("experience")) out.push(["experience", "Please tell me about your last few roles."]);
+  if (!t("whyMobile")) out.push(["whyMobile", "Please tell me why mobile."]);
+  if (!t("openTo")) out.push(["openTo", "Please choose what you're open to."]);
+  if (!t("availability")) out.push(["availability", "Please choose your availability."]);
+  if (v.consent !== "yes") out.push(["consent", "Please tick this so I can keep your details."]);
+  return out;
 }
 
 export function JoinForm() {
@@ -101,6 +130,7 @@ export function JoinForm() {
   const [cv, setCv] = useState<File | null>(null);
   const [state, setState] = useState<"" | "sending" | "done">("");
   const [err, setErr] = useState("");
+  const [errs, setErrs] = useState<Record<string, string>>({});
   const [queue, setQueue] = useState(0);
   const loaded = useRef(false);
   useEffect(() => {
@@ -115,19 +145,48 @@ export function JoinForm() {
       localStorage.setItem(DRAFT, JSON.stringify(keep));
     } catch {}
   }, [v]);
-  const set = (k: string) => (x: string) => setV((p) => ({ ...p, [k]: x }));
+  const set = (k: string) => (x: string) => {
+    setV((p) => ({ ...p, [k]: x }));
+    setErrs((p) => {
+      if (!p[k]) return p;
+      const { [k]: _gone, ...rest } = p;
+      void _gone;
+      return rest;
+    });
+  };
   const field = (k: string) => ({ value: v[k] ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(k)(e.target.value) });
+  const blurCheck = (k: string) => () => {
+    const hit = check(v).find(([x]) => x === k);
+    if (hit && (v[k] ?? "").trim()) setErrs((p) => ({ ...p, [k]: hit[1] }));
+  };
+
+  /** Mark every problem, shake them, and take them to the first one. */
+  const flag = (list: [string, string][]) => {
+    setErrs(Object.fromEntries(list));
+    setErr("Please check the answers marked in red.");
+    track("talent_apply_invalid", { fields: list.map(([k]) => k).join(",") });
+    requestAnimationFrame(() => {
+      const els = list.map(([k]) => document.querySelector<HTMLElement>(`[data-field="${k}"]`)).filter((x): x is HTMLElement => !!x);
+      const first = els[0];
+      if (!first) return;
+      first.scrollIntoView({ behavior: "smooth", block: "center" });
+      first.querySelector<HTMLElement>("input:not([type=file]), textarea, button")?.focus({ preventScroll: true });
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        for (const el of els) el.animate([{ transform: "translateX(0)" }, { transform: "translateX(-7px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(2px)" }, { transform: "translateX(0)" }], { duration: 420, easing: "ease-out" });
+    });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr("");
-    for (const [k, label] of [["discipline", "your discipline"], ["seniority", "your seniority"], ["openTo", "what you're open to"], ["availability", "your availability"]] as const)
-      if (!v[k]) return setErr(`Please choose ${label}.`);
-    if (v.consent !== "yes") return setErr("Please tick the box at the bottom so we can store your details.");
+    const problems = check(v);
+    if (problems.length) return flag(problems);
+    setErrs({});
     if (cv && cv.size > MAX_CV_BYTES) return setErr("Your CV needs to be under 4MB. You can also email it to andre@makersforge.gg.");
     setState("sending");
     const fd = new FormData();
-    for (const [k, x] of Object.entries(v)) for (const part of x.split("|")) if (part) fd.append(k, part);
+    const out = { ...v, email: (v.email ?? "").trim(), linkedin: withScheme((v.linkedin ?? "").trim()), portfolio: withScheme((v.portfolio ?? "").trim()) };
+    for (const [k, x] of Object.entries(out)) for (const part of x.split("|")) if (part) fd.append(k, part);
     if (cv) fd.append("cv", cv);
     fd.append("website", (document.getElementById("website") as HTMLInputElement | null)?.value || "");
     // Read the status too: a request that's too big never reaches our code and comes back as a non-JSON 413.
@@ -207,27 +266,27 @@ export function JoinForm() {
           </p>
         </article>
 
-        <form className={s.form} onSubmit={submit} noValidate={false}>
+        <form className={s.form} onSubmit={submit} noValidate>
           {/* Bots fill this in; people never see it. */}
           <input id="website" name="website" tabIndex={-1} autoComplete="off" className={s.trap} aria-hidden="true" />
 
           <fieldset className={s.card}>
             <legend>About you</legend>
             <div className={s.two}>
-              <Q label="Your name">
-                <input required autoComplete="name" {...field("name")} />
+              <Q label="Your name" error={errs.name} k="name">
+                <input required autoComplete="name" aria-invalid={!!errs.name} {...field("name")} />
               </Q>
-              <Q label="Email">
-                <input required type="email" autoComplete="email" {...field("email")} />
+              <Q label="Email" error={errs.email} k="email">
+                <input required type="email" inputMode="email" autoComplete="email" aria-invalid={!!errs.email} onBlur={blurCheck("email")} {...field("email")} />
               </Q>
-              <Q label="LinkedIn">
-                <input required type="url" placeholder="https://www.linkedin.com/in/…" {...field("linkedin")} />
+              <Q label="LinkedIn" error={errs.linkedin} k="linkedin">
+                <input required inputMode="url" autoCapitalize="off" aria-invalid={!!errs.linkedin} onBlur={blurCheck("linkedin")} placeholder="https://www.linkedin.com/in/…" {...field("linkedin")} />
               </Q>
-              <Q label="Where you're based" hint="City and country">
-                <input required placeholder="Barcelona, Spain" {...field("location")} />
+              <Q label="Where you're based" hint="City and country" error={errs.location} k="location">
+                <input required aria-invalid={!!errs.location} placeholder="Barcelona, Spain" {...field("location")} />
               </Q>
-              <Q label="Portfolio or website" optional>
-                <input type="url" placeholder="https://" {...field("portfolio")} />
+              <Q label="Portfolio or website" optional error={errs.portfolio} k="portfolio">
+                <input inputMode="url" autoCapitalize="off" aria-invalid={!!errs.portfolio} onBlur={blurCheck("portfolio")} placeholder="https://" {...field("portfolio")} />
               </Q>
               <Q label="Your CV" optional hint="PDF or Word, up to 4MB">
                 <input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setCv(e.target.files?.[0] ?? null)} className={s.file} />
@@ -237,18 +296,18 @@ export function JoinForm() {
 
           <fieldset className={s.card}>
             <legend>Your work</legend>
-            <Q label="Your discipline" hint="Pick all that fit" group>
+            <Q label="Your discipline" hint="Pick all that fit" group error={errs.discipline} k="discipline">
               <Chips name="Discipline" options={DISCIPLINES} value={v.discipline ?? ""} onChange={set("discipline")} multi />
             </Q>
             <div className={s.two}>
-              <Q label="Your current or most recent role">
-                <input required placeholder="Senior UA Manager" {...field("role")} />
+              <Q label="Your current or most recent role" error={errs.role} k="role">
+                <input required aria-invalid={!!errs.role} placeholder="Senior UA Manager" {...field("role")} />
               </Q>
-              <Q label="Years in your discipline">
-                <input required inputMode="numeric" placeholder="6" {...field("years")} />
+              <Q label="Years in your discipline" error={errs.years} k="years">
+                <input required aria-invalid={!!errs.years} inputMode="numeric" placeholder="6" {...field("years")} />
               </Q>
             </div>
-            <Q label="Seniority" group>
+            <Q label="Seniority" group error={errs.seniority} k="seniority">
               <Chips name="Seniority" options={SENIORITY} value={v.seniority ?? ""} onChange={set("seniority")} />
             </Q>
             <div className={s.two}>
@@ -266,7 +325,7 @@ export function JoinForm() {
 
           <fieldset className={s.card}>
             <legend>Your experience</legend>
-            <Q label="Walk me through your last two or three roles" hint="What you owned, what changed because of you, and the numbers if you have them. The more detail, the better.">
+            <Q label="Walk me through your last two or three roles" error={errs.experience} k="experience" hint="What you owned, what changed because of you, and the numbers if you have them. The more detail, the better.">
               <Talk required rows={10} value={v.experience ?? ""} onChange={set("experience")} />
             </Q>
             <Q label="What are you proudest of?" optional>
@@ -276,16 +335,16 @@ export function JoinForm() {
 
           <fieldset className={s.card}>
             <legend>What you want next</legend>
-            <Q label="Why mobile?" hint="What draws you to mobile games and apps">
+            <Q label="Why mobile?" hint="What draws you to mobile games and apps" error={errs.whyMobile} k="whyMobile">
               <Talk required rows={4} value={v.whyMobile ?? ""} onChange={set("whyMobile")} />
             </Q>
             <Q label="What would your next role look like?" optional>
               <Talk rows={4} value={v.next ?? ""} onChange={set("next")} />
             </Q>
-            <Q label="Open to" group>
+            <Q label="Open to" group error={errs.openTo} k="openTo">
               <Chips name="Open to" options={OPEN_TO} value={v.openTo ?? ""} onChange={set("openTo")} />
             </Q>
-            <Q label="Availability" group>
+            <Q label="Availability" group error={errs.availability} k="availability">
               <Chips name="Availability" options={AVAILABILITY} value={v.availability ?? ""} onChange={set("availability")} />
             </Q>
             {v.availability === "Available with notice" && (
@@ -345,7 +404,7 @@ export function JoinForm() {
           </fieldset>
 
           <div className={s.send}>
-            <label className={s.tick}>
+            <label className={`${s.tick} ${errs.consent ? s.tickBad : ""}`} data-field="consent">
               <input type="checkbox" checked={v.consent === "yes"} onChange={(e) => set("consent")(e.target.checked ? "yes" : "")} />
               <span>
                 I&apos;m happy for MakersForge to keep these details and contact me about representing me. Nothing goes live in the directory until we&apos;ve spoken and I&apos;ve
