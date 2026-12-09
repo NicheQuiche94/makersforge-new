@@ -230,3 +230,5 @@
 .slotCopy { flex: none; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; color: #c2410c; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
 .slotCopy:hover { border-color: #ff5d00; }
 .copiedNote { margin: 0; font-size: 14px; font-weight: 700; color: #15803d; }
+/* Two ways to use the reward (Andre 2026-12-09): book online, or book a call */
+.rewardActions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

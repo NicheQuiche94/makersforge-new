@@ -36,7 +36,9 @@ export async function POST(req: Request) {
 
   const { data: row, error } = await db
     .from("crystals")
-    .update({ email, domain, studio, claimed_at: new Date().toISOString() })
+    // Approved on claim (Andre 2026-12-09): the checks above (work email, one per studio, no past
+    // clients) do the vetting, so the code goes straight out. Andre can still revoke from Telegram.
+    .update({ email, domain, studio, claimed_at: new Date().toISOString(), status: "approved", approved_at: new Date().toISOString() })
     .eq("id", c.id)
     .is("claimed_at", null)
     .select("*")
@@ -58,12 +60,12 @@ export async function POST(req: Request) {
     }
   }
   const { count } = row.ip_hash ? await db.from("crystals").select("id", { count: "exact", head: true }).eq("event", eventId()).eq("ip_hash", row.ip_hash) : { count: 0 };
-  const link = (ok: 0 | 1) => `${SITE}/api/crystals/approve?id=${row.id}&ok=${ok}&sig=${sign(`${row.id}:${ok}`)}`;
+  const revoke = `${SITE}/api/crystals/approve?id=${row.id}&ok=0&sig=${sign(`${row.id}:0`)}`;
   await toAndre(
-    `💎 ${studio} (${email}) claimed ${gbpText(row.gbp!)}.${giftLine}${(count ?? 0) > 1 ? `\n${count} crystals opened on their network.` : ""}\n\nApprove: ${link(1)}\n\nDecline: ${link(0)}`,
+    `💎 ${studio} (${email}) claimed ${gbpText(row.gbp!)}. Code ${row.code} sent.${giftLine}${(count ?? 0) > 1 ? `\n${count} crystals opened on their network.` : ""}\n\nIf it looks wrong, revoke it: ${revoke}`,
   ).catch(() => {});
-  // Their three gift links go in the email, on the site they claimed on (a preview's gifts stay on that preview)
+  // Their code, and their three gift links on the site they claimed on (a preview's gifts stay on that preview)
   const giftLinks = (await giftSlots(db, row.id)).filter((g) => !g.opened_by).map((g) => giftUrl(g.token, new URL(req.url).origin));
-  await sendClaimed(email, studio, row.gbp + (row.power_up ?? 0), row.token, giftLinks).catch(() => {});
+  await sendClaimed(email, studio, row.gbp + (row.power_up ?? 0), row.token, giftLinks, row.code).catch(() => {});
   return Response.json(await publicState(db, row as CrystalRow));
 }
