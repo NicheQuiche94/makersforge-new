@@ -530,7 +530,8 @@ export class CrystalStage {
     const wickGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.06, 6);
     const hitGeo = new THREE.BoxGeometry(0.5, 0.9, 0.5);
     this.disposables.push(wax, wick, hitMat, body, wickGeo, hitGeo);
-    for (const [x, z] of [[-1.3, 1.05], [0, 1.55], [1.3, 1.05]]) {
+    // Wide apart; the middle one in front of the ring so its flame sits inside it, off the glowing line (Andre 2026-12-09)
+    for (const [x, z] of [[-1.9, 0.9], [0, 2.2], [1.9, 0.9]]) {
       const group = new THREE.Group();
       const b = new THREE.Mesh(body, wax);
       b.position.y = 0.21;

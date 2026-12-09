@@ -484,20 +484,31 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
             )}
             <div className={`${s.stageBottom} ${view === "own" ? "" : s.off2}`}>
               <Reel api={reel} reduced={reduced} on={phase !== "idle"} />
-              <p className={s.hint}>
-                {err ||
-                  (phase === "idle"
-                    ? candles === 3
-                      ? "The RNG gods are listening. Tap the crystal."
-                      : candles > 0
-                        ? "Keep going. Light all three."
-                        : "Light the candles for luck, or just tap the crystal."
-                    : phase === "charging"
-                      ? "Tap again to open it."
-                      : "")}
-              </p>
-              {phase === "idle" && candles === 3 && <p className={s.odds}>Your odds are the same, but it can&apos;t hurt.</p>}
+              {err && <p className={s.hint}>{err}</p>}
             </div>
+            {/* The instructions either side of the crystal (Andre 2026-12-09): the candle ritual on the
+                left, the tap on the right with a game-style pulse. Each new line eases in. Stacked under
+                the crystal on phones. */}
+            {view === "own" && (phase === "idle" || phase === "charging") && !err && (
+              <div className={s.cues}>
+                <div className={s.cueLeft}>
+                  {(phase === "idle" || candles === 3) && (
+                    <div key={candles === 3 ? "gods" : candles > 0 ? "more" : "light"} className={s.cueIn}>
+                      <p className={s.cueText}>{candles === 3 ? "The RNG gods are listening." : candles > 0 ? "Keep going. Light all three." : "Light the candles for luck."}</p>
+                      {candles === 3 && <p className={s.oddsNote}>Your odds are the same, but it can&apos;t hurt.</p>}
+                    </div>
+                  )}
+                </div>
+                <div className={s.cueRight}>
+                  <div key={phase} className={s.cueIn}>
+                    <p className={`${s.cueText} ${s.cueTap}`}>
+                      <span className={s.tapDot} aria-hidden="true" />
+                      {phase === "charging" ? "Tap again to open it." : "Tap the crystal."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         ) : (
           <>
