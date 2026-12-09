@@ -671,6 +671,8 @@ function Claim({ st, setSt }: { st: State; setSt: (s: State) => void }) {
       <form onSubmit={submit} className={s.form}>
         <h2 className={s.h2}>Claim your {fmt(st.total)}.</h2>
         <p className={s.p}>It&apos;s one per studio. We&apos;ll check yours, then email your code.</p>
+        {/* Andre 2026-12-09: say up front that the gift links come in the confirmation */}
+        <p className={s.p}>Your confirmation email has your three gifting crystal links in it, so you can send them whenever you like.</p>
         <label className={s.q}>
           <span>Work email</span>
           <input type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@studio.com" />
