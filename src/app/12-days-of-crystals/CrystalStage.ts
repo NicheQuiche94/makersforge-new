@@ -303,6 +303,7 @@ export class CrystalStage {
       this.rings.push(ring);
       this.scene.add(ring);
     }
+    this.makeCandles();
 
     // Embers rising through the stage
     const N = opts.compact ? 140 : 240;
@@ -510,6 +511,65 @@ export class CrystalStage {
     this.disposables.push(tex, mat, geo, s.geometry, s.material as THREE.Material);
   }
 
+  /**
+   * Candles for the RNG gods (Andre 2026-12-09, picked from three mockups): three candles on the
+   * floor ring in front of the Holiday crystal. Tap each to light it; all three lit and the crystal
+   * glows a little brighter. Purely for fun, the odds don't change (the page says so).
+   */
+  private candles: { group: THREE.Group; hit: THREE.Mesh; flame: THREE.Sprite; light: THREE.PointLight; lit: boolean; on: number }[] = [];
+  private candleRoot = new THREE.Group();
+  private blessed = 0;
+  private blessTarget = 0;
+  private ray = new THREE.Raycaster();
+
+  private makeCandles() {
+    const wax = new THREE.MeshStandardMaterial({ color: "#a8977a", roughness: 0.8, envMapIntensity: 0.35 });
+    const wick = new THREE.MeshBasicMaterial({ color: "#2b1a0c" });
+    const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    const body = new THREE.CylinderGeometry(0.09, 0.1, 0.42, 18);
+    const wickGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.06, 6);
+    const hitGeo = new THREE.BoxGeometry(0.5, 0.9, 0.5);
+    this.disposables.push(wax, wick, hitMat, body, wickGeo, hitGeo);
+    for (const [x, z] of [[-1.3, 1.05], [0, 1.55], [1.3, 1.05]]) {
+      const group = new THREE.Group();
+      const b = new THREE.Mesh(body, wax);
+      b.position.y = 0.21;
+      const w = new THREE.Mesh(wickGeo, wick);
+      w.position.y = 0.45;
+      const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: "#ffc04a", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      flame.position.y = 0.6;
+      flame.scale.set(0.22, 0.36, 1);
+      const light = new THREE.PointLight("#ffb347", 0, 2.2, 2);
+      light.position.y = 0.6;
+      const hit = new THREE.Mesh(hitGeo, hitMat);
+      hit.position.y = 0.35;
+      group.add(b, w, flame, light, hit);
+      group.position.set(x, -2.05, z);
+      this.candleRoot.add(group);
+      this.candles.push({ group, hit, flame, light, lit: false, on: 0 });
+    }
+    this.candleRoot.visible = false;
+    this.scene.add(this.candleRoot);
+  }
+
+  /** A tap at screen x/y: lights the candle under it. -1 none hit, 0-2 the candle lit, 3 when that lit the last one. */
+  tapCandle(clientX: number, clientY: number): number {
+    if (!this.candles.length || !this.candleRoot.visible || this.phase !== "idle") return -1;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.ray.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), this.camera);
+    const hits = this.ray.intersectObjects(this.candles.map((c) => c.hit), false);
+    const i = hits.length ? this.candles.findIndex((c) => c.hit === hits[0].object) : -1;
+    if (i < 0) return -1;
+    if (this.candles[i].lit) return i;
+    this.candles[i].lit = true;
+    if (this.candles.every((c) => c.lit)) {
+      this.blessTarget = 1;
+      this.punchV += 3;
+      return 3;
+    }
+    return i;
+  }
+
   choose() {
     this.layout = "choose";
   }
@@ -715,15 +775,29 @@ export class CrystalStage {
     this.halo.position.y = this.layout === "gift" ? this.lay.giftY * 0.8 : 0;
     this.halo.position.x = this.layout === "gift" ? this.lay.giftX : this.layout === "choose" ? 0 : this.lay.ownX;
 
+    // The candles: on the floor in front of the Holiday crystal, once it's the one in focus
+    if (this.candles.length) {
+      this.candleRoot.visible = this.layout === "single" && this.phase !== "open" && this.lay.ownS > 0.6;
+      this.candleRoot.position.x = this.lay.ownX;
+      for (const [i, c] of this.candles.entries()) {
+        c.on += ((c.lit ? 1 : 0) - c.on) * Math.min(1, dt * 6);
+        const flick = 1 + (this.opts.reduced ? 0 : Math.sin(t * 17 + i * 2.1) * 0.08 + Math.sin(t * 29 + i) * 0.05);
+        (c.flame.material as THREE.SpriteMaterial).opacity = c.on * 0.95;
+        c.flame.scale.set(0.22 * flick, 0.36 * (2 - flick), 1);
+        c.light.intensity = c.on * 0.9 * flick;
+      }
+    }
+    this.blessed += (this.blessTarget - this.blessed) * Math.min(1, dt * 2);
+
     const hot = this.tint.clone();
     const pulse = 1 + Math.sin(t * 3.2) * 0.06;
-    this.core.scale.setScalar((0.85 + this.charge * 0.35) * pulse);
-    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(0.8 + this.charge * 0.6);
+    this.core.scale.setScalar((0.85 + this.charge * 0.35 + this.blessed * 0.12) * pulse);
+    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(0.8 + this.charge * 0.6 + this.blessed * 0.25);
     this.coreLight.color.copy(hot);
-    this.coreLight.intensity = (2.2 + this.charge * 2.5) * pulse;
+    this.coreLight.intensity = (2.2 + this.charge * 2.5 + this.blessed * 1.6) * pulse;
     this.crackMat.color.copy(hot).multiplyScalar(1.15 + this.charge * 0.5);
     this.halo.material.color.copy(hot);
-    if (this.phase !== "open") this.halo.material.opacity = 0.28 + this.charge * 0.08;
+    if (this.phase !== "open") this.halo.material.opacity = 0.28 + this.charge * 0.08 + this.blessed * 0.12;
     for (const [i, r] of this.rings.entries()) {
       r.rotation.z += dt * (i ? -0.12 : 0.18) * (this.opts.reduced ? 0.2 : 1);
       const rm = r.material as THREE.MeshBasicMaterial;

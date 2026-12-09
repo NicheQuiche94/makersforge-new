@@ -187,3 +187,5 @@
 @media (max-width: 700px) { .inviteNote { border-radius: 18px; } }
 /* Who's behind it, for visitors from ads (Andre 2026-12-09) */
 .titleBlock .context { margin: -8px 0 0; justify-self: center; max-width: 780px; font-size: 13.5px; font-weight: 600; line-height: 1.45; color: rgba(255, 255, 255, 0.72); text-align: center; }
+/* Candles for the RNG gods: the small honesty line under the prompt */
+.odds { justify-self: center; margin: -4px 0 0; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.62); text-align: center; }

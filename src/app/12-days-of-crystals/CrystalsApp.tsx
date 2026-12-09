@@ -280,6 +280,8 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
   const [st, setSt] = useState<State | null>(initial);
   const [phase, setPhase] = useState<"idle" | "charging" | "landing" | "revealed">(initial?.opened ? "revealed" : "idle");
   const [err, setErr] = useState("");
+  // Candles lit for the RNG gods (0 to 3)
+  const [candles, setCandles] = useState(0);
   const { cur, setCur, fmt } = useMoney();
   // Arrival: both crystals side by side, until they pick one.
   const [view, setView] = useState<"choose" | "own" | "gift">(!initial?.opened && (initial?.giftsLeft ?? 1) > 0 ? "choose" : "own");
@@ -319,6 +321,14 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
       return;
     }
     if (view !== "own") return;
+    // A candle for the RNG gods (Andre 2026-12-09): a tap on one lights it instead of opening.
+    if (phase === "idle" && e) {
+      const hit = stage.current?.tapCandle(e.clientX, e.clientY) ?? -1;
+      if (hit >= 0) {
+        setCandles((n) => (hit === 3 ? 3 : Math.min(2, n + 1)));
+        return;
+      }
+    }
     if (!live) return setErr(`The crystals open on ${opensOn}.`);
     if (phase === "idle") {
       setPhase("charging");
@@ -474,7 +484,19 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
             )}
             <div className={`${s.stageBottom} ${view === "own" ? "" : s.off2}`}>
               <Reel api={reel} reduced={reduced} on={phase !== "idle"} />
-              <p className={s.hint}>{err || (phase === "idle" ? "Tap the crystal." : phase === "charging" ? "Tap again to open it." : "")}</p>
+              <p className={s.hint}>
+                {err ||
+                  (phase === "idle"
+                    ? candles === 3
+                      ? "The RNG gods are listening. Tap the crystal."
+                      : candles > 0
+                        ? "Keep going. Light all three."
+                        : "Light the candles for luck, or just tap the crystal."
+                    : phase === "charging"
+                      ? "Tap again to open it."
+                      : "")}
+              </p>
+              {phase === "idle" && candles === 3 && <p className={s.odds}>Your odds are the same, but it can&apos;t hurt.</p>}
             </div>
           </>
         ) : (
