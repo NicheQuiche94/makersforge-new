@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import type { Invite } from "@/lib/crystalInvites";
 import { EmailNotice } from "@/components/legal/EmailNotice";
 import { DROPS, EVENT, rarity, slowDown, spinUp } from "@/lib/crystalEvent";
 import { CURRENCIES, CURRENCY_SYMBOLS, type Currency } from "@/lib/currency";
@@ -216,14 +218,15 @@ function Reel({ api, reduced, on }: { api: React.MutableRefObject<ReelApi | null
 
 /* ---------- the page ---------- */
 
-export function CrystalsApp({ live, before, startsAt, opensOn, preview }: { live: boolean; before: boolean; startsAt: string; opensOn: string; preview: boolean }) {
+export function CrystalsApp({ live, before, startsAt, opensOn, preview, invite }: { live: boolean; before: boolean; startsAt: string; opensOn: string; preview: boolean; invite?: Invite }) {
   const [state, setState] = useState<State | null | undefined>(undefined);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    const g = q.get("g");
-    let t = q.get("t");
+    // A personal page always opens its own gift link (the studio's crystal), whatever this browser saved before.
+    const g = invite?.token ?? q.get("g");
+    let t = invite ? null : q.get("t");
     if (!t && !g) {
       try {
         t = localStorage.getItem(KEY);
@@ -242,10 +245,11 @@ export function CrystalsApp({ live, before, startsAt, opensOn, preview }: { live
           else setState(null); // a stale saved crystal: start fresh
         } else {
           setState(d);
-          window.history.replaceState(null, "", `/12-days-of-crystals?t=${encodeURIComponent(d.token)}`);
+          if (!invite) window.history.replaceState(null, "", `/12-days-of-crystals?t=${encodeURIComponent(d.token)}`);
         }
       })
       .catch(() => setState(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (error)
@@ -262,10 +266,10 @@ export function CrystalsApp({ live, before, startsAt, opensOn, preview }: { live
       </div>
     );
   if (state === undefined) return <div className={s.stage} aria-busy="true" />;
-  return <Experience initial={state} live={live} before={before} startsAt={startsAt} opensOn={opensOn} preview={preview} />;
+  return <Experience initial={state} live={live} before={before} startsAt={startsAt} opensOn={opensOn} preview={preview} invite={invite} />;
 }
 
-function Experience({ initial, live: liveProp, before: beforeProp, startsAt, opensOn, preview }: { initial: State | null; live: boolean; before: boolean; startsAt: string; opensOn: string; preview: boolean }) {
+function Experience({ initial, live: liveProp, before: beforeProp, startsAt, opensOn, preview, invite }: { initial: State | null; live: boolean; before: boolean; startsAt: string; opensOn: string; preview: boolean; invite?: Invite }) {
   // Before launch: a countdown and a "tell me" box in place of the buttons. ?countdown on a preview shows it.
   const [before] = useState(() => beforeProp || (preview && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("countdown")));
   const live = liveProp && !before;
@@ -286,6 +290,8 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
   const onReady = useCallback(
     (sg: StageApi | null) => {
       stage.current = sg;
+      // The gift tag on the bow (Andre 2026-12-09)
+      if (invite) sg?.setTag(invite.studio);
       if (initial?.opened && initial.gbp) sg?.opened(rarity(initial.gbp).glow);
       else if (view === "choose") sg?.choose();
     },
@@ -331,7 +337,7 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
     try {
       localStorage.setItem(KEY, d.token);
     } catch {}
-    window.history.replaceState(null, "", `/12-days-of-crystals?t=${encodeURIComponent(d.token)}`);
+    if (!invite) window.history.replaceState(null, "", `/12-days-of-crystals?t=${encodeURIComponent(d.token)}`);
     await reel.current?.land(d.gbp ?? 1000, (secs) => stage.current?.land(secs));
     if (stage.current) await stage.current.release(rarity(d.gbp ?? 1000).glow);
     setSt(d);
@@ -355,10 +361,34 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
         {revealed && <span className={s.burst} aria-hidden="true" />}
         {!revealed ? (
           <>
-            <div className={s.stageTop}>
+            <div className={`${s.stageTop} ${invite ? s.stageTopInvite : ""}`}>
               <div className={s.titleBlock}>
-                <h1 className={s.display}>{st?.giftedBy ? `A gift from ${st.giftedBy}.` : "The 12 Days of Crystals."}</h1>
-                <p className={s.tagline}>A holiday gift for hiring mobile game studios.</p>
+                {invite ? (
+                  /* A studio's own page (Andre 2026-12-09) */
+                  <>
+                    <div className={s.inviteHead}>
+                      {invite.logo && (
+                        <span className={s.inviteLogo}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={invite.logo} alt={invite.studio} referrerPolicy="no-referrer" />
+                        </span>
+                      )}
+                      <h1 className={s.display}>Welcome, {invite.studio}.</h1>
+                    </div>
+                    <p className={s.tagline}>{invite.firstName ? `Hi ${invite.firstName}, your Holiday crystal is waiting.` : "Your Holiday crystal is waiting."}</p>
+                    {invite.note && view === "choose" && (
+                      <p className={s.inviteNote}>
+                        <Image src="/images/andre-chat.jpg" alt="" width={30} height={30} />
+                        <span>{invite.note}</span>
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <h1 className={s.display}>{st?.giftedBy ? `A gift from ${st.giftedBy}.` : "The 12 Days of Crystals."}</h1>
+                    <p className={s.tagline}>A holiday gift for hiring mobile game studios.</p>
+                  </>
+                )}
                 {view === "gift" && (
                   <button
                     type="button"

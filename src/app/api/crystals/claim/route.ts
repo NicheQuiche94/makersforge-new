@@ -48,7 +48,9 @@ export async function POST(req: Request) {
   let giftLine = "";
   if (row.gift_from) {
     const { data: from } = await db.from("crystals").select("id, email, studio, domain, gbp, power_up").eq("id", row.gift_from).maybeSingle();
-    if (from) {
+    // A personal invite comes from the MakersForge house crystal: nothing to power up (Andre 2026-12-09).
+    if (from?.domain === "makersforge.gg") giftLine = "\nPersonal invite (their own crystal page).";
+    else if (from) {
       // One statement in the database, so gifts claimed at the same moment each count.
       const { data: power } = await db.rpc("crystal_power_up", { p_id: from.id, p_amount: EVENT.powerUp, p_cap: EVENT.powerUpCap });
       if (typeof power === "number" && power > (from.power_up ?? 0) && from.gbp && from.email) await sendPowerUp(from.email, studio, from.gbp + power).catch(() => {});

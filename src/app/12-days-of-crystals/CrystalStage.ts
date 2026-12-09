@@ -130,6 +130,8 @@ export class CrystalStage {
   private gem = new THREE.Group();
   /** The gift crystal (violet), shown side by side with theirs on arrival. */
   private giftGem = new THREE.Group();
+  /** The personal gift tag (setTag), following the gem without its spin. */
+  private tagHolder: THREE.Group | null = null;
   private layout: "single" | "choose" | "gift" | "sent" = "single";
   private lay = { ownX: 0, ownS: 1, giftX: 8, giftY: 0, giftS: 0, moons: 1 };
   private visW = 4;
@@ -434,6 +436,80 @@ export class CrystalStage {
   }
 
   /** Arrival: their crystal and the gift crystal side by side. */
+  /**
+   * A gift tag on the holiday crystal's bow, "To: Kabam" (Andre 2026-12-09: personal pages).
+   * Cream card on a string, hanging off the knot, turning with the crystal.
+   */
+  setTag(studio: string) {
+    const c = document.createElement("canvas");
+    c.width = 640;
+    c.height = 300;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const draw = () => {
+      const x = c.getContext("2d")!;
+      x.clearRect(0, 0, c.width, c.height);
+      // The card: a point on the left with the string hole, rounded on the right
+      x.fillStyle = "#f3e6cf";
+      x.beginPath();
+      x.moveTo(8, 150);
+      x.lineTo(96, 22);
+      x.lineTo(590, 22);
+      x.quadraticCurveTo(626, 22, 626, 58);
+      x.lineTo(626, 242);
+      x.quadraticCurveTo(626, 278, 590, 278);
+      x.lineTo(96, 278);
+      x.closePath();
+      x.fill();
+      x.strokeStyle = "#c9a46a";
+      x.lineWidth = 6;
+      x.stroke();
+      x.globalCompositeOperation = "destination-out";
+      x.beginPath();
+      x.arc(70, 150, 18, 0, Math.PI * 2);
+      x.fill();
+      x.globalCompositeOperation = "source-over";
+      x.strokeStyle = "#b08850";
+      x.lineWidth = 5;
+      x.stroke();
+      // "To:" then the studio, sized to fit
+      x.fillStyle = "#a8001a";
+      x.font = '700 58px Figtree, system-ui, sans-serif';
+      x.textBaseline = "alphabetic";
+      x.fillText("To:", 132, 112);
+      let px = 104;
+      do {
+        x.font = `400 ${px}px "Cal Sans", system-ui, sans-serif`;
+        px -= 4;
+      } while (x.measureText(studio).width > 460 && px > 40);
+      x.fillStyle = "#3a1406";
+      x.fillText(studio, 132, 222);
+      tex.needsUpdate = true;
+    };
+    draw();
+    // Redraw once Cal Sans has loaded, so the canvas doesn't keep the fallback font
+    document.fonts?.load('400 100px "Cal Sans"').then(draw).catch(() => {});
+
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, color: new THREE.Color(0.86, 0.86, 0.86) });
+    const geo = new THREE.PlaneGeometry(0.82, 0.384);
+    const card = new THREE.Mesh(geo, mat);
+    const tag = new THREE.Group();
+    // Hangs off the front of the ribbon band (which looks the same from every side), so it stays
+    // facing the viewer while the crystal turns behind it: its holder follows the gem but not its spin.
+    card.position.set(0.35, -0.04, 0.0);
+    tag.add(card);
+    tag.position.set(0.12, 0.05, 0.92);
+    tag.rotation.z = -0.22;
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 6), new THREE.MeshBasicMaterial({ color: "#d9c39a" }));
+    s.position.set(0.16, 0.09, 0.88);
+    s.rotation.z = -0.1;
+    this.tagHolder = new THREE.Group();
+    this.tagHolder.add(tag, s);
+    this.scene.add(this.tagHolder);
+    this.disposables.push(tex, mat, geo, s.geometry, s.material as THREE.Material);
+  }
+
   choose() {
     this.layout = "choose";
   }
@@ -624,6 +700,12 @@ export class CrystalStage {
     this.gem.rotation.z = this.opts.reduced ? 0 : Math.sin(t * 0.7) * 0.05;
     this.gem.scale.setScalar(this.lay.ownS * (1 + this.punch * 0.06 + this.charge * 0.04));
     this.gem.visible = this.phase !== "open" && this.lay.ownS > 0.01;
+    if (this.tagHolder) {
+      this.tagHolder.position.copy(this.gem.position);
+      this.tagHolder.scale.copy(this.gem.scale);
+      this.tagHolder.rotation.z = this.gem.rotation.z;
+      this.tagHolder.visible = this.gem.visible;
+    }
     this.giftGem.position.set(this.lay.giftX, 0.1 + this.lay.giftY + (this.opts.reduced ? 0 : Math.sin(t * 1.1 + 1.7) * 0.09), 0);
     this.giftGem.rotation.y -= 0.5 * dt;
     this.giftGem.rotation.z = this.opts.reduced ? 0 : Math.sin(t * 0.7 + 1) * 0.05;

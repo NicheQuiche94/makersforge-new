@@ -174,3 +174,14 @@
 .countdown > .pill { justify-self: center; color: #6d28d9; }
 /* The one-line "who it's for" under the title (Andre 2026-12-07) */
 .titleBlock .tagline { margin: -10px 0 0; justify-self: center; font-size: clamp(14px, 1.4vw, 17px); font-weight: 700; color: rgba(255, 255, 255, 0.85); text-align: center; }
+
+/* A studio's personal page (Andre 2026-12-09): their logo on a white chip, and a line from Andre */
+.stageTopInvite { top: clamp(84px, 10vh, 104px); }
+.stageTopInvite .titleBlock { gap: 14px; }
+.inviteHead { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.inviteHead .display { font-size: clamp(34px, 5vw, 68px); }
+.inviteLogo { display: grid; place-items: center; height: 52px; min-width: 52px; padding: 7px 12px; border-radius: 14px; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+.inviteLogo img { display: block; max-height: 38px; max-width: 150px; object-fit: contain; }
+.inviteNote { justify-self: center; display: flex; align-items: center; gap: 10px; max-width: 680px; margin: 0; padding: 7px 18px 7px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.4; text-align: left; backdrop-filter: blur(6px); }
+.inviteNote img { width: 30px; height: 30px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #fff; }
+@media (max-width: 700px) { .inviteNote { border-radius: 18px; } }
