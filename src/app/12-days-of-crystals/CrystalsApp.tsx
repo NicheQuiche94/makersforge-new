@@ -5,7 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Invite } from "@/lib/crystalInvites";
 import { EmailNotice } from "@/components/legal/EmailNotice";
-import { DROPS, EVENT, rarity, slowDown, spinUp } from "@/lib/crystalEvent";
+import { DROPS, EVENT, gbpText, rarity, slowDown, spinUp } from "@/lib/crystalEvent";
+import { bookingUrl } from "@/lib/site";
 import { CURRENCIES, CURRENCY_SYMBOLS, type Currency } from "@/lib/currency";
 import { priceList } from "@/lib/plans";
 import { useCurrency } from "@/lib/useCurrency";
@@ -700,11 +701,17 @@ function Claimed({ st }: { st: State }) {
         {!st.used && (
           <>
             <p className={s.p}>
-              Your code is <strong>{st.code}</strong>. Book a search by {useBy} and it comes off your first hire.
+              Your code is <strong>{st.code}</strong>. Book a search online, or book a call with me and I&apos;ll apply it. Either way, book by {useBy} and it comes off your first hire.
             </p>
-            <Link href={`/start?code=${st.code}`} className={s.submitLink}>
-              Book a search
-            </Link>
+            {/* Both ways in (Andre 2026-12-09): the call's notes carry the code, so Andre knows it came from a crystal */}
+            <div className={s.rewardActions}>
+              <Link href={`/start?code=${st.code}`} className={s.submitLink}>
+                Book a search
+              </Link>
+              <a href={bookingUrl(`Crystal ${st.code}, ${gbpText(st.total)} off${st.studio ? `, for ${st.studio}` : ""}`)} target="_blank" rel="noopener noreferrer" className={s.ghost}>
+                Book a call
+              </a>
+            </div>
           </>
         )}
       </section>

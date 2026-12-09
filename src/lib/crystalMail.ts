@@ -5,6 +5,7 @@
  */
 import { layout, leadLayout } from "@/lib/clientEmails";
 import { sendMail } from "@/lib/onboarding/mail";
+import { bookingUrl } from "@/lib/site";
 import { EVENT, gbpText } from "@/lib/crystals";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.makersforge.gg";
@@ -42,8 +43,13 @@ export function sendClaimed(to: string, studio: string, total: number, token: st
     html: layout(
       h1(`${gbpText(total)} off your next hire.`) +
         (code
-          ? p(`Your crystal is claimed for ${esc(studio)}. Your code is <strong>${code}</strong>, and it's already in the link below. Book a search by ${useBy} to use it.`) +
-            button("Book a search", `${SITE}/start?code=${code}`)
+          ? p(`Your crystal is claimed for ${esc(studio)}. Your code is <strong>${code}</strong>. Book a search online, or book a call with me and I'll apply it. Either way, book by ${useBy} and it comes off your first hire.`) +
+            // Both ways in (Andre 2026-12-09); the call's notes carry the code so Andre knows it came from a crystal
+            `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px"><tr>` +
+            `<td bgcolor="#ff5d00" style="border-radius:999px"><a href="${SITE}/start?code=${code}" style="display:inline-block;padding:13px 24px;font-weight:700;font-size:15px;color:#fff;text-decoration:none;border-radius:999px">Book a search</a></td>` +
+            `<td style="width:10px"></td>` +
+            `<td style="border-radius:999px;border:1px solid #d6cfc4"><a href="${bookingUrl(`Crystal ${code}, ${gbpText(total)} off, for ${studio}`)}" style="display:inline-block;padding:12px 22px;font-weight:700;font-size:15px;color:${INK};text-decoration:none;border-radius:999px">Book a call</a></td>` +
+            `</tr></table>`
           : p(`Your crystal is claimed for ${esc(studio)}.`)) +
         p("You've also got three gifting crystals for other studios. Send each link to someone at another mobile game studio. Every one they claim adds £500 to your reward.") +
         links +
