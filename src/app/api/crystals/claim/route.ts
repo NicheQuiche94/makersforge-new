@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isWorkEmail } from "@/lib/onboarding/auth";
-import { EVENT, domainOf, eventId, gbpText, publicState, sign, type CrystalRow } from "@/lib/crystals";
-import { sendClaimed, sendPowerUp } from "@/lib/crystalMail";
+import { EVENT, domainOf, eventId, gbpText, giftSlots, publicState, sign, type CrystalRow } from "@/lib/crystals";
+import { giftUrl, sendClaimed, sendPowerUp } from "@/lib/crystalMail";
 import { toAndre } from "@/lib/chat/telegram";
 
 /**
@@ -62,6 +62,8 @@ export async function POST(req: Request) {
   await toAndre(
     `💎 ${studio} (${email}) claimed ${gbpText(row.gbp!)}.${giftLine}${(count ?? 0) > 1 ? `\n${count} crystals opened on their network.` : ""}\n\nApprove: ${link(1)}\n\nDecline: ${link(0)}`,
   ).catch(() => {});
-  await sendClaimed(email, studio, row.gbp + (row.power_up ?? 0), row.token).catch(() => {});
+  // Their three gift links go in the email, on the site they claimed on (a preview's gifts stay on that preview)
+  const giftLinks = (await giftSlots(db, row.id)).filter((g) => !g.opened_by).map((g) => giftUrl(g.token, new URL(req.url).origin));
+  await sendClaimed(email, studio, row.gbp + (row.power_up ?? 0), row.token, giftLinks).catch(() => {});
   return Response.json(await publicState(db, row as CrystalRow));
 }

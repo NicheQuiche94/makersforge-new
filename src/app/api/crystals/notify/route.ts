@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { EVENT, domainOf, eventId, giftTargetError, newToken, ownCrystal } from "@/lib/crystals";
+import { domainOf, eventId, giftSlots, giftTargetError, ownCrystal } from "@/lib/crystals";
 import { toAndre } from "@/lib/chat/telegram";
 
 /**
@@ -31,15 +31,16 @@ export async function POST(req: Request) {
   const { data: row } = await db.from("crystal_waitlist").select("crystal_token").eq("email", email).maybeSingle();
   const c = await ownCrystal(db, req, row?.crystal_token || d.t || null);
   if (!c) return bad("That didn't go through. Please try again.", 500);
-  const { count } = await db.from("crystal_gifts").select("id", { count: "exact", head: true }).eq("from_id", c.id);
-  const room = EVENT.giftsEach - (count ?? 0);
+  // Pre-gifts fill their three fixed gift slots (Andre 2026-12-09), the same ones the page shows.
+  const free = (await giftSlots(db, c.id)).filter((g) => !g.to_email && !g.opened_by);
+  const room = free.length;
   if (gifts.length > room) return bad(room ? `You've got ${room} gifting ${room === 1 ? "crystal" : "crystals"} left.` : "You've sent all your gifting crystals.");
   for (const g of gifts) {
     const why = await giftTargetError(db, g, domainOf(email));
     if (why) return bad(why);
   }
-  for (const g of gifts) {
-    const { error: e } = await db.from("crystal_gifts").insert({ from_id: c.id, to_email: g, to_domain: domainOf(g), token: newToken(), from_name: from, send_at_launch: true });
+  for (const [i, g] of gifts.entries()) {
+    const { error: e } = await db.from("crystal_gifts").update({ to_email: g, to_domain: domainOf(g), from_name: from, send_at_launch: true }).eq("id", free[i].id);
     if (e) return bad("That didn't go through. Please try again.", 500);
   }
   await db.from("crystal_waitlist").update({ crystal_token: c.token }).eq("email", email);

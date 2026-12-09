@@ -23,15 +23,25 @@ export const crystalUrl = (token: string) => `${SITE}/12-days-of-crystals?t=${en
 export const giftUrl = (token: string, base = SITE) => `${base}/12-days-of-crystals?g=${encodeURIComponent(token)}`;
 
 /** After they claim: what they won, and that we check the studio before the code comes. */
-export function sendClaimed(to: string, studio: string, total: number, token: string) {
+export function sendClaimed(to: string, studio: string, total: number, token: string, giftLinks: string[] = []) {
+  // Their three gift links, kept in their inbox so they can send them whenever (Andre 2026-12-09)
+  const links = giftLinks.length
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;width:100%">${giftLinks
+        .map(
+          (l, i) =>
+            `<tr><td style="padding:10px 14px;border:1px solid #ece6dc;border-radius:12px;background:#faf6ef"><b style="color:${INK}">Gift ${i + 1}</b><br><a href="${l}" style="color:#e14b00;font-size:14px;word-break:break-all">${l}</a></td></tr><tr><td style="height:8px"></td></tr>`,
+        )
+        .join("")}</table>`
+    : "";
   return sendMail({
     to,
     subject: `Your ${gbpText(total)} crystal is reserved`,
     html: layout(
       h1(`${gbpText(total)} off your next hire.`) +
         p(`Your crystal is reserved for ${esc(studio)}. It's one per studio, so I'm checking yours now, and I'll send your code as soon as it's confirmed.`) +
-        p("You've also got three gifting crystals for other studios. Every one they claim adds £500 to your reward.") +
-        button("Send your gifting crystals", crystalUrl(token)) +
+        p("You've also got three gifting crystals for other studios. Send each link to someone at another mobile game studio. Every one they claim adds £500 to your reward.") +
+        links +
+        button("See your crystal", crystalUrl(token)) +
         signoff,
       "Your crystal is reserved.",
     ),

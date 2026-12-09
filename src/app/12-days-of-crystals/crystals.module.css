@@ -220,3 +220,13 @@
 /* The copied link stays inside the card, shortened with an ellipsis */
 .sentNote { grid-template-columns: minmax(0, 1fr); }
 .linkBox { min-width: 0; box-sizing: border-box; }
+/* The three gift links (Andre 2026-12-09): fixed slots, each with its own copy button */
+.slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.slots li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px 11px 16px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--hair); }
+.slotText { display: grid; gap: 2px; min-width: 0; }
+.slotText b { font-size: 15px; color: var(--ink); }
+.slotText span { font-size: 13.5px; font-weight: 600; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slotDone .slotText span { color: #15803d; }
+.slotCopy { flex: none; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; color: #c2410c; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
+.slotCopy:hover { border-color: #ff5d00; }
+.copiedNote { margin: 0; font-size: 14px; font-weight: 700; color: #15803d; }

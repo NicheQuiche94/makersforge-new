@@ -36,7 +36,7 @@ type State = {
   used: boolean;
   giftedBy: string | null;
   giftsLeft: number;
-  gifts: { to: string; opened: boolean }[];
+  gifts: { token: string; to: string | null; opened: boolean; claimed: boolean }[];
 };
 type StageApi = import("./CrystalStage").CrystalStage;
 const KEY = "mf_crystal";
@@ -748,14 +748,16 @@ function GiftForm({
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<"" | "email" | "link">("");
   const [err, setErr] = useState("");
-  const [sent, setSent] = useState<{ to: string | null; link: string } | null>(null);
-  const [copied, setCopied] = useState(false);
-  const copy = async (link: string) => {
+  const [sent, setSent] = useState<{ to: string | null } | null>(null);
+  // Which gift link was just copied (its token), for the "Copied" label
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = async (link: string, token: string) => {
     try {
       await navigator.clipboard.writeText(link);
-      setCopied(true);
+      setCopied(token);
     } catch {
-      setCopied(false);
+      window.prompt?.("Copy your gift link:", link);
+      setCopied(null);
     }
   };
   const send = async (mode: "email" | "link") => {
@@ -771,17 +773,18 @@ function GiftForm({
     setBusy("");
     if (!r.ok) return setErr(d.error || "That didn't go through. Please try again.");
     onDone(d);
-    setSent({ to: mode === "email" ? email : null, link: d.giftLink });
-    setCopied(false);
-    setEmail("");
-    if (mode === "link") copy(d.giftLink);
+    if (mode === "email") {
+      setSent({ to: email });
+      setCopied(null);
+      setEmail("");
+    }
   };
 
   const left = st?.giftsLeft ?? EVENT.giftsEach;
   const gifts = st?.gifts ?? [];
   return (
     <div className={`${s.giftForm} ${light ? s.giftLight : ""}`}>
-      <h2 className={s.h2}>{left ? "Send your gifting crystals." : "All three gifting crystals sent."}</h2>
+      <h2 className={s.h2}>{left ? "Send your gifting crystals." : "All three gifting crystals claimed."}</h2>
       <p className={s.p}>
         {left
           ? `You've got ${left} of ${EVENT.giftsEach} left. Every one another studio claims adds ${fmt(EVENT.powerUp)} to your reward.`
@@ -813,44 +816,57 @@ function GiftForm({
               {busy === "email" ? "Sending…" : "Send one"}
             </button>
           </form>
-          <div className={s.orRow}>
-            <span>or</span>
-          </div>
-          <button type="button" className={`${s.ghost} ${s.linkBtn}`} disabled={!!busy} onClick={() => send("link")}>
-            {busy === "link" ? "Making a link…" : "Copy a link"}
-          </button>
+          {sent?.to && (
+            <div className={s.sentNote}>
+              <p>Sent to {sent.to}.</p>
+            </div>
+          )}
           {err && <p className={s.err}>{err}</p>}
+          <div className={s.orRow}>
+            <span>or share a link yourself</span>
+          </div>
         </>
       )}
 
-      {sent && (
-        <div className={s.sentNote}>
-          {sent.to ? (
-            <p>Sent to {sent.to}.</p>
-          ) : (
-            <>
-              <p>{copied ? "Link copied. Send it to anyone at another mobile game studio." : "Here's your link. Send it to anyone at another mobile game studio."}</p>
-              <button type="button" className={s.linkBox} onClick={() => copy(sent.link)}>
-                <span>{sent.link.replace(/^https?:\/\//, "")}</span>
-                <b>{copied ? "Copied" : "Copy"}</b>
-              </button>
-            </>
-          )}
-        </div>
-      )}
-
-      {gifts.length > 0 && (
-        <ul className={s.giftList}>
-          {gifts.map((g, i) => (
-            <li key={i}>
-              <span>{g.to}</span>
-              <b className={g.opened ? s.giftOpened : ""}>{g.opened ? `Claimed, +${fmt(EVENT.powerUp)}` : "Not claimed yet"}</b>
-            </li>
-          ))}
+      {/* Their three gift links, always the same ones (Andre 2026-12-09): copying doesn't use one up,
+          a gift only counts once another studio claims it. Also emailed to them when they claim. */}
+      {gifts.length > 0 ? (
+        <ul className={s.slots}>
+          {gifts.map((g, i) => {
+            const link = `${typeof window !== "undefined" ? window.location.origin : ""}/12-days-of-crystals?g=${encodeURIComponent(g.token)}`;
+            const status = g.claimed ? `Claimed, +${fmt(EVENT.powerUp)}` : g.opened ? "Opened, not claimed yet" : g.to ? `Sent to ${g.to}` : "Ready to send";
+            return (
+              <li key={g.token} className={g.claimed ? s.slotDone : ""}>
+                <div className={s.slotText}>
+                  <b>Gift {i + 1}</b>
+                  <span>{status}</span>
+                </div>
+                {!g.claimed && (
+                  <button
+                    type="button"
+                    className={s.slotCopy}
+                    onClick={() => {
+                      if (from && from !== st?.studio) send("link"); // records who it's from on the links
+                      copy(link, g.token);
+                    }}
+                  >
+                    {copied === g.token ? "Copied" : "Copy link"}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
+      ) : (
+        left > 0 && (
+          <button type="button" className={`${s.ghost} ${s.linkBtn}`} disabled={!!busy} onClick={() => send("link")}>
+            {busy === "link" ? "Getting your links…" : "Get your gift links"}
+          </button>
+        )
       )}
+      {copied && <p className={s.copiedNote}>Link copied. Send it to anyone at another mobile game studio.</p>}
 
-      {onOpenYours && (gifts.length > 0 || sent) && (
+      {onOpenYours && (gifts.some((g) => g.to || g.opened) || sent || copied) && (
         <button type="button" className={s.submit} onClick={onOpenYours}>
           Now open yours
         </button>

@@ -87,9 +87,29 @@ export type CrystalRow = {
   used_at: string | null;
 };
 
+/**
+ * Every crystal's three gift links (Andre 2026-12-09): made once and kept, so copying one doesn't use
+ * it up and they're always there to find again. A gift only counts as gone once another studio claims
+ * it. Emailing a gift fills the next slot nobody has been sent or opened. Oldest first.
+ */
+export type GiftSlot = { id: string; token: string; to_email: string | null; opened_by: string | null; from_name: string | null };
+export async function giftSlots(db: SupabaseClient, crystalId: string): Promise<GiftSlot[]> {
+  const read = async () => (await db.from("crystal_gifts").select("id, token, to_email, opened_by, from_name").eq("from_id", crystalId).order("created_at", { ascending: true })).data ?? [];
+  let rows = await read();
+  const missing = EVENT.giftsEach - rows.length;
+  if (missing > 0) {
+    await db.from("crystal_gifts").insert(Array.from({ length: missing }, () => ({ from_id: crystalId, token: newToken() })));
+    rows = await read();
+  }
+  return rows as GiftSlot[];
+}
+/** The next slot free to email: not emailed, not opened by anyone yet. */
+export const freeSlot = (slots: GiftSlot[]) => slots.find((g) => !g.to_email && !g.opened_by) ?? null;
+
 /** What the page is allowed to see about a crystal. The code only once approved. */
 export async function publicState(db: SupabaseClient, c: CrystalRow) {
-  const { data: gifts } = await db.from("crystal_gifts").select("to_email, opened_by").eq("from_id", c.id);
+  // The MakersForge house crystal sends personal invites, not gifts: no slots for it.
+  const gifts = c.domain === "makersforge.gg" ? [] : await giftSlots(db, c.id);
   const ids = (gifts ?? []).map((g) => g.opened_by).filter(Boolean) as string[];
   const { data: theirs } = ids.length ? await db.from("crystals").select("id, claimed_at").in("id", ids) : { data: [] };
   const claimed = new Set((theirs ?? []).filter((x) => x.claimed_at).map((x) => x.id));
@@ -115,8 +135,9 @@ export async function publicState(db: SupabaseClient, c: CrystalRow) {
     code: c.status === "approved" ? c.code : null,
     used: !!c.used_at,
     giftedBy,
-    giftsLeft: Math.max(0, EVENT.giftsEach - (gifts?.length ?? 0)),
-    gifts: (gifts ?? []).map((g) => ({ to: (g.to_email as string | null) ?? "Shared by link", opened: claimed.has(g.opened_by as string) })),
+    // Left = not yet claimed by another studio (copying a link doesn't use one up)
+    giftsLeft: Math.max(0, EVENT.giftsEach - gifts.filter((g) => g.opened_by && claimed.has(g.opened_by)).length),
+    gifts: gifts.map((g) => ({ token: g.token, to: g.to_email, opened: !!g.opened_by, claimed: !!g.opened_by && claimed.has(g.opened_by) })),
     useBy: EVENT.useBy,
   };
 }
