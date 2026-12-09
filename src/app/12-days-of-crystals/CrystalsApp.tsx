@@ -16,7 +16,7 @@ import s from "./crystals.module.css";
  *   1. land, tap the crystal: it spins up and a reel of every reward runs underneath
  *   2. tap again: the reel slows and lands (the roll is already done on the server),
  *      the crystal shatters in the reward's colour
- *   3. claim it with a work email. We check the studio, then email the code
+ *   3. claim it with a work email. The code is emailed straight away (no approval step since 9 Dec)
  *   4. gift the second crystal to another studio
  * On arrival there are two crystals side by side: theirs and one to gift, each
  * with its own button, so gifting reads as just as important as opening.
@@ -573,7 +573,7 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
             </button>
           )}
           <p className={s.small}>
-            For mobile game studios hiring with MakersForge for the first time. One crystal per studio. We check every studio before a code is sent, and rewards come off a permanent hire booked by {useBy}.
+            For mobile game studios hiring with MakersForge for the first time. One crystal per studio, claimed with a work email. Rewards come off a permanent hire booked by {useBy}.
           </p>
         </div>
       </div>
@@ -633,7 +633,7 @@ function PatchNotes() {
       <ul>
         <li>The top rewards are limited. Once one is gone, a crystal that lands on it gives the next one down.</li>
         <li>A reward never takes a hire below zero. {fmt(10000)} off a {fmt(9000)} hire is a free hire.</li>
-        <li>One holiday crystal per studio. We check every studio before a code goes out.</li>
+        <li>One holiday crystal per studio, claimed with a work email.</li>
         <li>Codes work on a permanent hire booked by {useBy}.</li>
       </ul>
 
@@ -670,9 +670,9 @@ function Claim({ st, setSt }: { st: State; setSt: (s: State) => void }) {
     <section className={`${s.card} ${s.hot}`}>
       <form onSubmit={submit} className={s.form}>
         <h2 className={s.h2}>Claim your {fmt(st.total)}.</h2>
-        <p className={s.p}>It&apos;s one per studio. We&apos;ll check yours, then email your code.</p>
+        <p className={s.p}>It&apos;s one per studio. Your code comes straight to your inbox.</p>
         {/* Andre 2026-12-09: say up front that the gift links come in the confirmation */}
-        <p className={s.p}>Your confirmation email has your three gifting crystal links in it, so you can send them whenever you like.</p>
+        <p className={s.p}>The same email has your three gifting crystal links, so you can send them whenever you like.</p>
         <label className={s.q}>
           <span>Work email</span>
           <input type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@studio.com" />

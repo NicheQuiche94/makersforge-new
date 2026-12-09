@@ -22,8 +22,11 @@ export const crystalUrl = (token: string) => `${SITE}/12-days-of-crystals?t=${en
 /** base: the site the gift was made on (a preview's gifts stay on that preview). */
 export const giftUrl = (token: string, base = SITE) => `${base}/12-days-of-crystals?g=${encodeURIComponent(token)}`;
 
-/** After they claim: what they won, and that we check the studio before the code comes. */
-export function sendClaimed(to: string, studio: string, total: number, token: string, giftLinks: string[] = []) {
+/**
+ * After they claim: their code straight away (Andre 2026-12-09: no approval step, the one-per-studio
+ * and work-email checks do the vetting), the booking link, and their three gift links.
+ */
+export function sendClaimed(to: string, studio: string, total: number, token: string, giftLinks: string[] = [], code?: string | null) {
   // Their three gift links, kept in their inbox so they can send them whenever (Andre 2026-12-09)
   const links = giftLinks.length
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;width:100%">${giftLinks
@@ -35,15 +38,18 @@ export function sendClaimed(to: string, studio: string, total: number, token: st
     : "";
   return sendMail({
     to,
-    subject: `Your ${gbpText(total)} crystal is reserved`,
+    subject: `Your ${gbpText(total)} reward is ready`,
     html: layout(
       h1(`${gbpText(total)} off your next hire.`) +
-        p(`Your crystal is reserved for ${esc(studio)}. It's one per studio, so I'm checking yours now, and I'll send your code as soon as it's confirmed.`) +
+        (code
+          ? p(`Your crystal is claimed for ${esc(studio)}. Your code is <strong>${code}</strong>, and it's already in the link below. Book a search by ${useBy} to use it.`) +
+            button("Book a search", `${SITE}/start?code=${code}`)
+          : p(`Your crystal is claimed for ${esc(studio)}.`)) +
         p("You've also got three gifting crystals for other studios. Send each link to someone at another mobile game studio. Every one they claim adds £500 to your reward.") +
         links +
-        button("See your crystal", crystalUrl(token)) +
+        p(`<a href="${crystalUrl(token)}" style="color:#e14b00;font-weight:700">See your crystal</a>`) +
         signoff,
-      "Your crystal is reserved.",
+      code ? `Your code is ${code}.` : "Your crystal is claimed.",
     ),
   });
 }

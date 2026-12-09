@@ -20,9 +20,12 @@ export async function GET(req: Request) {
   const db = createAdminClient();
   const { data: c } = await db.from("crystals").select("*").eq("id", id).maybeSingle();
   if (!c || !c.gbp) return page("Crystal not found.");
-  if (c.status !== "pending") return page(`Already ${c.status}: ${c.studio || c.domain}.`);
+  // Codes go out on claim now (Andre 2026-12-09), so this link mostly revokes one that's already approved.
+  if (c.status === "declined") return page(`Already revoked: ${c.studio || c.domain}.`);
+  if (ok && c.status === "approved") return page(`Already approved: ${c.studio || c.domain}.`);
+  if (!ok && c.used_at) return page(`${c.studio || c.domain} has already used ${c.code} on a booking, so it can't be revoked here.`);
   await db.from("crystals").update({ status: ok ? "approved" : "declined", approved_at: new Date().toISOString() }).eq("id", id);
   if (ok) await sendApproved(c.email, c.gbp + (c.power_up ?? 0), c.code);
   else await sendDeclined(c.email);
-  return page(ok ? `Approved. ${c.studio || c.domain} has been sent ${c.code} for ${gbpText(c.gbp + (c.power_up ?? 0))}.` : `Declined. ${c.studio || c.domain} has been told.`);
+  return page(ok ? `Approved. ${c.studio || c.domain} has been sent ${c.code} for ${gbpText(c.gbp + (c.power_up ?? 0))}.` : `Revoked. ${c.code} no longer works, and ${c.studio || c.domain} has been told.`);
 }
