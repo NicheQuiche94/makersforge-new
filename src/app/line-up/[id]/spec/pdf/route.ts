@@ -1,6 +1,7 @@
 import chromium from "@sparticuz/chromium-min";
 import puppeteer from "puppeteer-core";
 import { ROSTER } from "@/data/roster";
+import { readDraft } from "@/lib/talentDrafts";
 import { isCurrency } from "@/lib/currency";
 
 /**
@@ -33,7 +34,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const profile = ROSTER.find((p) => p.id === id);
+  const profile = ROSTER.find((p) => p.id === id) ?? readDraft(id);
   if (!profile) return new Response("Profile not found", { status: 404 });
 
   const url = new URL(req.url);
