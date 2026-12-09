@@ -54,7 +54,15 @@ export async function POST(req: Request) {
     const db = createAdminClient();
     const { count } = await db.from("talent_applications").select("id", { count: "exact", head: true }).eq("status", "new");
     queue = (count ?? 0) + 1;
-    const { error } = await db.from("talent_applications").insert({ email, name: app.name, discipline: app.discipline, queue, data: { ...app, cv: attachment?.filename ?? null } });
+    // The CV is kept too (private bucket), so scripts/talent-intake.mjs can draft the profile from it (Andre 2026-12-09).
+    let cvPath: string | null = null;
+    if (attachment) {
+      const path = `${crypto.randomUUID()}/${attachment.filename.replace(/[^\w.\- ]+/g, "_").slice(-120)}`;
+      const up = await db.storage.from("talent-cvs").upload(path, attachment.content, { contentType: (cv as File).type || "application/pdf" });
+      if (up.error) console.error("join cv upload", up.error.message);
+      else cvPath = path;
+    }
+    const { error } = await db.from("talent_applications").insert({ email, name: app.name, discipline: app.discipline, queue, data: { ...app, cv: attachment?.filename ?? null, cvPath } });
     if (error) {
       console.error("join save", error);
       return Response.json({ error: "That didn't save. Please try again in a minute." }, { status: 500 });
