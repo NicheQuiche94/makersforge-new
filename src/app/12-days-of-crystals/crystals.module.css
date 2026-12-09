@@ -185,3 +185,5 @@
 .inviteNote { justify-self: center; display: flex; align-items: center; gap: 10px; max-width: 680px; margin: 0; padding: 7px 18px 7px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.4; text-align: left; backdrop-filter: blur(6px); }
 .inviteNote img { width: 30px; height: 30px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #fff; }
 @media (max-width: 700px) { .inviteNote { border-radius: 18px; } }
+/* Who's behind it, for visitors from ads (Andre 2026-12-09) */
+.titleBlock .context { margin: -8px 0 0; justify-self: center; max-width: 780px; font-size: 13.5px; font-weight: 600; line-height: 1.45; color: rgba(255, 255, 255, 0.72); text-align: center; }

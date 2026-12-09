@@ -40,6 +40,8 @@ type State = {
 };
 type StageApi = import("./CrystalStage").CrystalStage;
 const KEY = "mf_crystal";
+/** Who's behind this, for anyone arriving from an ad (Andre 2026-12-09, approved). */
+const CONTEXT = "MakersForge recruits for mobile game studios only. Whatever you pull comes off your next hire with us.";
 const useBy = new Date(`${EVENT.useBy}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 /** Rewards are set in pounds; shown in the visitor's £ / € / $ (the site-wide choice), rounded to 100. */
 function useMoney() {
@@ -387,6 +389,7 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
                   <>
                     <h1 className={s.display}>{st?.giftedBy ? `A gift from ${st.giftedBy}.` : "The 12 Days of Crystals."}</h1>
                     <p className={s.tagline}>A holiday gift for hiring mobile game studios.</p>
+                    <p className={s.context}>{CONTEXT}</p>
                   </>
                 )}
                 {view === "gift" && (
