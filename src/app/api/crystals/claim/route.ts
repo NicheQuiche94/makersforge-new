@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isWorkEmail } from "@/lib/onboarding/auth";
-import { EVENT, domainOf, eventId, gbpText, publicState, sign, type CrystalRow } from "@/lib/crystals";
-import { sendClaimed, sendPowerUp } from "@/lib/crystalMail";
+import { EVENT, domainOf, eventId, gbpText, giftSlots, publicState, sign, type CrystalRow } from "@/lib/crystals";
+import { giftUrl, sendClaimed, sendPowerUp } from "@/lib/crystalMail";
 import { toAndre } from "@/lib/chat/telegram";
 
 /**
@@ -48,7 +48,9 @@ export async function POST(req: Request) {
   let giftLine = "";
   if (row.gift_from) {
     const { data: from } = await db.from("crystals").select("id, email, studio, domain, gbp, power_up").eq("id", row.gift_from).maybeSingle();
-    if (from) {
+    // A personal invite comes from the MakersForge house crystal: nothing to power up (Andre 2026-12-09).
+    if (from?.domain === "makersforge.gg") giftLine = "\nPersonal invite (their own crystal page).";
+    else if (from) {
       // One statement in the database, so gifts claimed at the same moment each count.
       const { data: power } = await db.rpc("crystal_power_up", { p_id: from.id, p_amount: EVENT.powerUp, p_cap: EVENT.powerUpCap });
       if (typeof power === "number" && power > (from.power_up ?? 0) && from.gbp && from.email) await sendPowerUp(from.email, studio, from.gbp + power).catch(() => {});
@@ -60,6 +62,8 @@ export async function POST(req: Request) {
   await toAndre(
     `💎 ${studio} (${email}) claimed ${gbpText(row.gbp!)}.${giftLine}${(count ?? 0) > 1 ? `\n${count} crystals opened on their network.` : ""}\n\nApprove: ${link(1)}\n\nDecline: ${link(0)}`,
   ).catch(() => {});
-  await sendClaimed(email, studio, row.gbp + (row.power_up ?? 0), row.token).catch(() => {});
+  // Their three gift links go in the email, on the site they claimed on (a preview's gifts stay on that preview)
+  const giftLinks = (await giftSlots(db, row.id)).filter((g) => !g.opened_by).map((g) => giftUrl(g.token, new URL(req.url).origin));
+  await sendClaimed(email, studio, row.gbp + (row.power_up ?? 0), row.token, giftLinks).catch(() => {});
   return Response.json(await publicState(db, row as CrystalRow));
 }

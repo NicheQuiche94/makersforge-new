@@ -130,6 +130,8 @@ export class CrystalStage {
   private gem = new THREE.Group();
   /** The gift crystal (violet), shown side by side with theirs on arrival. */
   private giftGem = new THREE.Group();
+  /** The personal gift tag (setTag), following the gem without its spin. */
+  private tagHolder: THREE.Group | null = null;
   private layout: "single" | "choose" | "gift" | "sent" = "single";
   private lay = { ownX: 0, ownS: 1, giftX: 8, giftY: 0, giftS: 0, moons: 1 };
   private visW = 4;
@@ -301,6 +303,7 @@ export class CrystalStage {
       this.rings.push(ring);
       this.scene.add(ring);
     }
+    this.makeCandles();
 
     // Embers rising through the stage
     const N = opts.compact ? 140 : 240;
@@ -434,6 +437,163 @@ export class CrystalStage {
   }
 
   /** Arrival: their crystal and the gift crystal side by side. */
+  /**
+   * A gift tag on the holiday crystal's bow, "To: Kabam" (Andre 2026-12-09: personal pages).
+   * Cream card on a string, hanging off the knot, turning with the crystal.
+   */
+  setTag(studio: string) {
+    const c = document.createElement("canvas");
+    c.width = 640;
+    c.height = 300;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const draw = () => {
+      const x = c.getContext("2d")!;
+      x.clearRect(0, 0, c.width, c.height);
+      // The card: a point on the left with the string hole, rounded on the right
+      x.fillStyle = "#f3e6cf";
+      x.beginPath();
+      x.moveTo(8, 150);
+      x.lineTo(96, 22);
+      x.lineTo(590, 22);
+      x.quadraticCurveTo(626, 22, 626, 58);
+      x.lineTo(626, 242);
+      x.quadraticCurveTo(626, 278, 590, 278);
+      x.lineTo(96, 278);
+      x.closePath();
+      x.fill();
+      x.strokeStyle = "#c9a46a";
+      x.lineWidth = 6;
+      x.stroke();
+      x.globalCompositeOperation = "destination-out";
+      x.beginPath();
+      x.arc(70, 150, 18, 0, Math.PI * 2);
+      x.fill();
+      x.globalCompositeOperation = "source-over";
+      x.strokeStyle = "#b08850";
+      x.lineWidth = 5;
+      x.stroke();
+      // "To:" then the studio, sized to fit
+      x.fillStyle = "#a8001a";
+      x.font = '700 58px Figtree, system-ui, sans-serif';
+      x.textBaseline = "alphabetic";
+      x.fillText("To:", 132, 112);
+      let px = 104;
+      do {
+        x.font = `400 ${px}px "Cal Sans", system-ui, sans-serif`;
+        px -= 4;
+      } while (x.measureText(studio).width > 460 && px > 40);
+      x.fillStyle = "#3a1406";
+      x.fillText(studio, 132, 222);
+      tex.needsUpdate = true;
+    };
+    draw();
+    // Redraw once Cal Sans has loaded, so the canvas doesn't keep the fallback font
+    document.fonts?.load('400 100px "Cal Sans"').then(draw).catch(() => {});
+
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, color: new THREE.Color(0.86, 0.86, 0.86) });
+    const geo = new THREE.PlaneGeometry(0.82, 0.384);
+    const card = new THREE.Mesh(geo, mat);
+    const tag = new THREE.Group();
+    // Hangs off the front of the ribbon band (which looks the same from every side), so it stays
+    // facing the viewer while the crystal turns behind it: its holder follows the gem but not its spin.
+    card.position.set(0.35, -0.04, 0.0);
+    tag.add(card);
+    tag.position.set(0.12, 0.05, 0.92);
+    tag.rotation.z = -0.22;
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 6), new THREE.MeshBasicMaterial({ color: "#d9c39a" }));
+    s.position.set(0.16, 0.09, 0.88);
+    s.rotation.z = -0.1;
+    this.tagHolder = new THREE.Group();
+    this.tagHolder.add(tag, s);
+    this.scene.add(this.tagHolder);
+    this.disposables.push(tex, mat, geo, s.geometry, s.material as THREE.Material);
+  }
+
+  /**
+   * Candles for the RNG gods (Andre 2026-12-09, picked from three mockups): three candles on the
+   * floor ring in front of the Holiday crystal. Tap each to light it; all three lit and the crystal
+   * glows a little brighter. Purely for fun, the odds don't change (the page says so).
+   */
+  private candles: { group: THREE.Group; hit: THREE.Mesh; flame: THREE.Sprite; light: THREE.PointLight; lit: boolean; on: number }[] = [];
+  private candleRoot = new THREE.Group();
+  private blessed = 0;
+  private blessTarget = 0;
+  private ray = new THREE.Raycaster();
+
+  private makeCandles() {
+    const wax = new THREE.MeshStandardMaterial({ color: "#a8977a", roughness: 0.8, envMapIntensity: 0.35 });
+    const wick = new THREE.MeshBasicMaterial({ color: "#2b1a0c" });
+    const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    const body = new THREE.CylinderGeometry(0.09, 0.1, 0.42, 18);
+    const wickGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.06, 6);
+    const hitGeo = new THREE.BoxGeometry(0.5, 0.9, 0.5);
+    this.disposables.push(wax, wick, hitMat, body, wickGeo, hitGeo);
+    // Wide apart; the middle one in front of the ring so its flame sits inside it, off the glowing line (Andre 2026-12-09)
+    for (const [x, z] of [[-1.9, 0.9], [0, 2.2], [1.9, 0.9]]) {
+      // The middle one is shorter, so its flame stays under the ring's far edge rather than on it
+      const h = x === 0 ? 0.62 : 1;
+      const group = new THREE.Group();
+      const b = new THREE.Mesh(body, wax);
+      b.scale.y = h;
+      b.position.y = 0.21 * h;
+      const w = new THREE.Mesh(wickGeo, wick);
+      w.position.y = 0.42 * h + 0.03;
+      const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: "#ffc04a", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      flame.position.y = 0.42 * h + 0.18;
+      flame.scale.set(0.22, 0.36, 1);
+      const light = new THREE.PointLight("#ffb347", 0, 2.2, 2);
+      light.position.y = flame.position.y;
+      const hit = new THREE.Mesh(hitGeo, hitMat);
+      hit.position.y = 0.35;
+      group.add(b, w, flame, light, hit);
+      group.position.set(x, -2.05, z);
+      this.candleRoot.add(group);
+      this.candles.push({ group, hit, flame, light, lit: false, on: 0 });
+    }
+    this.candleRoot.visible = false;
+    this.scene.add(this.candleRoot);
+  }
+
+  /** Light one candle (the "Light the candles" button lights them in turn). True when that was the last one. */
+  lightCandle(i: number): boolean {
+    const c = this.candles[i];
+    if (!c || c.lit) return false;
+    c.lit = true;
+    this.punchV += 0.8;
+    if (this.candles.every((x) => x.lit)) {
+      this.blessTarget = 1;
+      this.punchV += 2.2;
+      return true;
+    }
+    return false;
+  }
+
+  /** Skipped the ritual: the candles step aside. */
+  hideCandles() {
+    this.candlesOff = true;
+  }
+  private candlesOff = false;
+
+  /** A tap at screen x/y: lights the candle under it. -1 none hit, 0-2 the candle lit, 3 when that lit the last one. */
+  tapCandle(clientX: number, clientY: number): number {
+    if (!this.candles.length || !this.candleRoot.visible || this.phase !== "idle") return -1;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.ray.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), this.camera);
+    const hits = this.ray.intersectObjects(this.candles.map((c) => c.hit), false);
+    const i = hits.length ? this.candles.findIndex((c) => c.hit === hits[0].object) : -1;
+    if (i < 0) return -1;
+    if (this.candles[i].lit) return i;
+    this.candles[i].lit = true;
+    if (this.candles.every((c) => c.lit)) {
+      this.blessTarget = 1;
+      this.punchV += 3;
+      return 3;
+    }
+    return i;
+  }
+
   choose() {
     this.layout = "choose";
   }
@@ -624,6 +784,12 @@ export class CrystalStage {
     this.gem.rotation.z = this.opts.reduced ? 0 : Math.sin(t * 0.7) * 0.05;
     this.gem.scale.setScalar(this.lay.ownS * (1 + this.punch * 0.06 + this.charge * 0.04));
     this.gem.visible = this.phase !== "open" && this.lay.ownS > 0.01;
+    if (this.tagHolder) {
+      this.tagHolder.position.copy(this.gem.position);
+      this.tagHolder.scale.copy(this.gem.scale);
+      this.tagHolder.rotation.z = this.gem.rotation.z;
+      this.tagHolder.visible = this.gem.visible;
+    }
     this.giftGem.position.set(this.lay.giftX, 0.1 + this.lay.giftY + (this.opts.reduced ? 0 : Math.sin(t * 1.1 + 1.7) * 0.09), 0);
     this.giftGem.rotation.y -= 0.5 * dt;
     this.giftGem.rotation.z = this.opts.reduced ? 0 : Math.sin(t * 0.7 + 1) * 0.05;
@@ -633,15 +799,29 @@ export class CrystalStage {
     this.halo.position.y = this.layout === "gift" ? this.lay.giftY * 0.8 : 0;
     this.halo.position.x = this.layout === "gift" ? this.lay.giftX : this.layout === "choose" ? 0 : this.lay.ownX;
 
+    // The candles: on the floor in front of the Holiday crystal, once it's the one in focus
+    if (this.candles.length) {
+      this.candleRoot.visible = !this.candlesOff && this.layout === "single" && this.phase !== "open" && this.lay.ownS > 0.6;
+      this.candleRoot.position.x = this.lay.ownX;
+      for (const [i, c] of this.candles.entries()) {
+        c.on += ((c.lit ? 1 : 0) - c.on) * Math.min(1, dt * 6);
+        const flick = 1 + (this.opts.reduced ? 0 : Math.sin(t * 17 + i * 2.1) * 0.08 + Math.sin(t * 29 + i) * 0.05);
+        (c.flame.material as THREE.SpriteMaterial).opacity = c.on * 0.95;
+        c.flame.scale.set(0.22 * flick, 0.36 * (2 - flick), 1);
+        c.light.intensity = c.on * 0.9 * flick;
+      }
+    }
+    this.blessed += (this.blessTarget - this.blessed) * Math.min(1, dt * 2);
+
     const hot = this.tint.clone();
     const pulse = 1 + Math.sin(t * 3.2) * 0.06;
-    this.core.scale.setScalar((0.85 + this.charge * 0.35) * pulse);
-    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(0.8 + this.charge * 0.6);
+    this.core.scale.setScalar((0.85 + this.charge * 0.35 + this.blessed * 0.12) * pulse);
+    (this.core.material as THREE.MeshBasicMaterial).color.copy(hot).multiplyScalar(0.8 + this.charge * 0.6 + this.blessed * 0.25);
     this.coreLight.color.copy(hot);
-    this.coreLight.intensity = (2.2 + this.charge * 2.5) * pulse;
+    this.coreLight.intensity = (2.2 + this.charge * 2.5 + this.blessed * 1.6) * pulse;
     this.crackMat.color.copy(hot).multiplyScalar(1.15 + this.charge * 0.5);
     this.halo.material.color.copy(hot);
-    if (this.phase !== "open") this.halo.material.opacity = 0.28 + this.charge * 0.08;
+    if (this.phase !== "open") this.halo.material.opacity = 0.28 + this.charge * 0.08 + this.blessed * 0.12;
     for (const [i, r] of this.rings.entries()) {
       r.rotation.z += dt * (i ? -0.12 : 0.18) * (this.opts.reduced ? 0.2 : 1);
       const rm = r.material as THREE.MeshBasicMaterial;

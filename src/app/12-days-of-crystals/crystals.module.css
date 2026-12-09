@@ -174,3 +174,59 @@
 .countdown > .pill { justify-self: center; color: #6d28d9; }
 /* The one-line "who it's for" under the title (Andre 2026-12-07) */
 .titleBlock .tagline { margin: -10px 0 0; justify-self: center; font-size: clamp(14px, 1.4vw, 17px); font-weight: 700; color: rgba(255, 255, 255, 0.85); text-align: center; }
+
+/* A studio's personal page (Andre 2026-12-09): their logo on a white chip, and a line from Andre */
+.stageTopInvite { top: clamp(84px, 10vh, 104px); }
+.stageTopInvite .titleBlock { gap: 14px; }
+.inviteHead { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.inviteHead .display { font-size: clamp(34px, 5vw, 68px); }
+.inviteLogo { display: grid; place-items: center; height: 52px; min-width: 52px; padding: 7px 12px; border-radius: 14px; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+.inviteLogo img { display: block; max-height: 38px; max-width: 150px; object-fit: contain; }
+.inviteNote { justify-self: center; display: flex; align-items: center; gap: 10px; max-width: 680px; margin: 0; padding: 7px 18px 7px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.4; text-align: left; backdrop-filter: blur(6px); }
+.inviteNote img { width: 30px; height: 30px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #fff; }
+@media (max-width: 700px) { .inviteNote { border-radius: 18px; } }
+/* Who's behind it, for visitors from ads (Andre 2026-12-09) */
+.titleBlock .context { margin: -8px 0 0; justify-self: center; max-width: 780px; font-size: 13.5px; font-weight: 600; line-height: 1.45; color: rgba(255, 255, 255, 0.72); text-align: center; }
+
+/* The ritual, one step at a time under the crystal (Andre 2026-12-09, v2) */
+.ritual { position: absolute; left: 0; right: 0; bottom: clamp(22px, 4vh, 44px); z-index: 2; display: grid; justify-items: center; gap: 10px; padding: 0 20px; text-align: center; pointer-events: none; }
+.ritual button { pointer-events: auto; }
+.ritualStep { display: grid; justify-items: center; gap: 10px; }
+.ritualRow { display: flex; align-items: center; gap: 14px; }
+.skip { padding: 10px 6px; border: 0; background: none; color: rgba(255, 255, 255, 0.78); font: inherit; font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.skip:hover { color: #fff; }
+.cueLate { animation-delay: 0.45s; }
+.cueText { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(20px, 2vw, 26px); line-height: 1.15; letter-spacing: -0.01em; color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35); }
+.oddsNote { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, 0.68); }
+.cueIn { animation: cueIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes cueIn { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+/* The tap prompt breathes, with a ring pulsing out of a dot, like a game's "tap here" */
+.cueTap { display: inline-flex; align-items: center; gap: 12px; animation: tapBreathe 1.6s ease-in-out infinite; }
+.tapDot { position: relative; width: 12px; height: 12px; flex: none; border-radius: 50%; background: #fff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.9); }
+.tapDot::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid #fff; animation: tapRing 1.6s ease-out infinite; }
+@keyframes tapBreathe { 50% { transform: scale(1.06); text-shadow: 0 0 22px rgba(255, 220, 160, 0.75), 0 4px 24px rgba(0, 0, 0, 0.35); } }
+@keyframes tapRing { from { transform: scale(1); opacity: 0.9; } to { transform: scale(3.2); opacity: 0; } }
+@media (max-width: 820px) { .cueText { font-size: 19px; } }
+/* Clear of the floating "Message Andre" button on phones */
+@media (max-width: 700px) { .ritual { bottom: 92px; } }
+@media (prefers-reduced-motion: reduce) { .cueIn, .cueTap, .tapDot::after { animation: none; } }
+/* Gifting, two separate ways (Andre 2026-12-09): email on one row, or a link */
+.giftEmail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: stretch; }
+.giftEmail .submit { white-space: nowrap; }
+@media (max-width: 420px) { .giftEmail { grid-template-columns: 1fr; } }
+.orRow { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: var(--mute); }
+.orRow::before, .orRow::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
+.giftForm .linkBtn { width: 100%; justify-self: stretch; }
+/* The copied link stays inside the card, shortened with an ellipsis */
+.sentNote { grid-template-columns: minmax(0, 1fr); }
+.linkBox { min-width: 0; box-sizing: border-box; }
+/* The three gift links (Andre 2026-12-09): fixed slots, each with its own copy button */
+.slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.slots li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px 11px 16px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--hair); }
+.slotText { display: grid; gap: 2px; min-width: 0; }
+.slotText b { font-size: 15px; color: var(--ink); }
+.slotText span { font-size: 13.5px; font-weight: 600; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slotDone .slotText span { color: #15803d; }
+.slotCopy { flex: none; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--hair-strong); background: #fff; color: #c2410c; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
+.slotCopy:hover { border-color: #ff5d00; }
+.copiedNote { margin: 0; font-size: 14px; font-weight: 700; color: #15803d; }
