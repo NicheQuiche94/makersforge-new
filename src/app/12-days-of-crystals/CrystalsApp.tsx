@@ -371,6 +371,8 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
     if (phase === "charging") reel.current?.spin();
   }, [phase]);
 
+  // Their studio when we know it (claimed, or a personal page), so the gift form doesn't ask again.
+  const knownStudio = (st?.claimed ? st.studio : null) ?? invite?.studio ?? null;
   const revealed = phase === "revealed" && !!st?.opened;
   const r = rarity(st?.gbp ?? 1000);
   return (
@@ -480,6 +482,7 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
                 <GiftForm
                   st={st}
                   live={live}
+                  studio={knownStudio}
                   onDone={(d) => {
                     setSt((x) => ({ ...(x ?? d), ...d }));
                     try {
@@ -551,7 +554,7 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
           {revealed && st && (st.claimed ? <Claimed st={st} /> : <Claim st={st} setSt={setSt} />)}
           {revealed && st && (st.giftsLeft > 0 || st.gifts.length > 0) && (
             <section className={`${s.card} ${s.hot}`}>
-              <GiftForm st={st} live={live} onDone={(d) => setSt((x) => ({ ...(x ?? d), ...d }))} light />
+              <GiftForm st={st} live={live} studio={knownStudio} onDone={(d) => setSt((x) => ({ ...(x ?? d), ...d }))} light />
             </section>
           )}
           {!revealed && <PatchNotes />}
@@ -730,14 +733,17 @@ function GiftForm({
   onDone,
   onOpenYours,
   light,
+  studio,
 }: {
   st: State | null;
   live: boolean;
   onDone: (d: State) => void;
   onOpenYours?: () => void;
   light?: boolean;
+  /** Their studio when we already know it (claimed, or a personal page): no need to ask. */
+  studio?: string | null;
 }) {
-  const [from, setFrom] = useState(st?.studio ?? "");
+  const [from, setFrom] = useState(studio ?? st?.studio ?? "");
   const { fmt } = useMoney();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<"" | "email" | "link">("");
@@ -782,6 +788,41 @@ function GiftForm({
           : `Every one they claim adds ${fmt(EVENT.powerUp)} to your reward.`}
       </p>
 
+      {/* Two separate ways to send (Andre 2026-12-09: the mixed form felt unfinished): email on one row,
+          or a link. Their studio is only asked for when we don't already know it. */}
+      {left > 0 && (
+        <>
+          {!studio && (
+            <label className={s.q}>
+              <span className={s.sr}>Your studio</span>
+              <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Your name or studio" autoComplete="organization" />
+            </label>
+          )}
+          <form
+            className={s.giftEmail}
+            onSubmit={(e) => {
+              e.preventDefault();
+              send("email");
+            }}
+          >
+            <label className={s.q}>
+              <span className={s.sr}>Their work email</span>
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Their work email" />
+            </label>
+            <button className={s.submit} disabled={!!busy}>
+              {busy === "email" ? "Sending…" : "Send one"}
+            </button>
+          </form>
+          <div className={s.orRow}>
+            <span>or</span>
+          </div>
+          <button type="button" className={`${s.ghost} ${s.linkBtn}`} disabled={!!busy} onClick={() => send("link")}>
+            {busy === "link" ? "Making a link…" : "Copy a link"}
+          </button>
+          {err && <p className={s.err}>{err}</p>}
+        </>
+      )}
+
       {sent && (
         <div className={s.sentNote}>
           {sent.to ? (
@@ -796,34 +837,6 @@ function GiftForm({
             </>
           )}
         </div>
-      )}
-
-      {left > 0 && (
-        <form
-          className={s.form}
-          onSubmit={(e) => {
-            e.preventDefault();
-            send("email");
-          }}
-        >
-          <label className={s.q}>
-            <span className={s.sr}>From</span>
-            <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Your name or studio" autoComplete="organization" />
-          </label>
-          <label className={s.q}>
-            <span className={s.sr}>Their work email</span>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Their work email" />
-          </label>
-          <div className={s.giftActions}>
-            <button className={s.submit} disabled={!!busy}>
-              {busy === "email" ? "Sending…" : "Send one"}
-            </button>
-            <button type="button" className={s.ghost} disabled={!!busy} onClick={() => send("link")}>
-              {busy === "link" ? "Making a link…" : "Copy a link"}
-            </button>
-          </div>
-          {err && <p className={s.err}>{err}</p>}
-        </form>
       )}
 
       {gifts.length > 0 && (

@@ -210,3 +210,13 @@
 /* Clear of the floating "Message Andre" button on phones */
 @media (max-width: 700px) { .ritual { bottom: 92px; } }
 @media (prefers-reduced-motion: reduce) { .cueIn, .cueTap, .tapDot::after { animation: none; } }
+/* Gifting, two separate ways (Andre 2026-12-09): email on one row, or a link */
+.giftEmail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: stretch; }
+.giftEmail .submit { white-space: nowrap; }
+@media (max-width: 420px) { .giftEmail { grid-template-columns: 1fr; } }
+.orRow { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: var(--mute); }
+.orRow::before, .orRow::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
+.giftForm .linkBtn { width: 100%; justify-self: stretch; }
+/* The copied link stays inside the card, shortened with an ellipsis */
+.sentNote { grid-template-columns: minmax(0, 1fr); }
+.linkBox { min-width: 0; box-sizing: border-box; }
