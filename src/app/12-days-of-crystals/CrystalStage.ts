@@ -532,16 +532,19 @@ export class CrystalStage {
     this.disposables.push(wax, wick, hitMat, body, wickGeo, hitGeo);
     // Wide apart; the middle one in front of the ring so its flame sits inside it, off the glowing line (Andre 2026-12-09)
     for (const [x, z] of [[-1.9, 0.9], [0, 2.2], [1.9, 0.9]]) {
+      // The middle one is shorter, so its flame stays under the ring's far edge rather than on it
+      const h = x === 0 ? 0.62 : 1;
       const group = new THREE.Group();
       const b = new THREE.Mesh(body, wax);
-      b.position.y = 0.21;
+      b.scale.y = h;
+      b.position.y = 0.21 * h;
       const w = new THREE.Mesh(wickGeo, wick);
-      w.position.y = 0.45;
+      w.position.y = 0.42 * h + 0.03;
       const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: "#ffc04a", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-      flame.position.y = 0.6;
+      flame.position.y = 0.42 * h + 0.18;
       flame.scale.set(0.22, 0.36, 1);
       const light = new THREE.PointLight("#ffb347", 0, 2.2, 2);
-      light.position.y = 0.6;
+      light.position.y = flame.position.y;
       const hit = new THREE.Mesh(hitGeo, hitMat);
       hit.position.y = 0.35;
       group.add(b, w, flame, light, hit);
@@ -552,6 +555,26 @@ export class CrystalStage {
     this.candleRoot.visible = false;
     this.scene.add(this.candleRoot);
   }
+
+  /** Light one candle (the "Light the candles" button lights them in turn). True when that was the last one. */
+  lightCandle(i: number): boolean {
+    const c = this.candles[i];
+    if (!c || c.lit) return false;
+    c.lit = true;
+    this.punchV += 0.8;
+    if (this.candles.every((x) => x.lit)) {
+      this.blessTarget = 1;
+      this.punchV += 2.2;
+      return true;
+    }
+    return false;
+  }
+
+  /** Skipped the ritual: the candles step aside. */
+  hideCandles() {
+    this.candlesOff = true;
+  }
+  private candlesOff = false;
 
   /** A tap at screen x/y: lights the candle under it. -1 none hit, 0-2 the candle lit, 3 when that lit the last one. */
   tapCandle(clientX: number, clientY: number): number {
@@ -778,7 +801,7 @@ export class CrystalStage {
 
     // The candles: on the floor in front of the Holiday crystal, once it's the one in focus
     if (this.candles.length) {
-      this.candleRoot.visible = this.layout === "single" && this.phase !== "open" && this.lay.ownS > 0.6;
+      this.candleRoot.visible = !this.candlesOff && this.layout === "single" && this.phase !== "open" && this.lay.ownS > 0.6;
       this.candleRoot.position.x = this.lay.ownX;
       for (const [i, c] of this.candles.entries()) {
         c.on += ((c.lit ? 1 : 0) - c.on) * Math.min(1, dt * 6);

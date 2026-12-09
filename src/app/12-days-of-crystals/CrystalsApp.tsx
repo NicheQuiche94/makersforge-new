@@ -280,8 +280,17 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
   const [st, setSt] = useState<State | null>(initial);
   const [phase, setPhase] = useState<"idle" | "charging" | "landing" | "revealed">(initial?.opened ? "revealed" : "idle");
   const [err, setErr] = useState("");
-  // Candles lit for the RNG gods (0 to 3)
-  const [candles, setCandles] = useState(0);
+  // The ritual for the RNG gods (Andre 2026-12-09, v2: one step at a time): offered, candles lighting, done or skipped.
+  const [ritual, setRitual] = useState<"offer" | "lighting" | "done" | "skipped">("offer");
+  const lightAll = () => {
+    setRitual("lighting");
+    [0, 1, 2].forEach((i) => setTimeout(() => stage.current?.lightCandle(i), 250 + i * 420));
+    setTimeout(() => setRitual("done"), 250 + 3 * 420 + 250);
+  };
+  const skipRitual = () => {
+    stage.current?.hideCandles();
+    setRitual("skipped");
+  };
   const { cur, setCur, fmt } = useMoney();
   // Arrival: both crystals side by side, until they pick one.
   const [view, setView] = useState<"choose" | "own" | "gift">(!initial?.opened && (initial?.giftsLeft ?? 1) > 0 ? "choose" : "own");
@@ -325,10 +334,12 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
     if (phase === "idle" && e) {
       const hit = stage.current?.tapCandle(e.clientX, e.clientY) ?? -1;
       if (hit >= 0) {
-        setCandles((n) => (hit === 3 ? 3 : Math.min(2, n + 1)));
+        if (hit === 3) setTimeout(() => setRitual("done"), 300);
         return;
       }
     }
+    // Tapping the crystal with the ritual still on offer skips it.
+    if (phase === "idle" && ritual === "offer") setRitual("skipped");
     if (!live) return setErr(`The crystals open on ${opensOn}.`);
     if (phase === "idle") {
       setPhase("charging");
@@ -486,27 +497,37 @@ function Experience({ initial, live: liveProp, before: beforeProp, startsAt, ope
               <Reel api={reel} reduced={reduced} on={phase !== "idle"} />
               {err && <p className={s.hint}>{err}</p>}
             </div>
-            {/* The instructions either side of the crystal (Andre 2026-12-09): the candle ritual on the
-                left, the tap on the right with a game-style pulse. Each new line eases in. Stacked under
-                the crystal on phones. */}
+            {/* The ritual, one step at a time under the crystal (Andre 2026-12-09, v2): a button lights
+                the candles in turn, then the tap prompt appears with a game-style pulse. Skip, or tapping
+                the crystal, goes straight to opening. Each step eases in. */}
             {view === "own" && (phase === "idle" || phase === "charging") && !err && (
-              <div className={s.cues}>
-                <div className={s.cueLeft}>
-                  {(phase === "idle" || candles === 3) && (
-                    <div key={candles === 3 ? "gods" : candles > 0 ? "more" : "light"} className={s.cueIn}>
-                      <p className={s.cueText}>{candles === 3 ? "The RNG gods are listening." : candles > 0 ? "Keep going. Light all three." : "Light the candles for luck."}</p>
-                      {candles === 3 && <p className={s.oddsNote}>Your odds are the same, but it can&apos;t hurt.</p>}
+              <div className={s.ritual}>
+                {phase === "idle" && ritual === "offer" && (
+                  <div key="offer" className={`${s.ritualStep} ${s.cueIn}`}>
+                    <div className={s.ritualRow}>
+                      <button type="button" className={s.pill} onClick={lightAll}>
+                        Light the candles
+                      </button>
+                      <button type="button" className={s.skip} onClick={skipRitual}>
+                        Skip
+                      </button>
                     </div>
-                  )}
-                </div>
-                <div className={s.cueRight}>
-                  <div key={phase} className={s.cueIn}>
+                    <p className={s.oddsNote}>For luck. It won&apos;t change your odds.</p>
+                  </div>
+                )}
+                {phase === "idle" && ritual === "done" && (
+                  <p key="gods" className={`${s.cueText} ${s.cueIn}`}>
+                    The RNG gods are listening.
+                  </p>
+                )}
+                {(phase === "charging" || ritual === "done" || ritual === "skipped") && (
+                  <div key={phase} className={`${s.cueIn} ${phase === "idle" && ritual === "done" ? s.cueLate : ""}`}>
                     <p className={`${s.cueText} ${s.cueTap}`}>
                       <span className={s.tapDot} aria-hidden="true" />
                       {phase === "charging" ? "Tap again to open it." : "Tap the crystal."}
                     </p>
                   </div>
-                </div>
+                )}
               </div>
             )}
           </>

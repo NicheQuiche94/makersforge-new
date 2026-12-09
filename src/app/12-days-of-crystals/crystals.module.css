@@ -188,12 +188,16 @@
 /* Who's behind it, for visitors from ads (Andre 2026-12-09) */
 .titleBlock .context { margin: -8px 0 0; justify-self: center; max-width: 780px; font-size: 13.5px; font-weight: 600; line-height: 1.45; color: rgba(255, 255, 255, 0.72); text-align: center; }
 
-/* Instructions either side of the crystal (Andre 2026-12-09): ritual on the left, tap on the right */
-.cues { position: absolute; inset: 0; z-index: 1; pointer-events: none; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 0 max(24px, 7vw); }
-.cueLeft { justify-self: start; max-width: 260px; text-align: left; }
-.cueRight { justify-self: end; max-width: 260px; text-align: right; }
+/* The ritual, one step at a time under the crystal (Andre 2026-12-09, v2) */
+.ritual { position: absolute; left: 0; right: 0; bottom: clamp(22px, 4vh, 44px); z-index: 2; display: grid; justify-items: center; gap: 10px; padding: 0 20px; text-align: center; pointer-events: none; }
+.ritual button { pointer-events: auto; }
+.ritualStep { display: grid; justify-items: center; gap: 10px; }
+.ritualRow { display: flex; align-items: center; gap: 14px; }
+.skip { padding: 10px 6px; border: 0; background: none; color: rgba(255, 255, 255, 0.78); font: inherit; font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.skip:hover { color: #fff; }
+.cueLate { animation-delay: 0.45s; }
 .cueText { margin: 0; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 400; font-size: clamp(20px, 2vw, 26px); line-height: 1.15; letter-spacing: -0.01em; color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35); }
-.oddsNote { margin: 8px 0 0; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, 0.68); }
+.oddsNote { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, 0.68); }
 .cueIn { animation: cueIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes cueIn { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 /* The tap prompt breathes, with a ring pulsing out of a dot, like a game's "tap here" */
@@ -202,9 +206,7 @@
 .tapDot::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid #fff; animation: tapRing 1.6s ease-out infinite; }
 @keyframes tapBreathe { 50% { transform: scale(1.06); text-shadow: 0 0 22px rgba(255, 220, 160, 0.75), 0 4px 24px rgba(0, 0, 0, 0.35); } }
 @keyframes tapRing { from { transform: scale(1); opacity: 0.9; } to { transform: scale(3.2); opacity: 0; } }
-@media (max-width: 820px) {
-  .cues { inset: auto 0 clamp(70px, 12vh, 110px); grid-template-columns: 1fr; gap: 10px; justify-items: center; padding: 0 20px; }
-  .cueLeft, .cueRight { justify-self: center; text-align: center; max-width: 340px; }
-  .cueText { font-size: 19px; }
-}
+@media (max-width: 820px) { .cueText { font-size: 19px; } }
+/* Clear of the floating "Message Andre" button on phones */
+@media (max-width: 700px) { .ritual { bottom: 92px; } }
 @media (prefers-reduced-motion: reduce) { .cueIn, .cueTap, .tapDot::after { animation: none; } }
