@@ -604,9 +604,6 @@ function PatchNotes() {
           <b>The 12 Days of Crystals.</b> Live 11 to 23 December.
         </li>
         <li>Every mobile game studio gets a holiday crystal. Open it to see how much comes off your next hire.</li>
-        <li>
-          <b>Pre-gifting is open now.</b> Line up studios before launch and they get their crystals the moment it opens.
-        </li>
       </ul>
 
       <h3>New items</h3>
