@@ -4,7 +4,8 @@ import { InterviewRequest } from "@/components/sections/InterviewRequest";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ROSTER, BUDGET_LABELS, availabilityLabel, type Profile } from "@/data/roster";
+import { BUDGET_LABELS, availabilityLabel, type Profile } from "@/data/roster";
+import { useProfile } from "@/data/useProfile";
 import { CURRENCIES, CURRENCY_SYMBOLS, type Currency, formatRate, readStoredCurrency, writeStoredCurrency } from "@/lib/currency";
 import s from "./profile.module.css";
 
@@ -26,7 +27,7 @@ const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export default function ProfilePage() {
   const { id } = useParams<{ id: string }>();
-  const p = ROSTER.find((x) => x.id === id);
+  const p = useProfile(id);
   const [currency, setCurrency] = useState<Currency>("GBP");
   const [watching, setWatching] = useState(false);
   const [downloading, setDownloading] = useState(false);
